@@ -2,8 +2,8 @@ name: biocentral
 version: '2.1.0+1'
 publish_to: none
 environment:
-  sdk: ">=3.5.0"
-  flutter: 3.38.10
+  sdk: ">=3.14.0-111.0.dev <4.0.0"
+  flutter: 3.50.0-0.1.pre
 description: "Biomedical data, from lab to paper."
 
 dependencies:
@@ -11,7 +11,10 @@ dependencies:
   archive: ^4.0.7
   async: ^2.11.0
   auto_size_text: ^3.0.0
-  bio_flutter: ^0.0.12
+  bio_flutter:
+    git:
+      url: https://github.com/AeneasTews/bio_flutter.git
+      ref: ae19684f34db2a872860c9277dee4af144d74822
   biocentral_api:
     path: ../biocentral_api/dart
   bloc: ^8.1.3
