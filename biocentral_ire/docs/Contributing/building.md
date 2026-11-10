@@ -1,3 +1,7 @@
+## Pinned desktop SDK
+
+Use FVM with the revision in `.fvmrc` (Flutter 3.50 preview). Run `fvm flutter pub get`, `fvm flutter run -d macos` (or linux/windows), and `fvm dart` for Dart commands. The pinned bio_flutter structure viewer requires Flutter GPU and Impeller; the desktop runners enable both.
+
 # Building
 
 Overview how to build biocentral for different platforms locally.
