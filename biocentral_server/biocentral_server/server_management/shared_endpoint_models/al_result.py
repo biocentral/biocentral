@@ -3,6 +3,8 @@ from pydantic import BaseModel, Field
 
 from biotrainer_core.data_classes import BootstrappedMetric
 
+from .biocentral_model_result import BiocentralModelResult
+
 
 class ActiveLearningResult(BaseModel):
     entity_id: str = Field(description="Entity identifier")
@@ -64,6 +66,15 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
     iteration_metrics_suggestions: List[BootstrappedMetric] = Field(
         default_factory=list,
         description="Metrics (mae/acc) for each iteration on suggested data",
+    )
+    evaluations: List[ActiveLearningEvaluationResult] = Field(
+        default_factory=list,
+        description="Evaluations of the round models, in the order they were computed",
+    )
+    final_model: Optional[BiocentralModelResult] = Field(
+        default=None,
+        description="The last round's model, if it was kept. Its checkpoints are all the files "
+        "of the model besides the result",
     )
     iteration_hits: List[List[str]] = Field(
         default_factory=list,
