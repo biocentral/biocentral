@@ -23,7 +23,19 @@ class BiocentralServerTask<T> {
     required this.dtoHandler,
   });
 
+  // The server counts updates as it hands them out, so after a failed poll it may have counted updates that never
+  // arrived
+  bool _resume = false;
+
+  /// Fetch the task status, re-reading from the start after a failed poll.
   Future<TaskStatusResponse> _fetchStatus(BiocentralServiceApi biocentralServiceApi) async {
+    if (_resume) {
+      final resp = await biocentralServiceApi.taskStatusResumedApiV1BiocentralServiceTaskStatusResumedTaskIdGet(
+        taskId: taskId,
+      );
+      _resume = false;
+      return resp.data!;
+    }
     final resp = await biocentralServiceApi.taskStatusApiV1BiocentralServiceTaskStatusTaskIdGet(taskId: taskId);
     return resp.data!;
   }
@@ -59,6 +71,7 @@ class BiocentralServerTask<T> {
         }
       } catch (err) {
         // ignore transient errors and continue polling
+        _resume = true;
         print(err);
         if (err is DioException) {
           print(err.response);
