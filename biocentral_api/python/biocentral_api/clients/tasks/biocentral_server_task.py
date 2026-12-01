@@ -128,6 +128,7 @@ class BiocentralServerTask(Generic[T]):
                     if result is not None:
                         self.timing.total = time.perf_counter() - self.timing._started
                         return result
+                    consecutive_failures = 0
 
                 except Exception as e:
                     print(f"Error fetching task status for task {self.task_id}: {e}")
