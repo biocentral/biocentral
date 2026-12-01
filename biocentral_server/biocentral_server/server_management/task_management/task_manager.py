@@ -3,6 +3,7 @@ import uuid
 
 from redis import Redis
 from rq import Queue, get_current_job
+from rq.job import JobStatus
 from typing import Type, List, Optional
 
 from .task_interface import TaskStatus, TaskInterface, TaskDTO
@@ -138,12 +139,14 @@ class TaskManager:
                 dtos = all_dtos[read_counter:]
                 length_read = len(all_dtos)
 
+        # Status as fetched together with job.meta: a job that has finished since may have
+        # reported updates that this read of job.meta does not contain
         additional_dto = None
         if job is None:
             additional_dto = TaskDTO.errored(f"task {task_id} not found on server!")
-        elif job.is_failed:
+        elif job.get_status(refresh=False) == JobStatus.FAILED:
             additional_dto = TaskDTO.errored(str(job.latest_result()))
-        elif job.is_finished:
+        elif job.get_status(refresh=False) == JobStatus.FINISHED:
             additional_dto = job.latest_result().return_value
 
         if additional_dto is not None:
