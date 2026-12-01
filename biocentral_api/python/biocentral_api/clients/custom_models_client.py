@@ -34,7 +34,7 @@ class _TrainingDTOHandler(DTOHandler):
             if status == TaskStatus.RUNNING and dto.biotrainer_update is not None:
                 training_iteration = dto.biotrainer_update.training_iteration
                 if training_iteration is not None:
-                    epoch = training_iteration[1]["epoch"]
+                    epoch = training_iteration[1].epoch
                     pbar.set_description(f"Training epoch {epoch}")
                     pbar.update(1)  # TODO Improve handling of progress bar updates
             if status == TaskStatus.FINISHED:

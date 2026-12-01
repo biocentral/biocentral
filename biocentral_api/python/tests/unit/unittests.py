@@ -1,9 +1,19 @@
+import io
 import os
 import unittest
 from unittest import mock
 
+from biotrainer_core.data_classes import (
+    BiotrainerModelResult,
+    BiotrainerModelUpdate,
+    EpochMetrics,
+)
+from tqdm.auto import tqdm
+
 from biocentral_api import BiocentralAPI, batched
+from biocentral_api._generated import TaskDTO, TaskStatus
 from biocentral_api._generated.rest import should_bypass_proxies
+from biocentral_api.clients.custom_models_client import _TrainingDTOHandler
 
 
 class TestProxyConfig(unittest.TestCase):
@@ -161,6 +171,26 @@ class TestTypeMappings(unittest.TestCase):
         self.assertIs(models.Protocol, core_dc.Protocol)
         self.assertIs(models.SequenceData, core_dc.SequenceData)
         self.assertIs(models.ZeroShotMethod, core_dc.ZeroShotMethod)
+
+
+class TestTrainingProgress(unittest.TestCase):
+    @staticmethod
+    def _epoch_update(epoch):
+        return TaskDTO(
+            status=TaskStatus.RUNNING,
+            biotrainer_update=BiotrainerModelUpdate(
+                current_model_result=BiotrainerModelResult(),
+                training_iteration=(
+                    "hold_out",
+                    EpochMetrics(epoch=epoch, training={}, validation={}),
+                ),
+            ),
+        )
+
+    def test_a_training_update_moves_the_bar_and_names_its_epoch(self):
+        handler, pbar = _TrainingDTOHandler(), tqdm(total=None, file=io.StringIO())
+        handler.update_tqdm([self._epoch_update(0)], pbar)
+        self.assertEqual((pbar.n, pbar.desc), (1, "Training epoch 0: "))
 
 
 if __name__ == "__main__":
