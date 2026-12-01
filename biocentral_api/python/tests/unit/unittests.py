@@ -11,9 +11,15 @@ from biotrainer_core.data_classes import (
 from tqdm.auto import tqdm
 
 from biocentral_api import BiocentralAPI, batched
-from biocentral_api._generated import TaskDTO, TaskStatus
+from biocentral_api._generated import (
+    BiocentralServiceApi,
+    TaskDTO,
+    TaskStatus,
+    TaskStatusResponse,
+)
 from biocentral_api._generated.rest import should_bypass_proxies
 from biocentral_api.clients.custom_models_client import _TrainingDTOHandler
+from biocentral_api.clients.tasks import BiocentralServerTask, DTOHandler
 
 
 class TestProxyConfig(unittest.TestCase):
@@ -173,6 +179,79 @@ class TestTypeMappings(unittest.TestCase):
         self.assertIs(models.ZeroShotMethod, core_dc.ZeroShotMethod)
 
 
+class _FakeTaskServer:
+    """The server's polling endpoints, counting what they have handed out as it does.
+
+    The first normal response is lost on the way to the client, after the server counted it.
+    Updates that arrive after the first resumed response are released with it.
+    """
+
+    def __init__(self):
+        self.updates = [TaskDTO(status=TaskStatus.RUNNING, error="update-1")]
+        self.later = [
+            TaskDTO(status=TaskStatus.RUNNING, error="update-2"),
+            TaskDTO(status=TaskStatus.FINISHED, error="finished"),
+        ]
+        self.counter = 0
+        self.normal_calls = self.resumed_calls = 0
+
+    def task_status(self, task_id):
+        self.normal_calls += 1
+        new, self.counter = self.updates[self.counter :], len(self.updates)
+        if self.normal_calls == 1:
+            raise ConnectionError("response lost")
+        return TaskStatusResponse(dtos=new)
+
+    def task_status_resumed(self, task_id):
+        self.resumed_calls += 1
+        self.counter = len(self.updates)
+        snapshot = list(self.updates)
+        self.updates += self.later
+        return TaskStatusResponse(dtos=snapshot)
+
+
+class _CollectingHandler(DTOHandler):
+    def __init__(self):
+        self.seen = []
+
+    def handle_result(self, dtos):
+        self.seen += [dto.error for dto in dtos]
+        return self.seen if any(d.status == TaskStatus.FINISHED for d in dtos) else None
+
+    def update_tqdm(self, dtos, pbar):
+        return pbar
+
+    def get_tqdm_initial_description(self):
+        return ""
+
+
+class TestPollingAfterLostResponse(unittest.TestCase):
+    """A response lost on its way to the client must not lose the updates it carried."""
+
+    def test_updates_of_a_lost_response_are_fetched_again(self):
+        server = _FakeTaskServer()
+        normal = "task_status_api_v1_biocentral_service_task_status_task_id_get"
+        resumed = "task_status_resumed_api_v1_biocentral_service_task_status_resumed_task_id_get"
+        task = BiocentralServerTask("task-1", None, _CollectingHandler())
+        with (
+            mock.patch.object(
+                BiocentralServiceApi, normal, new=lambda self, i: server.task_status(i)
+            ),
+            mock.patch.object(
+                BiocentralServiceApi,
+                resumed,
+                new=lambda self, i: server.task_status_resumed(i),
+            ),
+            mock.patch.object(BiocentralServerTask, "TIMEOUT", 0),
+            mock.patch.object(BiocentralServerTask, "MAX_TRIES", 5),
+        ):
+            result = task.run()
+
+        self.assertEqual(result, ["update-1", "update-2", "finished"])
+        # Only the poll after a failure re-reads from the start
+        self.assertEqual((server.normal_calls, server.resumed_calls), (2, 1))
+
+
 class TestTrainingProgress(unittest.TestCase):
     @staticmethod
     def _epoch_update(epoch):
@@ -191,6 +270,14 @@ class TestTrainingProgress(unittest.TestCase):
         handler, pbar = _TrainingDTOHandler(), tqdm(total=None, file=io.StringIO())
         handler.update_tqdm([self._epoch_update(0)], pbar)
         self.assertEqual((pbar.n, pbar.desc), (1, "Training epoch 0: "))
+
+    def test_the_bar_follows_the_epoch_when_updates_are_replayed(self):
+        handler, pbar = _TrainingDTOHandler(), tqdm(total=None, file=io.StringIO())
+        updates = [self._epoch_update(epoch) for epoch in range(3)]
+        handler.update_tqdm(updates, pbar)
+        # A resumed poll sends the updates again, with a new one
+        handler.update_tqdm(updates + [self._epoch_update(3)], pbar)
+        self.assertEqual(pbar.n, 4)
 
 
 if __name__ == "__main__":
