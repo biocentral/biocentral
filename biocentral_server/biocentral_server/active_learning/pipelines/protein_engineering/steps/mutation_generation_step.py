@@ -75,16 +75,27 @@ class MutationGenerationStep(PipelineStep[EngineeringPipelineContext]):
     def _sample_candidates(
         pool: List[str], excluded: Set[str], n_candidates: int, rng: random.Random
     ) -> List[str]:
-        """Randomly sample up to n_candidates distinct pool members not in excluded."""
-        # Permute indices rather than iterate a set, so seeded runs agree across workers
-        sampled = {}
-        for index in rng.sample(range(len(pool)), len(pool)):
-            sequence = pool[index]
-            if sequence not in excluded:
-                sampled[sequence] = None
-                if len(sampled) == n_candidates:
-                    break
-        return list(sampled)
+        """Randomly sample up to n_candidates distinct pool members not in excluded.
+
+        Notes:
+            Sequences are ordered by draw.
+        """
+        # Draw indices rather than iterate a set, so seeded runs agree across workers
+        sampled: Dict[str, None] = {}
+        # While the excluded and the candidates still to draw are at most half the pool, each
+        # draw is accepted with probability above 1/2, so rejection takes under 2 draws per candidate
+        if 2 * (n_candidates + len(excluded)) <= len(pool):
+            for _ in range(MAX_DRAWS):
+                sequence = pool[rng.randrange(len(pool))]
+                if sequence not in excluded:
+                    sampled[sequence] = None
+                    if len(sampled) == n_candidates:
+                        return list(sampled)
+        # Too few drawable members, or a pool of duplicates ran out of draws
+        drawable = [
+            sequence for sequence in dict.fromkeys(pool) if sequence not in excluded
+        ]
+        return rng.sample(drawable, min(n_candidates, len(drawable)))
 
     @classmethod
     def _randomly_generate_candidates(

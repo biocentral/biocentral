@@ -217,6 +217,59 @@ class TestCandidateSampling:
         )
         assert first == second
 
+    # A large pool is drawn from by rejection, a scarce one filtered first
+    @pytest.mark.parametrize("n_excluded", [100, 950])
+    def test_sample_is_distinct_unexcluded_and_seeded(self, n_excluded):
+        pool = [f"SEQ{i}" for i in range(1000)]
+        excluded = set(pool[:n_excluded])
+
+        def sample(seed):
+            return MutationGenerationStep._sample_candidates(
+                pool, excluded, 40, random.Random(seed)
+            )
+
+        sampled = sample(0)
+        assert len(sampled) == 40
+        assert len(set(sampled)) == 40
+        assert set(sampled) <= set(pool) - excluded
+        assert sample(0) == sampled
+        assert sample(1) != sampled
+
+    def test_a_scarce_pool_returns_every_unexcluded_member(self):
+        pool = [f"SEQ{i}" for i in range(100)]
+        sampled = MutationGenerationStep._sample_candidates(
+            pool, set(pool[:95]), 10, random.Random(0)
+        )
+        assert sorted(sampled) == sorted(pool[95:])
+
+    def test_a_pool_of_duplicates_stops_drawing(self, monkeypatch):
+        monkeypatch.setattr(
+            "biocentral_server.active_learning.pipelines.protein_engineering.steps"
+            ".mutation_generation_step.MAX_DRAWS",
+            50,
+        )
+        # Rejection sees 100 members but only one is distinct, so it cannot fill 10
+        sampled = MutationGenerationStep._sample_candidates(
+            ["AAA"] * 100, set(), 10, random.Random(0)
+        )
+        assert sampled == ["AAA"]
+
+    def test_a_large_pool_is_not_permuted(self):
+        class RecordingRandom(random.Random):
+            def __init__(self, seed):
+                super().__init__(seed)
+                self.sample_sizes = []
+
+            def sample(self, population, k, **kwargs):
+                self.sample_sizes.append(k)
+                return super().sample(population, k, **kwargs)
+
+        pool = [f"SEQ{i}" for i in range(100_000)]
+        rng = RecordingRandom(0)
+        MutationGenerationStep._sample_candidates(pool, set(pool[:100]), 1000, rng)
+        # Permuting the pool would sample all of it, to keep a small part
+        assert all(size <= 1000 for size in rng.sample_sizes)
+
 
 class TestRoundLoop:
     def _run(self, task, suggestions_per_round):
