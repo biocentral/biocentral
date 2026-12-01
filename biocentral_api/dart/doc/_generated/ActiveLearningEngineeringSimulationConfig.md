@@ -17,6 +17,9 @@ Name | Type | Description | Notes
 **nCandidatesPerIteration** | **int** | Number of unlabelled landscape variants to score per iteration | [optional] [default to 1000]
 **generateCandidates** | **bool** | Build each round's candidates by mutating the variants measured so far, keeping only those the landscape contains, instead of drawing them from the landscape uniformly | [optional] [default to false]
 **nSubstitutions** | **int** | Substitutions each generated candidate carries against its base sequence (generate_candidates only) | [optional] [default to 1]
+**validationEvaluation** | [**ActiveLearningEvaluationSchedule**](ActiveLearningEvaluationSchedule.md) | Evaluate round models on their validation split. Ignored for the RANDOM model | [optional] [default to ActiveLearningEvaluationSchedule.NONE]
+**landscapeEvaluation** | [**ActiveLearningEvaluationSchedule**](ActiveLearningEvaluationSchedule.md) | Evaluate round models on all landscape variants they have not seen. Every round holds the embeddings of the whole landscape in memory for the whole simulation. Ignored for the RANDOM model | [optional] [default to ActiveLearningEvaluationSchedule.NONE]
+**keepFinalModel** | **bool** | Return the last round's model with the result, as its final_model. Ignored for the RANDOM model | [optional] [default to false]
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

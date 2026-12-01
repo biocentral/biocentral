@@ -3,7 +3,9 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:biocentral_api/src/model/biocentral_model_result.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:biocentral_api/src/model/active_learning_evaluation_result.dart';
 import 'package:biocentral_api/src/model/active_learning_iteration_result.dart';
 import 'package:biocentral_api/src/model/bootstrapped_metric.dart';
 import 'package:built_value/built_value.dart';
@@ -18,6 +20,8 @@ part 'active_learning_screening_simulation_result.g.dart';
 /// * [potentialHits] - Potential targets (hits) to find in the dataset given the campaign config
 /// * [iterationMetricsTotal] - Total metrics (mae/acc) for each iteration on all data
 /// * [iterationMetricsSuggestions] - Metrics (mae/acc) for each iteration on suggested data
+/// * [evaluations] - Evaluations of the round models, in the order they were computed
+/// * [finalModel] - The last round's model, if it was kept. Its checkpoints are all the files of the model besides the result
 /// * [iterationHits] - Successful targets (hits) found in each iteration
 /// * [iterationConsecutiveFailures] - Number of consecutive failures since the last successful target was found
 /// * [stopReasons] - Reason(s) for stopping the simulation (stopping criteria reached)
@@ -39,6 +43,14 @@ abstract class ActiveLearningScreeningSimulationResult implements Built<ActiveLe
   /// Metrics (mae/acc) for each iteration on suggested data
   @BuiltValueField(wireName: r'iteration_metrics_suggestions')
   BuiltList<BootstrappedMetric>? get iterationMetricsSuggestions;
+
+  /// Evaluations of the round models, in the order they were computed
+  @BuiltValueField(wireName: r'evaluations')
+  BuiltList<ActiveLearningEvaluationResult>? get evaluations;
+
+  /// The last round's model, if it was kept. Its checkpoints are all the files of the model besides the result
+  @BuiltValueField(wireName: r'final_model')
+  BiocentralModelResult? get finalModel;
 
   /// Successful targets (hits) found in each iteration
   @BuiltValueField(wireName: r'iteration_hits')
@@ -101,6 +113,20 @@ class _$ActiveLearningScreeningSimulationResultSerializer implements PrimitiveSe
       yield serializers.serialize(
         object.iterationMetricsSuggestions,
         specifiedType: const FullType(BuiltList, [FullType(BootstrappedMetric)]),
+      );
+    }
+    if (object.evaluations != null) {
+      yield r'evaluations';
+      yield serializers.serialize(
+        object.evaluations,
+        specifiedType: const FullType(BuiltList, [FullType(ActiveLearningEvaluationResult)]),
+      );
+    }
+    if (object.finalModel != null) {
+      yield r'final_model';
+      yield serializers.serialize(
+        object.finalModel,
+        specifiedType: const FullType.nullable(BiocentralModelResult),
       );
     }
     if (object.iterationHits != null) {
@@ -183,6 +209,22 @@ class _$ActiveLearningScreeningSimulationResultSerializer implements PrimitiveSe
           ) as BuiltList<BootstrappedMetric>?;
           if (valueDes == null) continue;
           result.iterationMetricsSuggestions.replace(valueDes);
+          break;
+        case r'evaluations':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(ActiveLearningEvaluationResult)]),
+          ) as BuiltList<ActiveLearningEvaluationResult>?;
+          if (valueDes == null) continue;
+          result.evaluations.replace(valueDes);
+          break;
+        case r'final_model':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BiocentralModelResult),
+          ) as BiocentralModelResult?;
+          if (valueDes == null) continue;
+          result.finalModel.replace(valueDes);
           break;
         case r'iteration_hits':
           final valueDes = serializers.deserialize(
