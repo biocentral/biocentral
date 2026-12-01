@@ -36,7 +36,8 @@ class _TrainingDTOHandler(DTOHandler):
                 if training_iteration is not None:
                     epoch = training_iteration[1].epoch
                     pbar.set_description(f"Training epoch {epoch}")
-                    pbar.update(1)  # TODO Improve handling of progress bar updates
+                    # Setting instead of advancing to not overshoot when updates are replayed
+                    pbar.update(epoch + 1 - pbar.n)
             if status == TaskStatus.FINISHED:
                 pbar.set_description("Finished training")
                 pbar.close()
