@@ -33,6 +33,12 @@ class ActiveLearningOptimizationMode(str, Enum):
         return ActiveLearningOptimizationMode(status.upper())
 
 
+class ActiveLearningEvaluationSchedule(str, Enum):
+    NONE = "NONE"
+    EVERY_ROUND = "EVERY_ROUND"
+    FINAL = "FINAL"
+
+
 class ActiveLearningScreeningCampaignConfig(EmbedderModelBase):
     """Configuration for an active learning screening campaign"""
 
@@ -397,6 +403,21 @@ class ActiveLearningEngineeringSimulationConfig(_ActiveLearningSimulationConfig)
         description="Substitutions each generated candidate carries against its base "
         "sequence (generate_candidates only)",
         ge=1,
+    )
+    validation_evaluation: ActiveLearningEvaluationSchedule = Field(
+        default=ActiveLearningEvaluationSchedule.NONE,
+        description="Evaluate round models on their validation split. Ignored for the RANDOM model",
+    )
+    landscape_evaluation: ActiveLearningEvaluationSchedule = Field(
+        default=ActiveLearningEvaluationSchedule.NONE,
+        description="Evaluate round models on all landscape variants they have not seen. "
+        "Every round holds the embeddings of the whole landscape in memory for the whole "
+        "simulation. Ignored for the RANDOM model",
+    )
+    keep_final_model: bool = Field(
+        default=False,
+        description="Return the last round's model with the result, as its final_model. "
+        "Ignored for the RANDOM model",
     )
 
     @field_validator("simulation_data")

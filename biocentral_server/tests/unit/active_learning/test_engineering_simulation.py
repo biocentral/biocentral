@@ -280,3 +280,25 @@ class TestRoundLoop:
         # Hits are reported as landscape ids, not descriptors
         for hits in result.iteration_hits:
             assert all(h in {d.seq_id for d in _landscape()} for h in hits)
+
+    def test_candidates_and_picked_are_evaluated_each_round(self):
+        task = _task()
+        self._run(task, [["E2W"], ["Q3W"]])
+        evaluations = task.al_simulation_result.evaluations
+        assert [(e.target, e.iteration) for e in evaluations] == [
+            ("candidates", 1),
+            ("picked", 1),
+            ("candidates", 2),
+            ("picked", 2),
+        ]
+        assert all(e.n_evaluated == 1 for e in evaluations)
+        assert all({m.name for m in e.metrics} == {"mae", "rmse"} for e in evaluations)
+
+        # The stub predicts 1.0 everywhere, and E2W / Q3W are labelled 2 / 3
+        picked = {e.iteration: e for e in evaluations if e.target == "picked"}
+        errors = {
+            iteration: {m.name: m.mean for m in e.metrics}
+            for iteration, e in picked.items()
+        }
+        assert errors[1]["mae"] == pytest.approx(1.0)
+        assert errors[2]["rmse"] == pytest.approx(2.0)
