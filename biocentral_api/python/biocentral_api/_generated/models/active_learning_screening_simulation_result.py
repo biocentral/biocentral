@@ -19,7 +19,9 @@ import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
+from biocentral_api._generated.models.active_learning_evaluation_result import ActiveLearningEvaluationResult
 from biocentral_api._generated.models.active_learning_iteration_result import ActiveLearningIterationResult
+from biocentral_api._generated.models.biocentral_model_result import BiocentralModelResult
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -33,11 +35,13 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
     potential_hits: List[StrictStr] = Field(description="Potential targets (hits) to find in the dataset given the campaign config")
     iteration_metrics_total: Optional[List[BootstrappedMetric]] = Field(default=None, description="Total metrics (mae/acc) for each iteration on all data")
     iteration_metrics_suggestions: Optional[List[BootstrappedMetric]] = Field(default=None, description="Metrics (mae/acc) for each iteration on suggested data")
+    evaluations: Optional[List[ActiveLearningEvaluationResult]] = Field(default=None, description="Evaluations of the round models, in the order they were computed")
+    final_model: Optional[BiocentralModelResult] = Field(default=None, description="The last round's model, if it was kept. Its checkpoints are all the files of the model besides the result")
     iteration_hits: Optional[List[List[StrictStr]]] = Field(default=None, description="Successful targets (hits) found in each iteration")
     iteration_consecutive_failures: Optional[List[StrictInt]] = Field(default=None, description="Number of consecutive failures since the last successful target was found")
     stop_reasons: Optional[List[StrictStr]] = Field(default=None, description="Reason(s) for stopping the simulation (stopping criteria reached)")
     iteration_results: Optional[List[ActiveLearningIterationResult]] = Field(default=None, description="List of active learning iteration results")
-    __properties: ClassVar[List[str]] = ["campaign_name", "potential_hits", "iteration_metrics_total", "iteration_metrics_suggestions", "iteration_hits", "iteration_consecutive_failures", "stop_reasons", "iteration_results"]
+    __properties: ClassVar[List[str]] = ["campaign_name", "potential_hits", "iteration_metrics_total", "iteration_metrics_suggestions", "evaluations", "final_model", "iteration_hits", "iteration_consecutive_failures", "stop_reasons", "iteration_results"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -92,6 +96,16 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
                 if _item_iteration_metrics_suggestions:
                     _items.append(_item_iteration_metrics_suggestions.to_dict())
             _dict['iteration_metrics_suggestions'] = _items
+        # override the default output from pydantic by calling `to_dict()` of each item in evaluations (list)
+        _items = []
+        if self.evaluations:
+            for _item_evaluations in self.evaluations:
+                if _item_evaluations:
+                    _items.append(_item_evaluations.to_dict())
+            _dict['evaluations'] = _items
+        # override the default output from pydantic by calling `to_dict()` of final_model
+        if self.final_model:
+            _dict['final_model'] = self.final_model.to_dict()
         # override the default output from pydantic by calling `to_dict()` of each item in iteration_results (list)
         _items = []
         if self.iteration_results:
@@ -99,6 +113,11 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
                 if _item_iteration_results:
                     _items.append(_item_iteration_results.to_dict())
             _dict['iteration_results'] = _items
+        # set to None if final_model (nullable) is None
+        # and model_fields_set contains the field
+        if self.final_model is None and "final_model" in self.model_fields_set:
+            _dict['final_model'] = None
+
         # set to None if stop_reasons (nullable) is None
         # and model_fields_set contains the field
         if self.stop_reasons is None and "stop_reasons" in self.model_fields_set:
@@ -120,6 +139,8 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
             "potential_hits": obj.get("potential_hits"),
             "iteration_metrics_total": [BootstrappedMetric.from_dict(_item) for _item in obj["iteration_metrics_total"]] if obj.get("iteration_metrics_total") is not None else None,
             "iteration_metrics_suggestions": [BootstrappedMetric.from_dict(_item) for _item in obj["iteration_metrics_suggestions"]] if obj.get("iteration_metrics_suggestions") is not None else None,
+            "evaluations": [ActiveLearningEvaluationResult.from_dict(_item) for _item in obj["evaluations"]] if obj.get("evaluations") is not None else None,
+            "final_model": BiocentralModelResult.from_dict(obj["final_model"]) if obj.get("final_model") is not None else None,
             "iteration_hits": obj.get("iteration_hits"),
             "iteration_consecutive_failures": obj.get("iteration_consecutive_failures"),
             "stop_reasons": obj.get("stop_reasons"),

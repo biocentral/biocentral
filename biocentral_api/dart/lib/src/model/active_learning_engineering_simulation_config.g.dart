@@ -26,6 +26,12 @@ class _$ActiveLearningEngineeringSimulationConfig
   final bool? generateCandidates;
   @override
   final int? nSubstitutions;
+  @override
+  final ActiveLearningEvaluationSchedule? validationEvaluation;
+  @override
+  final ActiveLearningEvaluationSchedule? landscapeEvaluation;
+  @override
+  final bool? keepFinalModel;
 
   factory _$ActiveLearningEngineeringSimulationConfig(
           [void Function(ActiveLearningEngineeringSimulationConfigBuilder)?
@@ -42,7 +48,10 @@ class _$ActiveLearningEngineeringSimulationConfig
       this.hitPercentile,
       this.nCandidatesPerIteration,
       this.generateCandidates,
-      this.nSubstitutions})
+      this.nSubstitutions,
+      this.validationEvaluation,
+      this.landscapeEvaluation,
+      this.keepFinalModel})
       : super._();
   @override
   ActiveLearningEngineeringSimulationConfig rebuild(
@@ -66,7 +75,10 @@ class _$ActiveLearningEngineeringSimulationConfig
         hitPercentile == other.hitPercentile &&
         nCandidatesPerIteration == other.nCandidatesPerIteration &&
         generateCandidates == other.generateCandidates &&
-        nSubstitutions == other.nSubstitutions;
+        nSubstitutions == other.nSubstitutions &&
+        validationEvaluation == other.validationEvaluation &&
+        landscapeEvaluation == other.landscapeEvaluation &&
+        keepFinalModel == other.keepFinalModel;
   }
 
   @override
@@ -81,6 +93,9 @@ class _$ActiveLearningEngineeringSimulationConfig
     _$hash = $jc(_$hash, nCandidatesPerIteration.hashCode);
     _$hash = $jc(_$hash, generateCandidates.hashCode);
     _$hash = $jc(_$hash, nSubstitutions.hashCode);
+    _$hash = $jc(_$hash, validationEvaluation.hashCode);
+    _$hash = $jc(_$hash, landscapeEvaluation.hashCode);
+    _$hash = $jc(_$hash, keepFinalModel.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -97,7 +112,10 @@ class _$ActiveLearningEngineeringSimulationConfig
           ..add('hitPercentile', hitPercentile)
           ..add('nCandidatesPerIteration', nCandidatesPerIteration)
           ..add('generateCandidates', generateCandidates)
-          ..add('nSubstitutions', nSubstitutions))
+          ..add('nSubstitutions', nSubstitutions)
+          ..add('validationEvaluation', validationEvaluation)
+          ..add('landscapeEvaluation', landscapeEvaluation)
+          ..add('keepFinalModel', keepFinalModel))
         .toString();
   }
 }
@@ -154,6 +172,25 @@ class ActiveLearningEngineeringSimulationConfigBuilder
   set nSubstitutions(int? nSubstitutions) =>
       _$this._nSubstitutions = nSubstitutions;
 
+  ActiveLearningEvaluationSchedule? _validationEvaluation;
+  ActiveLearningEvaluationSchedule? get validationEvaluation =>
+      _$this._validationEvaluation;
+  set validationEvaluation(
+          ActiveLearningEvaluationSchedule? validationEvaluation) =>
+      _$this._validationEvaluation = validationEvaluation;
+
+  ActiveLearningEvaluationSchedule? _landscapeEvaluation;
+  ActiveLearningEvaluationSchedule? get landscapeEvaluation =>
+      _$this._landscapeEvaluation;
+  set landscapeEvaluation(
+          ActiveLearningEvaluationSchedule? landscapeEvaluation) =>
+      _$this._landscapeEvaluation = landscapeEvaluation;
+
+  bool? _keepFinalModel;
+  bool? get keepFinalModel => _$this._keepFinalModel;
+  set keepFinalModel(bool? keepFinalModel) =>
+      _$this._keepFinalModel = keepFinalModel;
+
   ActiveLearningEngineeringSimulationConfigBuilder() {
     ActiveLearningEngineeringSimulationConfig._defaults(this);
   }
@@ -170,6 +207,9 @@ class ActiveLearningEngineeringSimulationConfigBuilder
       _nCandidatesPerIteration = $v.nCandidatesPerIteration;
       _generateCandidates = $v.generateCandidates;
       _nSubstitutions = $v.nSubstitutions;
+      _validationEvaluation = $v.validationEvaluation;
+      _landscapeEvaluation = $v.landscapeEvaluation;
+      _keepFinalModel = $v.keepFinalModel;
       _$v = null;
     }
     return this;
@@ -207,6 +247,9 @@ class ActiveLearningEngineeringSimulationConfigBuilder
             nCandidatesPerIteration: nCandidatesPerIteration,
             generateCandidates: generateCandidates,
             nSubstitutions: nSubstitutions,
+            validationEvaluation: validationEvaluation,
+            landscapeEvaluation: landscapeEvaluation,
+            keepFinalModel: keepFinalModel,
           );
     } catch (_) {
       late String _$failedField;
