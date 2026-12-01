@@ -5,6 +5,7 @@ from .prediction_model import Prediction, MutationPrediction
 from .error_models import ErrorResponse, NotFoundErrorResponse
 from .biocentral_model_result import BiocentralModelResult, BiotrainerCheckpoint
 from .al_result import (
+    ActiveLearningEvaluationResult,
     ActiveLearningIterationResult,
     ActiveLearningResult,
     ActiveLearningScreeningSimulationResult,
@@ -18,6 +19,7 @@ __all__ = [
     "Prediction",
     "MutationPrediction",
     "ActiveLearningResult",
+    "ActiveLearningEvaluationResult",
     "ActiveLearningIterationResult",
     "ActiveLearningScreeningSimulationResult",
     "EmbeddingProgress",

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from biotrainer_core.data_classes import BootstrappedMetric
@@ -23,6 +23,28 @@ class ActiveLearningIterationResult(BaseModel):
     )
     suggestions: List[str] = Field(
         description="List of suggested entity IDs for next iteration"
+    )
+
+
+class ActiveLearningEvaluationResult(BaseModel):
+    """Bootstrapped metrics of a round's model on one set of variants"""
+
+    target: Literal["validation", "landscape", "candidates", "picked"] = Field(
+        description="Set of variants the metrics were computed on"
+    )
+    iteration: int = Field(
+        description="Round (one-indexed) of the model that was evaluated"
+    )
+    n_evaluated: int = Field(description="Number of variants evaluated")
+    metrics: List[BootstrappedMetric] = Field(
+        description="Metrics defined for the size of the evaluated set"
+    )
+    omitted: List[str] = Field(
+        default_factory=list,
+        description="Metrics that were asked for but are not in metrics: NDCG@k needs at "
+        "least k variants (a percentage cut-off at least one variant in the cut-off), "
+        "Spearman at least 3, rankings need labels and predictions that vary, and results "
+        "that are not finite are dropped",
     )
 
 
