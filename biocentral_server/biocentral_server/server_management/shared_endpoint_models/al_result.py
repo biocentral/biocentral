@@ -1,7 +1,9 @@
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from biotrainer_core.data_classes import BootstrappedMetric
+
+from .biocentral_model_result import BiocentralModelResult
 
 
 class ActiveLearningResult(BaseModel):
@@ -26,6 +28,28 @@ class ActiveLearningIterationResult(BaseModel):
     )
 
 
+class ActiveLearningEvaluationResult(BaseModel):
+    """Bootstrapped metrics of a round's model on one set of variants"""
+
+    target: Literal["validation", "landscape", "candidates", "picked"] = Field(
+        description="Set of variants the metrics were computed on"
+    )
+    iteration: int = Field(
+        description="Round (one-indexed) of the model that was evaluated"
+    )
+    n_evaluated: int = Field(description="Number of variants evaluated")
+    metrics: List[BootstrappedMetric] = Field(
+        description="Metrics defined for the size of the evaluated set"
+    )
+    omitted: List[str] = Field(
+        default_factory=list,
+        description="Metrics that were asked for but are not in metrics: NDCG@k needs at "
+        "least k variants (a percentage cut-off at least one variant in the cut-off), "
+        "Spearman at least 3, rankings need labels and predictions that vary, and results "
+        "that are not finite are dropped",
+    )
+
+
 class ActiveLearningScreeningSimulationResult(BaseModel):
     """Result of a simulated active learning screening campaign - used as a mutable object to store intermediate results"""
 
@@ -42,6 +66,15 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
     iteration_metrics_suggestions: List[BootstrappedMetric] = Field(
         default_factory=list,
         description="Metrics (mae/acc) for each iteration on suggested data",
+    )
+    evaluations: List[ActiveLearningEvaluationResult] = Field(
+        default_factory=list,
+        description="Evaluations of the round models, in the order they were computed",
+    )
+    final_model: Optional[BiocentralModelResult] = Field(
+        default=None,
+        description="The last round's model, if it was kept. Its checkpoints are all the files "
+        "of the model besides the result",
     )
     iteration_hits: List[List[str]] = Field(
         default_factory=list,

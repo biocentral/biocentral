@@ -19,10 +19,16 @@ logger = get_logger(__name__)
 
 
 def _biotrainer_subtask_wrapper(
-    run_subtask: Callable, update_dto_callback: Callable, config, input_data
+    run_subtask: Callable,
+    update_dto_callback: Callable,
+    config,
+    input_data,
+    after_training: Optional[Callable] = None,
 ) -> BiotrainerModelResult:
     biotrainer_temp_task = BiotrainerTempTask(
-        config_dict=config, training_data_with_embeddings=input_data
+        config_dict=config,
+        training_data_with_embeddings=input_data,
+        after_training=after_training,
     )
     biotrainer_dto: Optional[TaskDTO] = None
     for current_dto in run_subtask(biotrainer_temp_task):
@@ -95,11 +101,13 @@ class ActiveLearningEngineeringIterationTask(TaskInterface, PreEmbedMixin):
         al_campaign_config: ActiveLearningEngineeringCampaignConfig,
         al_iteration_config: ActiveLearningEngineeringIterationConfig,
         candidate_pool: Optional[List[str]] = None,
+        after_training: Optional[Callable] = None,
     ):
         super().__init__()
         self.al_campaign_config = al_campaign_config
         self.al_iteration_config = al_iteration_config
         self.candidate_pool = candidate_pool
+        self.after_training = after_training
 
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
         # Seed all random generators for reproducibility
@@ -130,6 +138,7 @@ class ActiveLearningEngineeringIterationTask(TaskInterface, PreEmbedMixin):
                 update_dto_callback=update_dto_callback,
                 config=config,
                 input_data=input_data,
+                after_training=self.after_training,
             ),
             candidate_pool=self.candidate_pool,
         )

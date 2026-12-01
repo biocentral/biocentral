@@ -17,6 +17,10 @@ class _$ActiveLearningScreeningSimulationResult
   @override
   final BuiltList<BootstrappedMetric>? iterationMetricsSuggestions;
   @override
+  final BuiltList<ActiveLearningEvaluationResult>? evaluations;
+  @override
+  final BiocentralModelResult? finalModel;
+  @override
   final BuiltList<BuiltList<String>>? iterationHits;
   @override
   final BuiltList<int>? iterationConsecutiveFailures;
@@ -36,6 +40,8 @@ class _$ActiveLearningScreeningSimulationResult
       required this.potentialHits,
       this.iterationMetricsTotal,
       this.iterationMetricsSuggestions,
+      this.evaluations,
+      this.finalModel,
       this.iterationHits,
       this.iterationConsecutiveFailures,
       this.stopReasons,
@@ -59,6 +65,8 @@ class _$ActiveLearningScreeningSimulationResult
         potentialHits == other.potentialHits &&
         iterationMetricsTotal == other.iterationMetricsTotal &&
         iterationMetricsSuggestions == other.iterationMetricsSuggestions &&
+        evaluations == other.evaluations &&
+        finalModel == other.finalModel &&
         iterationHits == other.iterationHits &&
         iterationConsecutiveFailures == other.iterationConsecutiveFailures &&
         stopReasons == other.stopReasons &&
@@ -72,6 +80,8 @@ class _$ActiveLearningScreeningSimulationResult
     _$hash = $jc(_$hash, potentialHits.hashCode);
     _$hash = $jc(_$hash, iterationMetricsTotal.hashCode);
     _$hash = $jc(_$hash, iterationMetricsSuggestions.hashCode);
+    _$hash = $jc(_$hash, evaluations.hashCode);
+    _$hash = $jc(_$hash, finalModel.hashCode);
     _$hash = $jc(_$hash, iterationHits.hashCode);
     _$hash = $jc(_$hash, iterationConsecutiveFailures.hashCode);
     _$hash = $jc(_$hash, stopReasons.hashCode);
@@ -88,6 +98,8 @@ class _$ActiveLearningScreeningSimulationResult
           ..add('potentialHits', potentialHits)
           ..add('iterationMetricsTotal', iterationMetricsTotal)
           ..add('iterationMetricsSuggestions', iterationMetricsSuggestions)
+          ..add('evaluations', evaluations)
+          ..add('finalModel', finalModel)
           ..add('iterationHits', iterationHits)
           ..add('iterationConsecutiveFailures', iterationConsecutiveFailures)
           ..add('stopReasons', stopReasons)
@@ -125,6 +137,18 @@ class ActiveLearningScreeningSimulationResultBuilder
   set iterationMetricsSuggestions(
           ListBuilder<BootstrappedMetric>? iterationMetricsSuggestions) =>
       _$this._iterationMetricsSuggestions = iterationMetricsSuggestions;
+
+  ListBuilder<ActiveLearningEvaluationResult>? _evaluations;
+  ListBuilder<ActiveLearningEvaluationResult> get evaluations =>
+      _$this._evaluations ??= ListBuilder<ActiveLearningEvaluationResult>();
+  set evaluations(ListBuilder<ActiveLearningEvaluationResult>? evaluations) =>
+      _$this._evaluations = evaluations;
+
+  BiocentralModelResultBuilder? _finalModel;
+  BiocentralModelResultBuilder get finalModel =>
+      _$this._finalModel ??= BiocentralModelResultBuilder();
+  set finalModel(BiocentralModelResultBuilder? finalModel) =>
+      _$this._finalModel = finalModel;
 
   ListBuilder<BuiltList<String>>? _iterationHits;
   ListBuilder<BuiltList<String>> get iterationHits =>
@@ -164,6 +188,8 @@ class ActiveLearningScreeningSimulationResultBuilder
       _iterationMetricsTotal = $v.iterationMetricsTotal?.toBuilder();
       _iterationMetricsSuggestions =
           $v.iterationMetricsSuggestions?.toBuilder();
+      _evaluations = $v.evaluations?.toBuilder();
+      _finalModel = $v.finalModel?.toBuilder();
       _iterationHits = $v.iterationHits?.toBuilder();
       _iterationConsecutiveFailures =
           $v.iterationConsecutiveFailures?.toBuilder();
@@ -198,6 +224,8 @@ class ActiveLearningScreeningSimulationResultBuilder
             potentialHits: potentialHits.build(),
             iterationMetricsTotal: _iterationMetricsTotal?.build(),
             iterationMetricsSuggestions: _iterationMetricsSuggestions?.build(),
+            evaluations: _evaluations?.build(),
+            finalModel: _finalModel?.build(),
             iterationHits: _iterationHits?.build(),
             iterationConsecutiveFailures:
                 _iterationConsecutiveFailures?.build(),
@@ -213,6 +241,10 @@ class ActiveLearningScreeningSimulationResultBuilder
         _iterationMetricsTotal?.build();
         _$failedField = 'iterationMetricsSuggestions';
         _iterationMetricsSuggestions?.build();
+        _$failedField = 'evaluations';
+        _evaluations?.build();
+        _$failedField = 'finalModel';
+        _finalModel?.build();
         _$failedField = 'iterationHits';
         _iterationHits?.build();
         _$failedField = 'iterationConsecutiveFailures';
