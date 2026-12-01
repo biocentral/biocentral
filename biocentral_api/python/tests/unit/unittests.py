@@ -280,5 +280,52 @@ class TestTrainingProgress(unittest.TestCase):
         self.assertEqual(pbar.n, 4)
 
 
+class TestFailuresDuringLongTask(unittest.TestCase):
+    """Occasional failed polls over a long task are not consecutive failures."""
+
+    def test_failures_between_successful_polls_do_not_abort_the_task(self):
+        calls = []
+
+        def poll(self, task_id):
+            calls.append(task_id)
+            if len(calls) % 2 == 1:
+                raise ConnectionError("tunnel dropped")
+            status = TaskStatus.FINISHED if len(calls) >= 30 else TaskStatus.RUNNING
+            return TaskStatusResponse(dtos=[TaskDTO(status=status, error="update")])
+
+        normal = "task_status_api_v1_biocentral_service_task_status_task_id_get"
+        resumed = "task_status_resumed_api_v1_biocentral_service_task_status_resumed_task_id_get"
+        task = BiocentralServerTask("task-1", None, _CollectingHandler())
+        with (
+            mock.patch.object(BiocentralServiceApi, normal, new=poll),
+            mock.patch.object(BiocentralServiceApi, resumed, new=poll),
+            mock.patch.object(BiocentralServerTask, "TIMEOUT", 0),
+        ):
+            result = task.run()
+
+        # 15 failures in total, more than MAX_CONSECUTIVE_FAILURES, but never in a row
+        self.assertIsNotNone(result)
+
+    def test_a_failing_handler_still_aborts_the_task(self):
+        class FailingHandler(_CollectingHandler):
+            def handle_result(self, dtos):
+                raise ValueError("handler bug")
+
+        def poll(self, task_id):
+            return TaskStatusResponse(dtos=[TaskDTO(status=TaskStatus.RUNNING)])
+
+        normal = "task_status_api_v1_biocentral_service_task_status_task_id_get"
+        resumed = "task_status_resumed_api_v1_biocentral_service_task_status_resumed_task_id_get"
+        task = BiocentralServerTask("task-1", None, FailingHandler())
+        with (
+            mock.patch.object(BiocentralServiceApi, normal, new=poll),
+            mock.patch.object(BiocentralServiceApi, resumed, new=poll),
+            mock.patch.object(BiocentralServerTask, "TIMEOUT", 0),
+            mock.patch.object(BiocentralServerTask, "MAX_TRIES", 50),
+        ):
+            with self.assertRaisesRegex(Exception, "max consecutive failures"):
+                task.run()
+
+
 if __name__ == "__main__":
     unittest.main()
