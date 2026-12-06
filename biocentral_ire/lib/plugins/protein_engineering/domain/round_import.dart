@@ -33,13 +33,13 @@ List<MeasuredVariant> _suggestedVariants(EngineeringCampaign campaign) {
     for (final entityId in round.result.suggestions.toSet()) {
       try {
         final substitutions = parseMutationDescriptor(entityId);
-        final sequence = applySubstitutions(round.parentSequence, substitutions);
+        final sequence = applySubstitutions(campaign.wildtypeSequence, substitutions);
         if (sequence != null) {
           variants.add(
             MeasuredVariant(
               seqId: entityId,
               sequence: sequence,
-              parentSequence: round.parentSequence,
+              parentSequence: campaign.wildtypeSequence,
               substitutions: substitutions,
               roundFound: round.sentConfig.iteration,
             ),

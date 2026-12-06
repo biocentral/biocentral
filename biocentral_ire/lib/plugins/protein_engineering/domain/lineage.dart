@@ -107,7 +107,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
     ..sort((a, b) => rounds[a].sentConfig.iteration.compareTo(rounds[b].sentConfig.iteration));
 
   // Each round's suggestions as sequences, in suggestion order.
-  final suggestedSequences = <int, List<String>>{for (final i in order) i: _resolveSuggestions(rounds[i])};
+  final suggestedSequences = <int, List<String>>{for (final i in order) i: _resolveSuggestions(rounds[i], wildtype)};
 
   // The first round that produced each measured sequence: later rounds started from it hang there.
   final producedBy = <String, int>{};
@@ -211,11 +211,11 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
 }
 
 /// Suggestions of [round] resolved to full sequences, without duplicates or unresolvable ones.
-List<String> _resolveSuggestions(EngineeringRound round) {
+List<String> _resolveSuggestions(EngineeringRound round, String wildtype) {
   final sequences = <String>[];
   for (final entityId in round.result.suggestions) {
     try {
-      final sequence = applySubstitutions(round.parentSequence, parseMutationDescriptor(entityId));
+      final sequence = applySubstitutions(wildtype, parseMutationDescriptor(entityId));
       if (sequence != null && !sequences.contains(sequence)) {
         sequences.add(sequence);
       }

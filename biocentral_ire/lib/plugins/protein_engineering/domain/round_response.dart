@@ -4,10 +4,11 @@ import 'package:biocentral_api/biocentral_api.dart';
 
 /// Explains an unusable response, or returns null when every variant can be resolved.
 ///
-/// Variant identifiers must describe substitutions against the submitted parent.
+/// Variant identifiers must describe substitutions against the wildtype.
 /// Opaque identifiers cannot safely be converted to scientific sequences.
 String? engineeringResponseIssue(
   ActiveLearningIterationResult result, {
+  required String wildtypeSequence,
   required String parentSequence,
   required int iteration,
 }) {
@@ -21,13 +22,14 @@ String? engineeringResponseIssue(
     try {
       final substitutions = parseMutationDescriptor(identifier);
       checkAscendingPositions(identifier);
-      final sequence = applySubstitutions(parentSequence, substitutions);
-      if (sequence == null || sequence == parentSequence || findInvalidResidueIndex(sequence) != null) {
-        return 'Variant "$identifier" does not describe a valid mutation of the submitted parent sequence.';
+      final sequence = applySubstitutions(wildtypeSequence, substitutions);
+      if (sequence == null || sequence == wildtypeSequence || findInvalidResidueIndex(sequence) != null) {
+        return 'Variant "$identifier" does not describe a valid mutation of the wildtype sequence.';
       }
+      if (sequence == parentSequence) return 'Variant "$identifier" is the starting sequence of the round.';
     } on UnresolvableVariantException {
       return 'Variant ID "$identifier" is not a mutation descriptor such as A12V. '
-          'Use a backend that returns parent-relative mutation descriptors.';
+          'Use a backend that returns wildtype-relative mutation descriptors.';
     } on FormatException catch (error) {
       return error.message;
     }

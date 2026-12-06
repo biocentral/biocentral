@@ -18,7 +18,7 @@ class EngineeringCandidate {
   });
 }
 
-/// Resolves round-relative mutation identifiers without changing applied measurements.
+/// Resolves wildtype-relative mutation identifiers without changing applied measurements.
 ///
 /// A null [round] combines all rounds and includes measurements entered at setup.
 List<EngineeringCandidate> engineeringCandidates(EngineeringCampaign campaign, {EngineeringRound? round}) {
@@ -28,13 +28,13 @@ List<EngineeringCandidate> engineeringCandidates(EngineeringCampaign campaign, {
     for (final result in current.result.results) {
       try {
         final substitutions = parseMutationDescriptor(result.entityId);
-        final sequence = applySubstitutions(current.parentSequence, substitutions);
+        final sequence = applySubstitutions(campaign.wildtypeSequence, substitutions);
         if (sequence == null) continue;
         candidates[sequence] = EngineeringCandidate(
           variant: MeasuredVariant(
             seqId: result.entityId,
             sequence: sequence,
-            parentSequence: current.parentSequence,
+            parentSequence: campaign.wildtypeSequence,
             substitutions: substitutions,
             roundFound: current.sentConfig.iteration,
           ),

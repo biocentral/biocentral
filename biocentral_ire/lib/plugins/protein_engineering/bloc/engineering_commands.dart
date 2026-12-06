@@ -363,7 +363,12 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
     yield log = log.logInfo(information: 'Server task ${task.taskId}');
     await for (final (dto, result) in task.run()) {
       if (result != null) {
-        final issue = engineeringResponseIssue(result, parentSequence: parentSequence, iteration: iteration.iteration);
+        final issue = engineeringResponseIssue(
+          result,
+          wildtypeSequence: campaign.wildtypeSequence,
+          parentSequence: parentSequence,
+          iteration: iteration.iteration,
+        );
         if (issue != null) {
           yield log.errored(error: 'Unusable engineering response: $issue No round was applied.');
           return;

@@ -5,8 +5,10 @@ import 'package:biocentral/plugins/protein_engineering/model/engineering_campaig
 
 /// Exports suggestions with a blank measured-value column for experimental results.
 String roundCandidatesToCsv(EngineeringRound round) {
+  final wildtypeSequence = round.campaignConfig.wildtypeSequence;
   final issue = engineeringResponseIssue(
     round.result,
+    wildtypeSequence: wildtypeSequence,
     parentSequence: round.parentSequence,
     iteration: round.sentConfig.iteration,
   );
@@ -21,7 +23,7 @@ String roundCandidatesToCsv(EngineeringRound round) {
     try {
       final substitutions = parseMutationDescriptor(result.entityId);
       variant = formatSubstitutions(substitutions);
-      sequence = applySubstitutions(round.parentSequence, substitutions) ?? '';
+      sequence = applySubstitutions(wildtypeSequence, substitutions) ?? '';
     } on UnresolvableVariantException {
       // Keep the raw entity_id as the variant label; sequence stays blank.
     }

@@ -73,9 +73,9 @@ String? applySubstitutions(String parentSequence, List<Substitution> substitutio
   return residues.join();
 }
 
-/// A colon-joined descriptor of [sequence] relative to [wildtype], e.g. "A25D:H7T".
-/// Unlike round suggestions, which are relative to each round's parent, this is unique per
-/// sequence. Returns null for the wildtype itself or a sequence of different length.
+/// A colon-joined descriptor of [sequence] relative to [wildtype], e.g. "H7T:A25D".
+/// Positions are ascending, so this is unique per sequence. Returns null for the wildtype itself or a sequence of
+/// different length.
 String? wildtypeRelativeDescriptor(String wildtype, String sequence) {
   if (wildtype.length != sequence.length) {
     return null;

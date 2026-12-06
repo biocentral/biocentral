@@ -60,7 +60,7 @@ List<double> predictionErrors(EngineeringCampaign campaign, EngineeringRound rou
     }
     String? sequence;
     try {
-      sequence = applySubstitutions(round.parentSequence, parseMutationDescriptor(result.entityId));
+      sequence = applySubstitutions(campaign.wildtypeSequence, parseMutationDescriptor(result.entityId));
     } on UnresolvableVariantException {
       continue;
     }

@@ -126,6 +126,7 @@ class _EngineeringRoundsPageState extends State<EngineeringRoundsPage> with Auto
       for (final current in widget.history ? campaign.rounds : [if (round != null) round])
         if (engineeringResponseIssue(
               current.result,
+              wildtypeSequence: campaign.wildtypeSequence,
               parentSequence: current.parentSequence,
               iteration: current.sentConfig.iteration,
             )
