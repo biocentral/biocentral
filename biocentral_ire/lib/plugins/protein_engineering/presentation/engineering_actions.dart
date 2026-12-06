@@ -236,6 +236,7 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
                 step: 100,
                 onChanged: () => setState(() => _error = null),
               ),
+              const SizedBox(height: 8),
               _CountField(
                 controller: _nSubstitutions,
                 label: 'Substitutions per candidate',
@@ -255,7 +256,7 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
   }
 }
 
-/// An integer text field with − and + buttons that change its value by [step], never below 1.
+/// A labelled integer text field with − and + buttons that change its value by [step], never below 1.
 class _CountField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -272,23 +273,28 @@ class _CountField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = int.tryParse(controller.text);
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconButton(
-          onPressed: value != null && value > 1 ? () => _set(value - step) : null,
-          icon: const Icon(Icons.remove),
+        Text(label),
+        Row(
+          children: [
+            IconButton(
+              onPressed: value != null && value > 1 ? () => _set(value - step) : null,
+              icon: const Icon(Icons.remove),
+            ),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textAlign: TextAlign.center,
+                onChanged: (_) => onChanged(),
+              ),
+            ),
+            IconButton(onPressed: () => _set(value == null ? 1 : value + step), icon: const Icon(Icons.add)),
+          ],
         ),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            textAlign: TextAlign.center,
-            decoration: InputDecoration(labelText: label),
-            onChanged: (_) => onChanged(),
-          ),
-        ),
-        IconButton(onPressed: () => _set(value == null ? 1 : value + step), icon: const Icon(Icons.add)),
       ],
     );
   }

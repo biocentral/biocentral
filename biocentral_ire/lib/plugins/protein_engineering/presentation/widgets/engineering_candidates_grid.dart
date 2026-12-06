@@ -58,8 +58,9 @@ class EngineeringCandidatesGrid extends StatelessWidget {
     return PlutoGrid(
       key: ValueKey(_GridContents(data, enabled)),
       mode: PlutoGridMode.selectWithOneTap,
+      // Widths are scaled to fill the grid, so they act as proportions rather than pixels.
       columns: [
-        PlutoColumn(title: 'Round', field: 'round', type: PlutoColumnType.number(), readOnly: true, width: 76),
+        PlutoColumn(title: 'Round', field: 'round', type: PlutoColumnType.number(), readOnly: true, width: 80),
         PlutoColumn(title: 'Variant', field: 'variant', type: PlutoColumnType.text(), readOnly: true, width: 150),
         PlutoColumn(
           title: 'Predicted',
@@ -90,7 +91,8 @@ class EngineeringCandidatesGrid extends StatelessWidget {
           field: 'measured',
           type: PlutoColumnType.text(),
           readOnly: true,
-          width: 210,
+          width: 240,
+          minWidth: 200,
           renderer: (cell) {
             final sequence = cell.row.cells['sequence']!.value as String;
             final draft = drafts[sequence];
@@ -148,6 +150,10 @@ class EngineeringCandidatesGrid extends StatelessWidget {
         if (sequence != null) onSelected(sequence);
       },
       configuration: PlutoGridConfiguration(
+        columnSize: const PlutoGridColumnSizeConfig(
+          autoSizeMode: PlutoAutoSizeMode.scale,
+          resizeMode: PlutoResizeMode.pushAndPull,
+        ),
         style: PlutoGridStyleConfig(
           gridBackgroundColor: scheme.surface,
           borderColor: scheme.outlineVariant,
