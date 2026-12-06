@@ -15,10 +15,10 @@ String? engineeringResponseIssue(
   if (result.iteration != iteration) return 'The response belongs to a different round.';
   if (result.results.isEmpty) return 'The server returned no candidate predictions.';
   if (result.suggestions.isEmpty) return 'The server returned no suggested variants.';
-  final identifiers = <String>{};
+  final sequences = <String, String>{};
   for (final prediction in result.results) {
     final identifier = prediction.entityId;
-    if (!identifiers.add(identifier)) return 'The server returned duplicate variant ID "$identifier".';
+    if (sequences.containsKey(identifier)) return 'The server returned duplicate variant ID "$identifier".';
     try {
       final substitutions = parseMutationDescriptor(identifier);
       checkAscendingPositions(identifier);
@@ -26,7 +26,7 @@ String? engineeringResponseIssue(
       if (sequence == null || sequence == wildtypeSequence || findInvalidResidueIndex(sequence) != null) {
         return 'Variant "$identifier" does not describe a valid mutation of the wildtype sequence.';
       }
-      if (baseSequences.contains(sequence)) return 'Variant "$identifier" is a starting sequence of the round.';
+      sequences[identifier] = sequence;
     } on UnresolvableVariantException {
       return 'Variant ID "$identifier" is not a mutation descriptor such as A12V. '
           'Use a backend that returns wildtype-relative mutation descriptors.';
@@ -36,8 +36,11 @@ String? engineeringResponseIssue(
   }
   final suggested = <String>{};
   for (final identifier in result.suggestions) {
-    if (!identifiers.contains(identifier)) return 'Suggested variant "$identifier" has no corresponding prediction.';
+    if (!sequences.containsKey(identifier)) return 'Suggested variant "$identifier" has no corresponding prediction.';
     if (!suggested.add(identifier)) return 'The server suggested variant "$identifier" more than once.';
+    if (baseSequences.contains(sequences[identifier])) {
+      return 'Suggested variant "$identifier" is a starting sequence of the round.';
+    }
   }
   return null;
 }
