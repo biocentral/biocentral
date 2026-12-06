@@ -12,9 +12,13 @@ runs:
 
     - uses: subosito/flutter-action@v2
       with:
-        channel: stable
-        flutter-version-file: biocentral_ire/pubspec.yaml
+        channel: master
+        flutter-version-file: biocentral_ire/.fvmrc
         cache: true
+
+    - name: Enable native assets
+      shell: bash
+      run: flutter config --enable-native-assets --enable-dart-data-assets
 
     - name: Get Flutter dependencies
       shell: bash

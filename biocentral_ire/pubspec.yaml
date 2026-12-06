@@ -3,7 +3,7 @@ version: '2.1.0+1'
 publish_to: none
 environment:
   sdk: ">=3.14.0-111.0.dev <4.0.0"
-  flutter: 3.50.0-0.1.pre
+  flutter: ">=3.48.0-1.0.pre"
 description: "Biomedical data, from lab to paper."
 
 dependencies:
