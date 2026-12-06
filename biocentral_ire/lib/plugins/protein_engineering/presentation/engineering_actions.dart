@@ -114,6 +114,7 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
         nSuggestions: _suggestions,
         coefficient: _coefficient,
       );
+      checkReachableCandidates(campaignConfig, iteration);
       Navigator.of(context).pop((parent: parent, campaignConfig: campaignConfig, iteration: iteration));
     } on FormatException catch (error) {
       setState(() => _error = error.message);
