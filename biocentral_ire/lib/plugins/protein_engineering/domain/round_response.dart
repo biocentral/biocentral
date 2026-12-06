@@ -9,7 +9,7 @@ import 'package:biocentral_api/biocentral_api.dart';
 String? engineeringResponseIssue(
   ActiveLearningIterationResult result, {
   required String wildtypeSequence,
-  required String parentSequence,
+  required List<String> baseSequences,
   required int iteration,
 }) {
   if (result.iteration != iteration) return 'The response belongs to a different round.';
@@ -26,7 +26,7 @@ String? engineeringResponseIssue(
       if (sequence == null || sequence == wildtypeSequence || findInvalidResidueIndex(sequence) != null) {
         return 'Variant "$identifier" does not describe a valid mutation of the wildtype sequence.';
       }
-      if (sequence == parentSequence) return 'Variant "$identifier" is the starting sequence of the round.';
+      if (baseSequences.contains(sequence)) return 'Variant "$identifier" is a starting sequence of the round.';
     } on UnresolvableVariantException {
       return 'Variant ID "$identifier" is not a mutation descriptor such as A12V. '
           'Use a backend that returns wildtype-relative mutation descriptors.';

@@ -275,7 +275,7 @@ final class LoadEngineeringCampaignCommand extends BiocentralCommand<List<Engine
     'input': input?.serialize(),
     'file': file?.name,
     'mode': mode.name,
-    'schemaVersion': 1,
+    'schemaVersion': engineeringSchemaVersion,
   };
 
   @override
@@ -320,7 +320,7 @@ final class ExportEngineeringCampaignCommand extends BiocentralCommand<String> {
   Map<String, dynamic> getConfigMap() => {
     'campaignId': campaign.id,
     'revision': campaign.revision,
-    'schemaVersion': 1,
+    'schemaVersion': engineeringSchemaVersion,
     'fileName': fileName,
     'directory': directory,
   };
@@ -336,7 +336,6 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
   final EngineeringCampaign campaign;
   final ActiveLearningEngineeringCampaignConfig campaignConfig;
   final ActiveLearningEngineeringIterationConfig iteration;
-  final String parentSequence;
 
   RunEngineeringRoundCommand({
     required this.apiRepository,
@@ -344,7 +343,6 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
     required this.campaign,
     required this.campaignConfig,
     required this.iteration,
-    required this.parentSequence,
   });
 
   @override
@@ -356,6 +354,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
       return;
     }
     final startedAt = DateTime.now();
+    final baseSequences = iteration.baseSequences?.toList() ?? [campaign.wildtypeSequence];
     final task = await apiRepository.getBiocentralAPI().alEngineeringIteration(
       campaignConfig: campaignConfig,
       iterationConfig: iteration,
@@ -366,7 +365,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
         final issue = engineeringResponseIssue(
           result,
           wildtypeSequence: campaign.wildtypeSequence,
-          parentSequence: parentSequence,
+          baseSequences: baseSequences,
           iteration: iteration.iteration,
         );
         if (issue != null) {
@@ -377,7 +376,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
           campaignConfig: campaignConfig,
           sentConfig: iteration,
           result: result,
-          parentSequence: parentSequence,
+          baseSequences: baseSequences,
           startedAt: startedAt,
           finishedAt: DateTime.now(),
           restrictions: campaign.aminoAcidRestrictions,
@@ -418,7 +417,6 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
     'revision': campaign.revision,
     'campaignConfig': campaignConfig.serialize(),
     'iterationConfig': iteration.serialize(),
-    'parentSequence': parentSequence,
     'restrictions': campaign.aminoAcidRestrictions.serialize(),
     'inputIds': campaign.inputs.keys.toList(),
   };

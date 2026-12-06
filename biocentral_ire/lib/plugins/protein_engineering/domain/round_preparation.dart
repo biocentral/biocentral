@@ -29,12 +29,15 @@ ActiveLearningEngineeringCampaignConfig prepareRoundCampaignConfig(EngineeringCa
 /// Prepares measured training data and parameters for backend mutant generation.
 ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
   required EngineeringCampaign campaign,
-  required String parentSequence,
+  required List<String> baseSequences,
   required int nSuggestions,
   required double coefficient,
 }) {
-  if (parentSequence.length != campaign.wildtypeSequence.length || findInvalidResidueIndex(parentSequence) != null) {
-    throw const FormatException('Starting sequence must contain standard amino acids and match the wildtype length.');
+  if (baseSequences.isEmpty) throw const FormatException('Choose at least one starting sequence.');
+  if (baseSequences.any(
+    (sequence) => sequence.length != campaign.wildtypeSequence.length || findInvalidResidueIndex(sequence) != null,
+  )) {
+    throw const FormatException('Starting sequences must contain standard amino acids and match the wildtype length.');
   }
   if (nSuggestions < 1 || !coefficient.isFinite || coefficient < 0 || coefficient > 1) {
     throw const FormatException('Invalid suggestion count or exploration coefficient.');
@@ -55,7 +58,7 @@ ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
   return ActiveLearningEngineeringIterationConfig(
     (builder) => builder
       ..iteration = campaign.rounds.length + 1
-      ..baseSequences = ListBuilder([parentSequence])
+      ..baseSequences = ListBuilder(baseSequences.toSet())
       ..trainingData = ListBuilder(trainingData)
       ..coefficient = coefficient
       ..nSuggestions = nSuggestions

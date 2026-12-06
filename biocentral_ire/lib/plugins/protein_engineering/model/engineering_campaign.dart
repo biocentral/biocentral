@@ -132,7 +132,7 @@ class EngineeringCampaign {
       }
     }
     for (final round in rounds) {
-      if (round.parentSequence.length != wildtypeSequence.length ||
+      if (round.baseSequences.any((sequence) => sequence.length != wildtypeSequence.length) ||
           round.campaignConfig.wildtypeSequence != wildtypeSequence) {
         throw const FormatException('Round inputs do not match the campaign wildtype.');
       }
@@ -227,7 +227,7 @@ class EngineeringRound {
   final ActiveLearningEngineeringCampaignConfig campaignConfig;
   final ActiveLearningEngineeringIterationConfig sentConfig;
   final ActiveLearningIterationResult result;
-  final String parentSequence;
+  final List<String> baseSequences;
   final DateTime startedAt;
   final DateTime? finishedAt;
 
@@ -240,7 +240,7 @@ class EngineeringRound {
     required this.campaignConfig,
     required this.sentConfig,
     required this.result,
-    required this.parentSequence,
+    required List<String> baseSequences,
     required this.startedAt,
     required this.restrictions,
     String? id,
@@ -248,13 +248,15 @@ class EngineeringRound {
     List<String> inputIds = const [],
     this.taskId,
   }) : id = id ?? newEngineeringId(),
+       baseSequences = List.unmodifiable(baseSequences),
        inputIds = List.unmodifiable(inputIds) {
     if (this.id.isEmpty ||
         sentConfig.iteration < 1 ||
         result.iteration != sentConfig.iteration ||
-        parentSequence.isEmpty ||
-        findInvalidResidueIndex(parentSequence) != null) {
-      throw const FormatException('Round identity, iteration, or parent sequence is invalid.');
+        baseSequences.isEmpty ||
+        baseSequences.toSet().length != baseSequences.length ||
+        baseSequences.any((sequence) => sequence.isEmpty || findInvalidResidueIndex(sequence) != null)) {
+      throw const FormatException('Round identity, iteration, or base sequences are invalid.');
     }
   }
 
@@ -263,7 +265,7 @@ class EngineeringRound {
     'campaignConfig': campaignConfig.serialize(),
     'sentConfig': sentConfig.serialize(),
     'result': result.serialize(),
-    'parentSequence': parentSequence,
+    'baseSequences': baseSequences,
     'startedAt': startedAt.toIso8601String(),
     'finishedAt': finishedAt?.toIso8601String(),
     'restrictions': restrictions.serialize(),
@@ -276,7 +278,7 @@ class EngineeringRound {
     campaignConfig: EngineeringCampaignConfigSerial.deserialize(json['campaignConfig'] as Map<String, dynamic>),
     sentConfig: EngineeringIterationConfigSerial.deserialize(json['sentConfig'] as Map<String, dynamic>),
     result: ALIterationResultSerial.deserialize(json['result'] as Map<String, dynamic>),
-    parentSequence: json['parentSequence'] as String,
+    baseSequences: (json['baseSequences'] as List).cast<String>(),
     startedAt: DateTime.parse(json['startedAt'] as String),
     finishedAt: json['finishedAt'] == null ? null : DateTime.parse(json['finishedAt'] as String),
     restrictions: AminoAcidRestrictions.deserialize(json['restrictions'] as Map<String, dynamic>),
@@ -338,15 +340,19 @@ class MeasuredVariant extends Equatable {
   );
 }
 
+const int engineeringSchemaVersion = 2;
+
 /// Encodes the single supported campaign file format; no legacy loading is attempted.
-String encodeEngineeringCampaigns(Iterable<EngineeringCampaign> campaigns) =>
-    jsonEncode({'schemaVersion': 1, 'campaigns': campaigns.map((campaign) => campaign.serialize()).toList()});
+String encodeEngineeringCampaigns(Iterable<EngineeringCampaign> campaigns) => jsonEncode({
+  'schemaVersion': engineeringSchemaVersion,
+  'campaigns': campaigns.map((campaign) => campaign.serialize()).toList(),
+});
 
 /// Validates the document version before decoding any campaigns.
 List<EngineeringCampaign> decodeEngineeringCampaigns(String content) {
   final json = jsonDecode(content) as Map<String, dynamic>;
-  if (json['schemaVersion'] is! int || json['schemaVersion'] != 1) {
-    throw const FormatException('Unsupported campaign format. Expected schemaVersion 1.');
+  if (json['schemaVersion'] != engineeringSchemaVersion) {
+    throw const FormatException('Unsupported campaign format. Expected schemaVersion $engineeringSchemaVersion.');
   }
   final campaigns = (json['campaigns'] as List)
       .map((entry) => EngineeringCampaign.deserialize(entry as Map<String, dynamic>))

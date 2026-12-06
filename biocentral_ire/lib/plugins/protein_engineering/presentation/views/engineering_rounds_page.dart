@@ -127,7 +127,7 @@ class _EngineeringRoundsPageState extends State<EngineeringRoundsPage> with Auto
         if (engineeringResponseIssue(
               current.result,
               wildtypeSequence: campaign.wildtypeSequence,
-              parentSequence: current.parentSequence,
+              baseSequences: current.baseSequences,
               iteration: current.sentConfig.iteration,
             )
             case final String issue)

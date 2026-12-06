@@ -9,7 +9,7 @@ String roundCandidatesToCsv(EngineeringRound round) {
   final issue = engineeringResponseIssue(
     round.result,
     wildtypeSequence: wildtypeSequence,
-    parentSequence: round.parentSequence,
+    baseSequences: round.baseSequences,
     iteration: round.sentConfig.iteration,
   );
   if (issue != null) throw FormatException('Cannot export an unusable round: $issue');

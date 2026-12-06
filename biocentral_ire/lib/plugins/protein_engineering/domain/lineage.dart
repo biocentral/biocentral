@@ -123,7 +123,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
   // rounds count, so a pasted start that a later round happens to suggest can't form a cycle.
   final anchor = <int, int?>{
     for (final i in order)
-      i: switch (producedBy[rounds[i].parentSequence]) {
+      i: switch (producedBy[rounds[i].baseSequences.first]) {
         final producer? when rounds[producer].sentConfig.iteration < rounds[i].sentConfig.iteration => producer,
         _ => null,
       },
@@ -132,7 +132,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
   /// Rounds started from [sequence] that hang below [producer] (null: below a start node).
   List<int> roundsStartedFrom(String sequence, int? producer) => [
     for (final i in order)
-      if (rounds[i].parentSequence == sequence && anchor[i] == producer) i,
+      if (rounds[i].baseSequences.first == sequence && anchor[i] == producer) i,
   ];
 
   RoundLineageNode buildRound(int i) {
@@ -145,7 +145,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
     final node = RoundLineageNode(
       round: round,
       roundIndex: i,
-      startDescriptor: wildtypeRelativeDescriptor(wildtype, round.parentSequence),
+      startDescriptor: wildtypeRelativeDescriptor(wildtype, round.baseSequences.first),
       suggestedCount: suggested.length,
       measuredCount: measured.length,
       best: _best(campaign, measured),
@@ -186,7 +186,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
   final roots = [buildStart(wildtype)];
   final otherStarts = <String>{};
   for (final i in order) {
-    final parent = rounds[i].parentSequence;
+    final parent = rounds[i].baseSequences.first;
     if (parent != wildtype && anchor[i] == null && otherStarts.add(parent)) {
       roots.add(buildStart(parent));
     }

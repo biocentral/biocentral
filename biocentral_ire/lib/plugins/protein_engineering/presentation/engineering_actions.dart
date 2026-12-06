@@ -45,7 +45,6 @@ Future<EngineeringInput?> pickEngineeringInput(String format) async {
 }
 
 typedef _RoundSubmission = ({
-  String parent,
   ActiveLearningEngineeringCampaignConfig campaignConfig,
   ActiveLearningEngineeringIterationConfig iteration,
 });
@@ -67,7 +66,6 @@ Future<void> showEngineeringRoundDialog(BuildContext context, EngineeringCampaig
       campaign: campaign,
       campaignConfig: submission.campaignConfig,
       iteration: submission.iteration,
-      parentSequence: submission.parent,
     ),
   );
 }
@@ -110,12 +108,12 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
       final campaignConfig = prepareRoundCampaignConfig(widget.campaign);
       final iteration = prepareRoundIterationConfig(
         campaign: widget.campaign,
-        parentSequence: parent,
+        baseSequences: [parent],
         nSuggestions: _suggestions,
         coefficient: _coefficient,
       );
       checkReachableCandidates(campaignConfig, iteration);
-      Navigator.of(context).pop((parent: parent, campaignConfig: campaignConfig, iteration: iteration));
+      Navigator.of(context).pop((campaignConfig: campaignConfig, iteration: iteration));
     } on FormatException catch (error) {
       setState(() => _error = error.message);
     }

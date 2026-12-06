@@ -61,4 +61,4 @@ Reuse `BiocentralStatusIndicator` and Activity for progress/logging. The enginee
 
 ## Persistence
 
-Engineering documents use `schemaVersion: 1` and reject legacy documents. Campaign/round/input snapshots are immutable. Original CSV/mmCIF bytes and hashes are retained, and each round captures its actual request and recorded restrictions. The backend generates all mutants. Restriction settings are currently saved and logged only; they are not enforced until backend support is implemented. Exports are self-contained, so large inputs increase project/export size.
+Engineering documents use `schemaVersion: 2` and reject other versions. Campaign/round/input snapshots are immutable. Original CSV/mmCIF bytes and hashes are retained, and each round captures its actual request and recorded restrictions. The backend generates all mutants. Restrictions are sent with every round as `excluded_substitutions` and enforced by the backend. Exports are self-contained, so large inputs increase project/export size.
