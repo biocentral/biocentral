@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:biocentral/plugins/protein_engineering/bloc/engineering_commands.dart';
-import 'package:biocentral/plugins/protein_engineering/domain/campaign_insights.dart';
 import 'package:biocentral/plugins/protein_engineering/domain/engineering_repository.dart';
 import 'package:biocentral/plugins/protein_engineering/domain/round_export.dart';
 import 'package:biocentral/plugins/protein_engineering/domain/round_import.dart';
@@ -49,8 +48,6 @@ typedef _RoundSubmission = ({
   ActiveLearningEngineeringIterationConfig iteration,
 });
 
-enum _StartingPoint { wildtype, bestSoFar, measuredVariant, custom }
-
 /// Collects round parameters and dispatches exactly the validated request.
 Future<void> showEngineeringRoundDialog(BuildContext context, EngineeringCampaign campaign) async {
   final submission = await showDialog<_RoundSubmission>(
@@ -83,8 +80,8 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
   final _custom = TextEditingController();
   int _suggestions = 8;
   double _coefficient = 0.5;
-  _StartingPoint _startingPoint = _StartingPoint.wildtype;
-  MeasuredVariant? _chosenVariant;
+  bool _wildtype = true;
+  final Set<String> _variants = {};
   String? _error;
 
   @override
@@ -93,22 +90,31 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
     super.dispose();
   }
 
-  String? get _parentSequence => switch (_startingPoint) {
-    _StartingPoint.wildtype => widget.campaign.wildtypeSequence,
-    _StartingPoint.bestSoFar => bestMeasuredVariant(widget.campaign)?.sequence,
-    _StartingPoint.measuredVariant => _chosenVariant?.sequence,
-    _StartingPoint.custom =>
-      _custom.text.trim().isEmpty ? null : _custom.text.replaceAll(RegExp(r'\s'), '').toUpperCase(),
-  };
+  /// Measured variants other than the wildtype, best first.
+  List<MeasuredVariant> get _measuredVariants {
+    final maximize = widget.campaign.config.optimizationMode == ActiveLearningOptimizationMode.MAXIMIZE;
+    return widget.campaign.measurements.values
+        .where((variant) => variant.fitness != null && variant.sequence != widget.campaign.wildtypeSequence)
+        .toList()
+      ..sort((a, b) => maximize ? b.fitness!.compareTo(a.fitness!) : a.fitness!.compareTo(b.fitness!));
+  }
+
+  List<String> get _baseSequences => {
+    if (_wildtype) widget.campaign.wildtypeSequence,
+    for (final variant in _measuredVariants)
+      if (_variants.contains(variant.sequence)) variant.sequence,
+    for (final line in _custom.text.split('\n'))
+      if (line.replaceAll(RegExp(r'\s'), '').toUpperCase() case final sequence when sequence.isNotEmpty) sequence,
+  }.toList();
 
   void _submit() {
-    final parent = _parentSequence;
-    if (parent == null) return;
+    final bases = _baseSequences;
+    if (bases.isEmpty) return;
     try {
       final campaignConfig = prepareRoundCampaignConfig(widget.campaign);
       final iteration = prepareRoundIterationConfig(
         campaign: widget.campaign,
-        baseSequences: [parent],
+        baseSequences: bases,
         nSuggestions: _suggestions,
         coefficient: _coefficient,
       );
@@ -122,13 +128,15 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
   @override
   Widget build(BuildContext context) {
     final measured = widget.campaign.measurements.values.where((variant) => variant.fitness != null).toList();
+    final variants = _measuredVariants;
+    final bases = _baseSequences;
     return BiocentralWorkspaceDialog(
       title: 'Suggest next round',
       subtitle: 'Using ${measured.length} measurements.',
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         ElevatedButton(
-          onPressed: measured.isEmpty || _parentSequence == null ? null : _submit,
+          onPressed: measured.isEmpty || bases.isEmpty ? null : _submit,
           child: const Text('Suggest variants'),
         ),
       ],
@@ -158,48 +166,53 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
             children: [Text('Prioritize predicted performance'), Text('Explore uncertain variants')],
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<_StartingPoint>(
-            initialValue: _startingPoint,
-            decoration: const InputDecoration(labelText: 'Build variants from'),
-            items: [
-              for (final source in _StartingPoint.values)
-                if (measured.isNotEmpty || source == _StartingPoint.wildtype || source == _StartingPoint.custom)
-                  DropdownMenuItem(
-                    value: source,
-                    child: Text(switch (source) {
-                      _StartingPoint.wildtype => 'Wildtype',
-                      _StartingPoint.bestSoFar => 'Best so far',
-                      _StartingPoint.measuredVariant => 'A measured variant…',
-                      _StartingPoint.custom => 'A pasted sequence…',
-                    }),
-                  ),
-            ],
+          const Text('Build variants from'),
+          CheckboxListTile(
+            value: _wildtype,
+            title: const Text('Wildtype'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
             onChanged: (value) => setState(() {
-              _startingPoint = value!;
+              _wildtype = value!;
               _error = null;
             }),
           ),
-          if (_startingPoint == _StartingPoint.measuredVariant) ...[
-            const SizedBox(height: 12),
-            DropdownButtonFormField<MeasuredVariant>(
-              initialValue: _chosenVariant,
-              decoration: const InputDecoration(labelText: 'Measured variant'),
-              items: [
-                for (final value in measured)
-                  DropdownMenuItem(value: value, child: Text('${value.seqId} (${value.fitness!.toStringAsFixed(2)})')),
-              ],
-              onChanged: (value) => setState(() => _chosenVariant = value),
+          if (variants.isNotEmpty) ...[
+            const Text('Measured variants (best first)'),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 200),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final variant in variants)
+                    CheckboxListTile(
+                      value: _variants.contains(variant.sequence),
+                      title: Text('${variant.seqId} (${variant.fitness!.toStringAsFixed(2)})'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (value) => setState(() {
+                        value! ? _variants.add(variant.sequence) : _variants.remove(variant.sequence);
+                        _error = null;
+                      }),
+                    ),
+                ],
+              ),
             ),
           ],
-          if (_startingPoint == _StartingPoint.custom) ...[
-            const SizedBox(height: 12),
-            TextField(
-              controller: _custom,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: 'Sequence (${widget.campaign.wildtypeSequence.length} residues)'),
-              onChanged: (_) => setState(() => _error = null),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _custom,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              labelText: 'Pasted sequences, one per line (${widget.campaign.wildtypeSequence.length} residues)',
             ),
-          ],
+            onChanged: (_) => setState(() => _error = null),
+          ),
+          const SizedBox(height: 8),
+          Text('${bases.length} starting ${bases.length == 1 ? 'sequence' : 'sequences'} selected'),
           if (measured.isEmpty) const Text('Enter at least one measured fitness before running a round.'),
           if (_error != null)
             Padding(
