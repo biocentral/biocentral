@@ -202,11 +202,6 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
               onChanged: (_) => setState(() => _error = null),
             ),
           ],
-          if (!widget.campaign.aminoAcidRestrictions.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: Text('Mutation restrictions are recorded but are not currently enforced by the backend.'),
-            ),
           if (measured.isEmpty) const Text('Enter at least one measured fitness before running a round.'),
           if (_error != null)
             Padding(

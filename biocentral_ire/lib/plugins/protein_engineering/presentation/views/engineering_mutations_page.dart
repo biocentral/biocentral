@@ -56,7 +56,7 @@ class _EngineeringMutationsPageState extends State<EngineeringMutationsPage> wit
       children: [
         BiocentralPageHeader(
           title: 'Mutation settings',
-          description: 'Record mutation restrictions. Backend enforcement is not implemented yet.',
+          description: 'Record mutation restrictions.',
           actions: [
             TextButton(
               onPressed: () => setState(() {

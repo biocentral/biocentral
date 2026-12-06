@@ -231,7 +231,7 @@ class EngineeringRound {
   final DateTime startedAt;
   final DateTime? finishedAt;
 
-  /// Recorded settings at submission time; the backend does not yet enforce them.
+  /// Recorded settings at submission time.
   final AminoAcidRestrictions restrictions;
   final List<String> inputIds;
   final String? taskId;
