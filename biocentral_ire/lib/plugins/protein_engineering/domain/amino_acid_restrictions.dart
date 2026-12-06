@@ -1,3 +1,5 @@
+import 'package:biocentral_api/biocentral_api.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:equatable/equatable.dart';
 
 /// Amino acids that must not be introduced at a set of 1-based positions.
@@ -25,8 +27,6 @@ class PositionRestriction extends Equatable {
 }
 
 /// Recorded mutation exclusions, global and per-position.
-///
-/// These settings are retained for provenance; backend enforcement is not implemented.
 class AminoAcidRestrictions extends Equatable {
   final Set<String> globallyExcluded;
   final List<PositionRestriction> positionRestrictions;
@@ -47,6 +47,33 @@ class AminoAcidRestrictions extends Equatable {
   bool get isEmpty =>
       globallyExcluded.isEmpty &&
       positionRestrictions.every((rule) => rule.positions.isEmpty || rule.excludedAminoAcids.isEmpty);
+
+  /// Returns the amino acids excluded at the 1-based [position].
+  Set<String> excludedAt(int position) => {
+    ...globallyExcluded,
+    for (final rule in positionRestrictions)
+      if (rule.positions.contains(position)) ...rule.excludedAminoAcids,
+  };
+
+  /// Converts these restrictions to [SubstitutionExclusions], or returns null if nothing is excluded.
+  SubstitutionExclusions? toSubstitutionExclusions() {
+    if (isEmpty) return null;
+    final atPositions = <int, Set<String>>{};
+    for (final rule in positionRestrictions) {
+      for (final position in rule.positions) {
+        atPositions.putIfAbsent(position, () => {}).addAll(rule.excludedAminoAcids.difference(globallyExcluded));
+      }
+    }
+    String join(Set<String> aminoAcids) => (aminoAcids.toList()..sort()).join();
+    return SubstitutionExclusions(
+      (builder) => builder
+        ..everywhere = join(globallyExcluded)
+        ..atPositions = MapBuilder<String, String>({
+          for (final position in atPositions.keys.toList()..sort())
+            if (atPositions[position]!.isNotEmpty) '$position': join(atPositions[position]!),
+        }),
+    );
+  }
 
   factory AminoAcidRestrictions.deserialize(Map<String, dynamic>? jsonMap) {
     if (jsonMap == null) {

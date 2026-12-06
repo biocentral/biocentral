@@ -44,7 +44,11 @@ Future<EngineeringInput?> pickEngineeringInput(String format) async {
   return EngineeringInput(name: file.name, format: format, bytes: file.bytes!);
 }
 
-typedef _RoundSubmission = ({String parent, ActiveLearningEngineeringIterationConfig iteration});
+typedef _RoundSubmission = ({
+  String parent,
+  ActiveLearningEngineeringCampaignConfig campaignConfig,
+  ActiveLearningEngineeringIterationConfig iteration,
+});
 
 enum _StartingPoint { wildtype, bestSoFar, measuredVariant, custom }
 
@@ -61,6 +65,7 @@ Future<void> showEngineeringRoundDialog(BuildContext context, EngineeringCampaig
       apiRepository: context.read<BiocentralAPIRepository>(),
       repository: context.read<EngineeringRepository>(),
       campaign: campaign,
+      campaignConfig: submission.campaignConfig,
       iteration: submission.iteration,
       parentSequence: submission.parent,
     ),
@@ -102,13 +107,14 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
     final parent = _parentSequence;
     if (parent == null) return;
     try {
-      final iteration = prepareEngineeringRound(
+      final campaignConfig = prepareRoundCampaignConfig(widget.campaign);
+      final iteration = prepareRoundIterationConfig(
         campaign: widget.campaign,
         parentSequence: parent,
         nSuggestions: _suggestions,
         coefficient: _coefficient,
       );
-      Navigator.of(context).pop((parent: parent, iteration: iteration));
+      Navigator.of(context).pop((parent: parent, campaignConfig: campaignConfig, iteration: iteration));
     } on FormatException catch (error) {
       setState(() => _error = error.message);
     }

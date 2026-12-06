@@ -4,8 +4,23 @@ import 'package:biocentral/plugins/protein_engineering/model/engineering_campaig
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:built_collection/built_collection.dart';
 
+/// Prepares the campaign config for a round, including the current restrictions.
+ActiveLearningEngineeringCampaignConfig prepareRoundCampaignConfig(EngineeringCampaign campaign) {
+  if (!hasAllowedSubstitution(campaign)) {
+    throw const FormatException('The amino acid restrictions exclude every possible substitution.');
+  }
+  final exclusions = campaign.aminoAcidRestrictions.toSubstitutionExclusions();
+  return campaign.config.rebuild((builder) {
+    if (exclusions == null) {
+      builder.excludedSubstitutions = null;
+    } else {
+      builder.excludedSubstitutions.replace(exclusions);
+    }
+  });
+}
+
 /// Prepares measured training data and parameters for backend mutant generation.
-ActiveLearningEngineeringIterationConfig prepareEngineeringRound({
+ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
   required EngineeringCampaign campaign,
   required String parentSequence,
   required int nSuggestions,
@@ -37,4 +52,17 @@ ActiveLearningEngineeringIterationConfig prepareEngineeringRound({
       ..coefficient = coefficient
       ..nSuggestions = nSuggestions,
   );
+}
+
+/// Returns whether the restrictions leave at least one substitution.
+bool hasAllowedSubstitution(EngineeringCampaign campaign) {
+  final restrictions = campaign.aminoAcidRestrictions;
+  final wildtype = campaign.wildtypeSequence;
+  for (var index = 0; index < wildtype.length; index++) {
+    final excluded = restrictions.excludedAt(index + 1);
+    if (standardAminoAcids.any((aminoAcid) => aminoAcid != wildtype[index] && !excluded.contains(aminoAcid))) {
+      return true;
+    }
+  }
+  return false;
 }

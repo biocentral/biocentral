@@ -334,6 +334,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
   final BiocentralAPIRepository apiRepository;
   final EngineeringRepository repository;
   final EngineeringCampaign campaign;
+  final ActiveLearningEngineeringCampaignConfig campaignConfig;
   final ActiveLearningEngineeringIterationConfig iteration;
   final String parentSequence;
 
@@ -341,6 +342,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
     required this.apiRepository,
     required this.repository,
     required this.campaign,
+    required this.campaignConfig,
     required this.iteration,
     required this.parentSequence,
   });
@@ -355,7 +357,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
     }
     final startedAt = DateTime.now();
     final task = await apiRepository.getBiocentralAPI().alEngineeringIteration(
-      campaignConfig: campaign.config,
+      campaignConfig: campaignConfig,
       iterationConfig: iteration,
     );
     yield log = log.logInfo(information: 'Server task ${task.taskId}');
@@ -367,7 +369,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
           return;
         }
         final round = EngineeringRound(
-          campaignConfig: campaign.config,
+          campaignConfig: campaignConfig,
           sentConfig: iteration,
           result: result,
           parentSequence: parentSequence,
@@ -409,7 +411,7 @@ final class RunEngineeringRoundCommand extends BiocentralCommand<EngineeringCamp
   Map<String, dynamic> getConfigMap() => {
     'campaignId': campaign.id,
     'revision': campaign.revision,
-    'campaignConfig': campaign.config.serialize(),
+    'campaignConfig': campaignConfig.serialize(),
     'iterationConfig': iteration.serialize(),
     'parentSequence': parentSequence,
     'restrictions': campaign.aminoAcidRestrictions.serialize(),
