@@ -47,6 +47,16 @@ List<Substitution> parseMutationDescriptor(String raw) {
   return substitutions;
 }
 
+/// Throws a [FormatException] if the positions in [descriptor] are not in ascending order.
+void checkAscendingPositions(String descriptor) {
+  final positions = [for (final substitution in parseMutationDescriptor(descriptor)) substitution.position];
+  for (var i = 1; i < positions.length; i++) {
+    if (positions[i] <= positions[i - 1]) {
+      throw FormatException('Variant ID "$descriptor" does not list its positions in ascending order.');
+    }
+  }
+}
+
 /// Uses 1-based positions; returns null for an out-of-range position or residue mismatch.
 String? applySubstitutions(String parentSequence, List<Substitution> substitutions) {
   final residues = parentSequence.split('');

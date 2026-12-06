@@ -20,6 +20,7 @@ String? engineeringResponseIssue(
     if (!identifiers.add(identifier)) return 'The server returned duplicate variant ID "$identifier".';
     try {
       final substitutions = parseMutationDescriptor(identifier);
+      checkAscendingPositions(identifier);
       final sequence = applySubstitutions(parentSequence, substitutions);
       if (sequence == null || sequence == parentSequence || findInvalidResidueIndex(sequence) != null) {
         return 'Variant "$identifier" does not describe a valid mutation of the submitted parent sequence.';
@@ -27,6 +28,8 @@ String? engineeringResponseIssue(
     } on UnresolvableVariantException {
       return 'Variant ID "$identifier" is not a mutation descriptor such as A12V. '
           'Use a backend that returns parent-relative mutation descriptors.';
+    } on FormatException catch (error) {
+      return error.message;
     }
   }
   final suggested = <String>{};

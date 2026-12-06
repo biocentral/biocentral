@@ -39,21 +39,22 @@ ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
   }
   final measured = campaign.measurements.values.where((value) => value.fitness != null).toList();
   if (measured.isEmpty) throw const FormatException('Enter at least one measured fitness before running a round.');
+  final trainingData = measured.map((value) {
+    final descriptor = wildtypeRelativeDescriptor(campaign.wildtypeSequence, value.sequence);
+    if (descriptor != null) checkAscendingPositions(descriptor);
+    return SequenceData(
+      (builder) => builder
+        ..seqId = descriptor ?? value.seqId
+        ..seq = value.sequence
+        ..set_ = 'train'
+        ..label = value.fitness.toString(),
+    );
+  }).toList();
   return ActiveLearningEngineeringIterationConfig(
     (builder) => builder
       ..iteration = campaign.rounds.length + 1
       ..baseSequences = ListBuilder([parentSequence])
-      ..trainingData = ListBuilder(
-        measured.map(
-          (value) => SequenceData(
-            (builder) => builder
-              ..seqId = (wildtypeRelativeDescriptor(campaign.wildtypeSequence, value.sequence) ?? value.seqId)
-              ..seq = value.sequence
-              ..set_ = 'train'
-              ..label = value.fitness.toString(),
-          ),
-        ),
-      )
+      ..trainingData = ListBuilder(trainingData)
       ..coefficient = coefficient
       ..nSuggestions = nSuggestions
       ..nMutations = engineeringDefaultNMutations
