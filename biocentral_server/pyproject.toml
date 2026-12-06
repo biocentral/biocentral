@@ -132,3 +132,6 @@ exclude_lines = [
     "raise NotImplementedError",
 ]
 show_missing = true
+
+[tool.ruff]
+line-length = 120
