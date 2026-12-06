@@ -181,21 +181,30 @@ class _LineageEdges extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (final node in nodes) {
       for (final child in node.children) {
-        final start = _nodeCenter(node) + Offset(_nodeSize(node).width / 2, 0);
-        final end = _nodeCenter(child) - Offset(_nodeSize(child).width / 2, 0);
-        final middle = (start.dx + end.dx) / 2;
-        final path = Path()
-          ..moveTo(start.dx, start.dy)
-          ..cubicTo(middle, start.dy, middle, end.dy, end.dx, end.dy);
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = (child.onBestPath ? accent : border)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = child.onBestPath ? 2 : 1,
-        );
+        _paintEdge(canvas, node, child, highlighted: child.onBestPath);
+      }
+      if (node is RoundLineageNode) {
+        for (final parent in node.extraParents) {
+          _paintEdge(canvas, parent, node, highlighted: parent.onBestPath && node.onBestPath);
+        }
       }
     }
+  }
+
+  void _paintEdge(Canvas canvas, LineageNode from, LineageNode to, {required bool highlighted}) {
+    final start = _nodeCenter(from) + Offset(_nodeSize(from).width / 2, 0);
+    final end = _nodeCenter(to) - Offset(_nodeSize(to).width / 2, 0);
+    final middle = (start.dx + end.dx) / 2;
+    final path = Path()
+      ..moveTo(start.dx, start.dy)
+      ..cubicTo(middle, start.dy, middle, end.dy, end.dx, end.dy);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = (highlighted ? accent : border)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = highlighted ? 2 : 1,
+    );
   }
 
   @override

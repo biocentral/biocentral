@@ -37,9 +37,6 @@ final class RoundLineageNode extends LineageNode {
 
   /// Index into the campaign's rounds.
   final int roundIndex;
-
-  /// The starting sequence relative to the wildtype; null if the round started from the wildtype.
-  final String? startDescriptor;
   final int suggestedCount;
   final int measuredCount;
 
@@ -47,10 +44,12 @@ final class RoundLineageNode extends LineageNode {
   final MeasuredVariant? best;
   final bool expanded;
 
+  /// Nodes of the round's other base sequences; the round itself hangs below the node of its rightmost one.
+  final List<LineageNode> extraParents = [];
+
   RoundLineageNode({
     required this.round,
     required this.roundIndex,
-    required this.startDescriptor,
     required this.suggestedCount,
     required this.measuredCount,
     required this.best,
@@ -96,10 +95,10 @@ class Lineage {
   }
 }
 
-/// Builds the tree of rounds: each round hangs below the round whose variant it started from,
-/// or below its starting sequence (usually the wildtype). Rounds in [expandedRounds] (indices into
-/// the campaign's rounds) show all their suggested variants, and later rounds then hang below the
-/// exact variant they started from.
+/// Builds the lineage of rounds: each round hangs below the node of its rightmost base sequence, i.e. the round whose
+/// variant it started from or its starting sequence (usually the wildtype), and its other base sequences become
+/// [RoundLineageNode.extraParents]. Rounds in [expandedRounds] (indices into the campaign's rounds) show all their
+/// suggested variants, and later rounds then hang below the exact variant they started from.
 Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = const {}}) {
   final wildtype = campaign.wildtypeSequence;
   final rounds = campaign.rounds;
@@ -119,21 +118,36 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
     }
   }
 
-  // The round each round hangs below: the one that produced its starting sequence. Only earlier
-  // rounds count, so a pasted start that a later round happens to suggest can't form a cycle.
-  final anchor = <int, int?>{
-    for (final i in order)
-      i: switch (producedBy[rounds[i].baseSequences.first]) {
-        final producer? when rounds[producer].sentConfig.iteration < rounds[i].sentConfig.iteration => producer,
-        _ => null,
-      },
+  // The round that produced a base sequence of round [i]. Only earlier rounds count, so a pasted start that a later
+  // round happens to suggest can't form a cycle.
+  int? producerOf(String sequence, int i) => switch (producedBy[sequence]) {
+    final producer? when rounds[producer].sentConfig.iteration < rounds[i].sentConfig.iteration => producer,
+    _ => null,
   };
+
+  // Each round hangs below its rightmost base sequence, so extra edges never point backwards.
+  final roundDepth = <int, int>{};
+  int baseDepth(String sequence, int i) => switch (producerOf(sequence, i)) {
+    final producer? => roundDepth[producer]! + (expandedRounds.contains(producer) ? 1 : 0),
+    null => 0,
+  };
+  final primaryBase = <int, String>{};
+  for (final i in order) {
+    final primary = rounds[i].baseSequences.reduce((a, b) => baseDepth(b, i) > baseDepth(a, i) ? b : a);
+    primaryBase[i] = primary;
+    roundDepth[i] = baseDepth(primary, i) + 1;
+  }
+  final anchor = <int, int?>{for (final i in order) i: producerOf(primaryBase[i]!, i)};
 
   /// Rounds started from [sequence] that hang below [producer] (null: below a start node).
   List<int> roundsStartedFrom(String sequence, int? producer) => [
     for (final i in order)
-      if (rounds[i].baseSequences.first == sequence && anchor[i] == producer) i,
+      if (primaryBase[i] == sequence && anchor[i] == producer) i,
   ];
+
+  final startNodes = <String, StartLineageNode>{};
+  final roundNodes = <int, RoundLineageNode>{};
+  final variantNodes = <(int, String), VariantLineageNode>{};
 
   RoundLineageNode buildRound(int i) {
     final round = rounds[i];
@@ -142,10 +156,9 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
       for (final sequence in suggested)
         if (campaign.measurements[sequence] case final measurement?) measurement,
     ];
-    final node = RoundLineageNode(
+    final node = roundNodes[i] = RoundLineageNode(
       round: round,
       roundIndex: i,
-      startDescriptor: wildtypeRelativeDescriptor(wildtype, round.baseSequences.first),
       suggestedCount: suggested.length,
       measuredCount: measured.length,
       best: _best(campaign, measured),
@@ -155,7 +168,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
     if (node.expanded) {
       for (final sequence in suggested) {
         // Fresh nodes per round: a sequence suggested in two rounds appears under both.
-        final variant = VariantLineageNode(
+        final variant = variantNodes[(i, sequence)] = VariantLineageNode(
           sequence: sequence,
           descriptor: wildtypeRelativeDescriptor(wildtype, sequence),
           measurement: campaign.measurements[sequence],
@@ -176,7 +189,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
   }
 
   StartLineageNode buildStart(String sequence) {
-    return StartLineageNode(
+    return startNodes[sequence] = StartLineageNode(
       sequence: sequence,
       descriptor: wildtypeRelativeDescriptor(wildtype, sequence),
       measurement: campaign.measurements[sequence],
@@ -184,11 +197,26 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
   }
 
   final roots = [buildStart(wildtype)];
-  final otherStarts = <String>{};
   for (final i in order) {
-    final parent = rounds[i].baseSequences.first;
-    if (parent != wildtype && anchor[i] == null && otherStarts.add(parent)) {
-      roots.add(buildStart(parent));
+    for (final base in rounds[i].baseSequences) {
+      if (producerOf(base, i) == null && !startNodes.containsKey(base)) {
+        roots.add(buildStart(base));
+      }
+    }
+  }
+
+  LineageNode baseNode(String sequence, int i) => switch (producerOf(sequence, i)) {
+    final producer? => expandedRounds.contains(producer) ? variantNodes[(producer, sequence)]! : roundNodes[producer]!,
+    null => startNodes[sequence]!,
+  };
+  for (final i in order) {
+    final node = roundNodes[i]!;
+    final primary = baseNode(primaryBase[i]!, i);
+    for (final base in rounds[i].baseSequences) {
+      final parent = baseNode(base, i);
+      if (!identical(parent, primary) && !node.extraParents.contains(parent)) {
+        node.extraParents.add(parent);
+      }
     }
   }
 
@@ -205,6 +233,7 @@ Lineage buildLineage(EngineeringCampaign campaign, {Set<int> expandedRounds = co
         break;
       }
     }
+    _markExtraParents(roots);
   }
 
   return _layout(roots);
@@ -233,6 +262,31 @@ MeasuredVariant? _best(EngineeringCampaign campaign, List<MeasuredVariant> measu
   }
   final maximize = campaign.config.optimizationMode == ActiveLearningOptimizationMode.MAXIMIZE;
   return expressed.reduce((a, b) => (maximize ? a.fitness! >= b.fitness! : a.fitness! <= b.fitness!) ? a : b);
+}
+
+/// Extends the best path through every base sequence of the rounds on it.
+void _markExtraParents(List<StartLineageNode> roots) {
+  final treeParents = <LineageNode, LineageNode>{};
+  final pending = <RoundLineageNode>[];
+  final stack = <LineageNode>[...roots];
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    for (final child in node.children) {
+      treeParents[child] = node;
+    }
+    stack.addAll(node.children);
+    if (node is RoundLineageNode && node.onBestPath) pending.add(node);
+  }
+  while (pending.isNotEmpty) {
+    for (final parent in pending.removeLast().extraParents) {
+      LineageNode? current = parent;
+      while (current != null && !current.onBestPath) {
+        current.onBestPath = true;
+        if (current is RoundLineageNode) pending.add(current);
+        current = treeParents[current];
+      }
+    }
+  }
 }
 
 bool _markPath(LineageNode node, bool Function(LineageNode) isTarget) {
