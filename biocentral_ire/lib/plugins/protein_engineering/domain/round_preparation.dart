@@ -32,6 +32,8 @@ ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
   required List<String> baseSequences,
   required int nSuggestions,
   required double coefficient,
+  required int nMutations,
+  required int nSubstitutions,
 }) {
   if (baseSequences.isEmpty) throw const FormatException('Choose at least one starting sequence.');
   if (baseSequences.any(
@@ -41,6 +43,10 @@ ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
   }
   if (nSuggestions < 1 || !coefficient.isFinite || coefficient < 0 || coefficient > 1) {
     throw const FormatException('Invalid suggestion count or exploration coefficient.');
+  }
+  if (nSubstitutions < 1) throw const FormatException('Each candidate needs at least one substitution.');
+  if (nMutations < nSuggestions) {
+    throw const FormatException('Score at least as many candidates per round as variants you want suggested.');
   }
   final measured = campaign.measurements.values.where((value) => value.fitness != null).toList();
   if (measured.isEmpty) throw const FormatException('Enter at least one measured fitness before running a round.');
@@ -62,8 +68,8 @@ ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
       ..trainingData = ListBuilder(trainingData)
       ..coefficient = coefficient
       ..nSuggestions = nSuggestions
-      ..nMutations = engineeringDefaultNMutations
-      ..nSubstitutions = engineeringDefaultNSubstitutions,
+      ..nMutations = nMutations
+      ..nSubstitutions = nSubstitutions,
   );
 }
 
@@ -89,7 +95,7 @@ void checkReachableCandidates(
   final nMutations = iterationConfig.nMutations ?? engineeringDefaultNMutations;
   final reachable = countReachableCandidates(campaignConfig, iterationConfig, limit: max(nSuggestions, nMutations));
   final available =
-      'Only $reachable new variants can be generated from the starting sequence with the current restrictions';
+      'Only $reachable new variants can be generated from the chosen starting sequences with the current settings';
   if (reachable < nSuggestions) throw FormatException('$available, but $nSuggestions suggestions were requested.');
   if (reachable < nMutations) throw FormatException('$available, but a round scores $nMutations.');
 }

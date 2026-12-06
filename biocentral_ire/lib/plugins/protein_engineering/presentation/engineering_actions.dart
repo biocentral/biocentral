@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:biocentral/plugins/protein_engineering/bloc/engineering_commands.dart';
 import 'package:biocentral/plugins/protein_engineering/domain/engineering_repository.dart';
@@ -11,6 +12,7 @@ import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:universal_io/io.dart';
 
@@ -78,6 +80,8 @@ class _EngineeringRoundDialog extends StatefulWidget {
 
 class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
   final _custom = TextEditingController();
+  final _nMutations = TextEditingController(text: '$engineeringDefaultNMutations');
+  final _nSubstitutions = TextEditingController(text: '$engineeringDefaultNSubstitutions');
   int _suggestions = 8;
   double _coefficient = 0.5;
   bool _wildtype = true;
@@ -87,6 +91,8 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
   @override
   void dispose() {
     _custom.dispose();
+    _nMutations.dispose();
+    _nSubstitutions.dispose();
     super.dispose();
   }
 
@@ -117,6 +123,12 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
         baseSequences: bases,
         nSuggestions: _suggestions,
         coefficient: _coefficient,
+        nMutations:
+            int.tryParse(_nMutations.text) ??
+            (throw const FormatException('Enter how many candidates to score per round.')),
+        nSubstitutions:
+            int.tryParse(_nSubstitutions.text) ??
+            (throw const FormatException('Enter how many substitutions each candidate carries.')),
       );
       checkReachableCandidates(campaignConfig, iteration);
       Navigator.of(context).pop((campaignConfig: campaignConfig, iteration: iteration));
@@ -213,6 +225,24 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
           ),
           const SizedBox(height: 8),
           Text('${bases.length} starting ${bases.length == 1 ? 'sequence' : 'sequences'} selected'),
+          ExpansionTile(
+            title: const Text('Advanced settings'),
+            tilePadding: EdgeInsets.zero,
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _CountField(
+                controller: _nMutations,
+                label: 'Candidates scored per round',
+                step: 100,
+                onChanged: () => setState(() => _error = null),
+              ),
+              _CountField(
+                controller: _nSubstitutions,
+                label: 'Substitutions per candidate',
+                onChanged: () => setState(() => _error = null),
+              ),
+            ],
+          ),
           if (measured.isEmpty) const Text('Enter at least one measured fitness before running a round.'),
           if (_error != null)
             Padding(
@@ -221,6 +251,45 @@ class _EngineeringRoundDialogState extends State<_EngineeringRoundDialog> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// An integer text field with − and + buttons that change its value by [step], never below 1.
+class _CountField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  final int step;
+  final VoidCallback onChanged;
+
+  const _CountField({required this.controller, required this.label, required this.onChanged, this.step = 1});
+
+  void _set(int value) {
+    controller.text = '${max(value, 1)}';
+    onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = int.tryParse(controller.text);
+    return Row(
+      children: [
+        IconButton(
+          onPressed: value != null && value > 1 ? () => _set(value - step) : null,
+          icon: const Icon(Icons.remove),
+        ),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textAlign: TextAlign.center,
+            decoration: InputDecoration(labelText: label),
+            onChanged: (_) => onChanged(),
+          ),
+        ),
+        IconButton(onPressed: () => _set(value == null ? 1 : value + step), icon: const Icon(Icons.add)),
+      ],
     );
   }
 }
