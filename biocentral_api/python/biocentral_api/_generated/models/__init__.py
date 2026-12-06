@@ -78,6 +78,7 @@ from biocentral_api._generated.models.split_hbi_response import SplitHBIResponse
 from biocentral_api._generated.models.start_inference_request import StartInferenceRequest
 from biocentral_api._generated.models.start_task_response import StartTaskResponse
 from biocentral_api._generated.models.start_training_request import StartTrainingRequest
+from biocentral_api._generated.models.substitution_exclusions import SubstitutionExclusions
 from biocentral_api._generated.models.task_dto import TaskDTO
 from biocentral_api._generated.models.task_status import TaskStatus
 from biocentral_api._generated.models.task_status_response import TaskStatusResponse

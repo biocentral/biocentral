@@ -89,6 +89,7 @@ biocentral_api/_generated/models/split_hbi_response.py
 biocentral_api/_generated/models/start_inference_request.py
 biocentral_api/_generated/models/start_task_response.py
 biocentral_api/_generated/models/start_training_request.py
+biocentral_api/_generated/models/substitution_exclusions.py
 biocentral_api/_generated/models/task_dto.py
 biocentral_api/_generated/models/task_status.py
 biocentral_api/_generated/models/task_status_response.py
@@ -185,6 +186,7 @@ docs/SplitHBIResponse.md
 docs/StartInferenceRequest.md
 docs/StartTaskResponse.md
 docs/StartTrainingRequest.md
+docs/SubstitutionExclusions.md
 docs/TaskDTO.md
 docs/TaskStatus.md
 docs/TaskStatusResponse.md

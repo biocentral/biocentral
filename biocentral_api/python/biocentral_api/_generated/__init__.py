@@ -111,6 +111,7 @@ __all__ = [
     "StartInferenceRequest",
     "StartTaskResponse",
     "StartTrainingRequest",
+    "SubstitutionExclusions",
     "TaskDTO",
     "TaskStatus",
     "TaskStatusResponse",
@@ -218,6 +219,7 @@ from biocentral_api._generated.models.split_hbi_response import SplitHBIResponse
 from biocentral_api._generated.models.start_inference_request import StartInferenceRequest as StartInferenceRequest
 from biocentral_api._generated.models.start_task_response import StartTaskResponse as StartTaskResponse
 from biocentral_api._generated.models.start_training_request import StartTrainingRequest as StartTrainingRequest
+from biocentral_api._generated.models.substitution_exclusions import SubstitutionExclusions as SubstitutionExclusions
 from biocentral_api._generated.models.task_dto import TaskDTO as TaskDTO
 from biocentral_api._generated.models.task_status import TaskStatus as TaskStatus
 from biocentral_api._generated.models.task_status_response import TaskStatusResponse as TaskStatusResponse

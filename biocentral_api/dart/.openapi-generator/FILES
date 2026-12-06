@@ -82,6 +82,7 @@ doc/SplitHBIResponse.md
 doc/StartInferenceRequest.md
 doc/StartTaskResponse.md
 doc/StartTrainingRequest.md
+doc/SubstitutionExclusions.md
 doc/TaskDTO.md
 doc/TaskStatus.md
 doc/TaskStatusResponse.md
@@ -185,6 +186,7 @@ lib/src/model/split_hbi_response.dart
 lib/src/model/start_inference_request.dart
 lib/src/model/start_task_response.dart
 lib/src/model/start_training_request.dart
+lib/src/model/substitution_exclusions.dart
 lib/src/model/task_dto.dart
 lib/src/model/task_status.dart
 lib/src/model/task_status_response.dart

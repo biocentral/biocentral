@@ -90,6 +90,7 @@ import 'package:biocentral_api/src/model/split_hbi_response.dart';
 import 'package:biocentral_api/src/model/start_inference_request.dart';
 import 'package:biocentral_api/src/model/start_task_response.dart';
 import 'package:biocentral_api/src/model/start_training_request.dart';
+import 'package:biocentral_api/src/model/substitution_exclusions.dart';
 import 'package:biocentral_api/src/model/task_dto.dart';
 import 'package:biocentral_api/src/model/task_status.dart';
 import 'package:biocentral_api/src/model/task_status_response.dart';
@@ -180,6 +181,7 @@ part 'serializers.g.dart';
   StartInferenceRequest,
   StartTaskResponse,
   StartTrainingRequest,
+  SubstitutionExclusions,
   TaskDTO,
   TaskStatus,
   TaskStatusResponse,

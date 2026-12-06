@@ -22,6 +22,7 @@ from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from biocentral_api._generated.models.active_learning_model_type import ActiveLearningModelType
 from biocentral_api._generated.models.active_learning_optimization_mode import ActiveLearningOptimizationMode
+from biocentral_api._generated.models.substitution_exclusions import SubstitutionExclusions
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -39,7 +40,8 @@ class ActiveLearningEngineeringCampaignConfig(BaseModel):
     wildtype_sequence: StrictStr = Field(description="Wildtype sequence to engineer")
     use_delta_embeddings: Optional[StrictBool] = Field(default=False, description="Use each sequence's embedding minus the wildtype embedding as model input (only supported for residue-aware embedders)")
     allowed_substitutions: Optional[Annotated[List[Mutation], Field(min_length=1)]] = Field(default=None, description="Wildtype-relative substitutions the generator may draw from. None allows any standard amino acid at any position. The design space always includes the wildtype residue at every position")
-    __properties: ClassVar[List[str]] = ["embedder_name", "name", "model_type", "optimization_mode", "seed", "wildtype_sequence", "use_delta_embeddings", "allowed_substitutions"]
+    excluded_substitutions: Optional[SubstitutionExclusions] = Field(default=None, description="Residues the generator must not introduce, converted to allowed_substitutions. If both are given, they must describe the same design space")
+    __properties: ClassVar[List[str]] = ["embedder_name", "name", "model_type", "optimization_mode", "seed", "wildtype_sequence", "use_delta_embeddings", "allowed_substitutions", "excluded_substitutions"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -87,6 +89,9 @@ class ActiveLearningEngineeringCampaignConfig(BaseModel):
                 if _item_allowed_substitutions:
                     _items.append(_item_allowed_substitutions.to_dict())
             _dict['allowed_substitutions'] = _items
+        # override the default output from pydantic by calling `to_dict()` of excluded_substitutions
+        if self.excluded_substitutions:
+            _dict['excluded_substitutions'] = self.excluded_substitutions.to_dict()
         # set to None if seed (nullable) is None
         # and model_fields_set contains the field
         if self.seed is None and "seed" in self.model_fields_set:
@@ -96,6 +101,11 @@ class ActiveLearningEngineeringCampaignConfig(BaseModel):
         # and model_fields_set contains the field
         if self.allowed_substitutions is None and "allowed_substitutions" in self.model_fields_set:
             _dict['allowed_substitutions'] = None
+
+        # set to None if excluded_substitutions (nullable) is None
+        # and model_fields_set contains the field
+        if self.excluded_substitutions is None and "excluded_substitutions" in self.model_fields_set:
+            _dict['excluded_substitutions'] = None
 
         return _dict
 
@@ -116,7 +126,8 @@ class ActiveLearningEngineeringCampaignConfig(BaseModel):
             "seed": obj.get("seed"),
             "wildtype_sequence": obj.get("wildtype_sequence"),
             "use_delta_embeddings": obj.get("use_delta_embeddings") if obj.get("use_delta_embeddings") is not None else False,
-            "allowed_substitutions": [Mutation.from_dict(_item) for _item in obj["allowed_substitutions"]] if obj.get("allowed_substitutions") is not None else None
+            "allowed_substitutions": [Mutation.from_dict(_item) for _item in obj["allowed_substitutions"]] if obj.get("allowed_substitutions") is not None else None,
+            "excluded_substitutions": SubstitutionExclusions.from_dict(obj["excluded_substitutions"]) if obj.get("excluded_substitutions") is not None else None
         })
         return _obj
 
