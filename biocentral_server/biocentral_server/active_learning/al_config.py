@@ -3,6 +3,7 @@ from __future__ import annotations
 from enum import Enum
 
 from biotrainer_core.data_classes import Mutation, SequenceData
+from biotrainer_core.utils.constants import STANDARD_AAS
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..server_management.shared_endpoint_models.embedder_base_model import (
@@ -119,6 +120,84 @@ class ActiveLearningScreeningIterationConfig(BaseModel):
         return v
 
 
+def _check_residues(residues: str) -> str:
+    invalid = sorted(set(residues) - set(STANDARD_AAS))
+    if invalid:
+        raise ValueError(f"Excluded residues must be standard amino acids, got {''.join(invalid)}!")
+    return residues
+
+
+class SubstitutionExclusions(BaseModel):
+    """Residues the generator must not introduce, a compact alternative to allowed_substitutions"""
+
+    everywhere: str = Field(
+        default="",
+        description="Residues excluded at every position, e.g. 'CP'",
+    )
+    at_positions: dict[int, str] = Field(
+        default_factory=dict,
+        description="Residues excluded at single one-indexed positions, e.g. {15: 'W'}",
+    )
+
+    @field_validator("everywhere")
+    @classmethod
+    def validate_everywhere(cls, v: str) -> str:
+        return _check_residues(v)
+
+    @field_validator("at_positions")
+    @classmethod
+    def validate_at_positions(cls, v: dict[int, str]) -> dict[int, str]:
+        for position, residues in v.items():
+            if position < 1:
+                raise ValueError(f"Excluded positions are one-indexed, got position {position}!")
+            _check_residues(residues)
+        return v
+
+    def is_empty(self) -> bool:
+        return not self.everywhere and not any(self.at_positions.values())
+
+    def to_allowed_substitutions(self, wildtype_sequence: str) -> list[Mutation] | None:
+        """Every substitution not excluded, or None if nothing is excluded.
+
+        The wildtype residue is never a substitution, so excluding it has no effect.
+        Positions without any remaining substitution are left out, which freezes them.
+        """
+        for position in self.at_positions:
+            if position > len(wildtype_sequence):
+                raise ValueError(
+                    f"Excluded position {position} lies outside the wildtype sequence "
+                    f"of length {len(wildtype_sequence)}!"
+                )
+        if self.is_empty():
+            return None
+        allowed: list[Mutation] = []
+        for position, wildtype_residue in enumerate(wildtype_sequence, start=1):
+            excluded = set(self.everywhere) | set(self.at_positions.get(position, ""))
+            for residue in STANDARD_AAS:
+                if residue != wildtype_residue and residue not in excluded:
+                    allowed.append(
+                        Mutation(
+                            wt=wildtype_residue,
+                            position=position,
+                            mt=residue,
+                            one_indexed=True,
+                        )
+                    )
+        return allowed
+
+
+def _design_space(wildtype_sequence: str, allowed_substitutions: list[Mutation] | None) -> set[tuple[int, str]]:
+    """Substitutions as (0-based position, residue), None meaning any substitution"""
+    if allowed_substitutions is None:
+        return {
+            (index, residue)
+            for index, wildtype_residue in enumerate(wildtype_sequence)
+            for residue in STANDARD_AAS
+            if residue != wildtype_residue
+        }
+    return {(mutation.get_pos(), mutation.mt) for mutation in allowed_substitutions if mutation.mt != mutation.wt}
+
+
 class ActiveLearningEngineeringCampaignConfig(EmbedderModelBase):
     """Configuration for an active learning engineering campaign"""
 
@@ -139,6 +218,11 @@ class ActiveLearningEngineeringCampaignConfig(EmbedderModelBase):
         "allows any standard amino acid at any position. "
         "The design space always includes the wildtype residue at every position",
         min_length=1,
+    )
+    excluded_substitutions: SubstitutionExclusions | None = Field(
+        default=None,
+        description="Residues the generator must not introduce, converted to "
+        "allowed_substitutions. If both are given, they must describe the same design space",
     )
 
     @model_validator(mode="after")
@@ -167,6 +251,19 @@ class ActiveLearningEngineeringCampaignConfig(EmbedderModelBase):
                     f"which has '{self.wildtype_sequence[index]}' at position "
                     f"{mutation.position}!"
                 )
+
+        if self.excluded_substitutions is not None:
+            converted = self.excluded_substitutions.to_allowed_substitutions(self.wildtype_sequence)
+            if converted is not None and len(converted) == 0:
+                raise ValueError(
+                    "excluded_substitutions exclude every substitution, so no candidates could be generated!"
+                )
+            if self.allowed_substitutions is None:
+                self.allowed_substitutions = converted
+            elif _design_space(self.wildtype_sequence, self.allowed_substitutions) != _design_space(
+                self.wildtype_sequence, converted
+            ):
+                raise ValueError("allowed_substitutions and excluded_substitutions describe different design spaces!")
 
         return self
 
