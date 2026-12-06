@@ -4,6 +4,9 @@ import 'package:biocentral/plugins/protein_engineering/model/engineering_campaig
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:built_collection/built_collection.dart';
 
+const int engineeringDefaultNMutations = 1000;
+const int engineeringDefaultNSubstitutions = 1;
+
 /// Prepares the campaign config for a round, including the current restrictions.
 ActiveLearningEngineeringCampaignConfig prepareRoundCampaignConfig(EngineeringCampaign campaign) {
   if (!hasAllowedSubstitution(campaign)) {
@@ -11,6 +14,8 @@ ActiveLearningEngineeringCampaignConfig prepareRoundCampaignConfig(EngineeringCa
   }
   final exclusions = campaign.aminoAcidRestrictions.toSubstitutionExclusions();
   return campaign.config.rebuild((builder) {
+    // Delta embeddings did not improve results in testing (if I remember the meeting correctly)
+    builder.useDeltaEmbeddings = false;
     if (exclusions == null) {
       builder.excludedSubstitutions = null;
     } else {
@@ -50,7 +55,9 @@ ActiveLearningEngineeringIterationConfig prepareRoundIterationConfig({
         ),
       )
       ..coefficient = coefficient
-      ..nSuggestions = nSuggestions,
+      ..nSuggestions = nSuggestions
+      ..nMutations = engineeringDefaultNMutations
+      ..nSubstitutions = engineeringDefaultNSubstitutions,
   );
 }
 
