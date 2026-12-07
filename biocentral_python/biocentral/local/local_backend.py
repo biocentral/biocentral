@@ -10,7 +10,8 @@ from typing import Dict, Any, List, Optional
 from biocentral_api import (
     BiotrainerModelResult,
     BiotrainerInferenceResult,
-    Prediction,
+    PredictionOutput,
+    ProteinAnalysisResult,
     SequenceData,
     ProjectionResult,
     PerplexityResult,
@@ -154,7 +155,7 @@ class LocalBackend:
 
     def predict(
             self, model_names: List[str], sequence_data: Dict[str, str]
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         raise NotAvailableError(
             "Prediction from pre-trained server-hosted models is only available in API mode. "
             "Use Biocentral(mode='api') to access this feature."
@@ -254,4 +255,12 @@ class LocalBackend:
         return PerplexityResult(
             method=perplexity_method,
             seq2perplexity=result_dict,
+        )
+
+    def analyze_proteins(
+            self, sequence_data: Dict[str, str], plm_name: Optional[str] = None
+    ) -> List[ProteinAnalysisResult]:
+        raise NotAvailableError(
+            "Protein analysis is only available in API mode. "
+            "Use Biocentral(mode='api') to access this feature."
         )

@@ -6,7 +6,8 @@ from typing import Dict, Any, List, Optional, Union
 from biocentral_api import (
     BiotrainerModelResult,
     BiotrainerInferenceResult,
-    Prediction,
+    PredictionOutput,
+    ProteinAnalysisResult,
     BiocentralAPI,
     ProjectionResult,
     PerplexityResult,
@@ -257,12 +258,12 @@ class Biocentral:
             self,
             model_names: List[str],
             sequence_data: Union[str, Dict[str, str], List[SequenceData]],
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         """Predict using pre-trained server-hosted models (API mode only).
 
         :param model_names: List of BiocentralPredictionModel names.
         :param sequence_data: Dict of {id: sequence} or path to a FASTA file.
-        :return: Dict mapping model names to lists of Predictions.
+        :return: Dict mapping sequence IDs to the typed outputs of the requested models.
         :raises NotAvailableError: If called in local mode.
         """
         predict_dat = self._parse_input_as_dict(sequence_data)
@@ -302,3 +303,21 @@ class Biocentral:
         perplexity_dat = self._parse_input_as_dict(sequence_data)
 
         return self._backend.perplexity(perplexity_dat, plm_name)
+
+    def analyze_proteins(
+            self,
+            sequence_data: Union[str, Dict[str, str], List[SequenceData]],
+            plm_name: Optional[str] = None,
+    ) -> List[ProteinAnalysisResult]:
+        """
+        Run the unified protein analysis (API mode only): all pre-trained prediction models,
+        perplexity and ProtParam-style physico-chemical parameters.
+
+        :param sequence_data: Dict of {id: sequence} or path to a FASTA file or list of SequenceData.
+        :param plm_name: PLM for the perplexity calculation. Defaults to the server default (ESM-2 650M).
+        :return: One ProteinAnalysisResult per sequence.
+        :raises NotAvailableError: If called in local mode.
+        """
+        analysis_dat = self._parse_input_as_dict(sequence_data)
+
+        return self._backend.analyze_proteins(analysis_dat, plm_name)

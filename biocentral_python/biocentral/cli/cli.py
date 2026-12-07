@@ -174,10 +174,10 @@ def predict(fasta_path, model_names, server_url):
     bc = _make_biocentral_object(mode="api", server_url=server_url)
     result = bc.predict(list(model_names), fasta_path)
 
-    for model_name, predictions in result.items():
-        click.echo(f"\n--- {model_name} ---")
-        for pred in predictions:
-            click.echo(f"  {pred}")
+    for seq_id, outputs in result.items():
+        click.echo(f"\n--- {seq_id} ---")
+        for output in outputs:
+            click.echo(f"  {output.output.name}: {output.values}")
 
 
 @biocentral.command()
@@ -199,6 +199,41 @@ def perplexity(fasta_path, plm, mode, server_url, device):
     click.echo(f"Method: {result.method}")
     for seq_id, score in result.seq2perplexity.items():
         click.echo(f"  {seq_id}: {score}")
+
+
+@biocentral.command()
+@click.argument("fasta_path", type=click.Path(exists=True))
+@click.option(
+    "--plm",
+    default=None,
+    help="PLM for the perplexity calculation (default: server default, ESM-2 650M)",
+)
+@click.option(
+    "--output", "-o", default=None, type=click.Path(), help="Write results as JSON file"
+)
+@click.option("--server-url", default=None, help="Custom server URL")
+def analyze(fasta_path, plm, output, server_url):
+    """Run the unified protein analysis (predictions, perplexity, ProtParam) (API only)."""
+    bc = _make_biocentral_object(mode="api", server_url=server_url)
+    results = bc.analyze_proteins(fasta_path, plm)
+
+    if output:
+        import json
+
+        with open(output, "w") as f:
+            json.dump([r.to_dict() for r in results], f, indent=2)
+        click.echo(f"Wrote {len(results)} result(s) to {output}")
+        return
+
+    for result in results:
+        click.echo(f"\n--- {result.seq_id} ({len(result.sequence)} aa) ---")
+        click.echo(f"  Perplexity ({result.perplexity_method}): {result.perplexity}")
+        click.echo(
+            f"  Molecular weight: {result.protparam.molecular_weight}, "
+            f"pI: {result.protparam.theoretical_pi}, GRAVY: {result.protparam.gravy}"
+        )
+        click.echo(f"  Conservation: {result.conservation.values}")
+        click.echo(f"  Secondary structure (3-state): {result.secondary_structure.d3.values}")
 
 
 @biocentral.group()

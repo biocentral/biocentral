@@ -6,7 +6,8 @@ from biocentral_api import (
     BiocentralAPI,
     BiotrainerModelResult,
     BiotrainerInferenceResult,
-    Prediction,
+    PredictionOutput,
+    ProteinAnalysisResult,
     BiocentralPredictionModel,
     SequenceData,
     ProjectionResult,
@@ -63,10 +64,10 @@ class APIBackend:
 
     def predict(
             self, model_names: List[str], sequence_data: Dict[str, str]
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         prediction_models = [BiocentralPredictionModel(name) for name in model_names]
         task = self._api.predict(prediction_models, sequence_data)
-        return task.run()
+        return task.run_with_progress()  # TODO: Change all to run_with_progress
 
     def cluster(
             self, sequence_data: Dict[str, str], sequence_identity_threshold: float = 0.3
@@ -79,3 +80,9 @@ class APIBackend:
     ) -> PerplexityResult:
         task = self._api.perplexity(sequence_data, plm_name)
         return task.run()
+
+    def analyze_proteins(
+            self, sequence_data: Dict[str, str], plm_name: Optional[str] = None
+    ) -> List[ProteinAnalysisResult]:
+        task = self._api.analyze_proteins(sequence_data, plm_name)
+        return task.run_with_progress()
