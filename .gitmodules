@@ -2,3 +2,6 @@
 	path = biotrainer
 	url = https://github.com/biocentral/biotrainer.git
 	branch = archive/biocentral-v2-1-0
+[submodule "bio_flutter"]
+	path = bio_flutter
+	url = https://github.com/biocentral/bio_flutter
