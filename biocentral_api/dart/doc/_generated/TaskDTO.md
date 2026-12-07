@@ -11,7 +11,8 @@ Name | Type | Description | Notes
 **status** | [**TaskStatus**](TaskStatus.md) |  | 
 **error** | **String** |  | [optional] 
 **perplexityResult** | [**PerplexityResult**](PerplexityResult.md) |  | [optional] 
-**predictions** | [**BuiltMap&lt;String, BuiltList&lt;Prediction&gt;&gt;**](BuiltList.md) |  | [optional] 
+**proteinAnalysisResults** | [**BuiltList&lt;ProteinAnalysisResult&gt;**](ProteinAnalysisResult.md) |  | [optional] 
+**predictions** | [**BuiltMap&lt;String, BuiltList&lt;TaskDTOPredictionsValueInner&gt;&gt;**](BuiltList.md) |  | [optional] 
 **biotrainerUpdate** | [**BiotrainerModelUpdate**](BiotrainerModelUpdate.md) |  | [optional] 
 **biocentralModelResult** | [**BiocentralModelResult**](BiocentralModelResult.md) |  | [optional] 
 **biotrainerInferenceResult** | [**BiotrainerInferenceResult**](BiotrainerInferenceResult.md) |  | [optional] 

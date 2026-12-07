@@ -20,7 +20,7 @@ import json
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from biocentral_api._generated.models.biocentral_prediction_model import BiocentralPredictionModel
-from biocentral_api._generated.models.model_output import ModelOutput
+from biocentral_api._generated.models.model_output_meta_data import ModelOutputMetaData
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -37,7 +37,7 @@ class ModelMetadata(BaseModel):
     model_link: StrictStr = Field(description="Link to the model's repository")
     citation: StrictStr = Field(description="Citation of the model")
     licence: StrictStr = Field(description="Licence of the model")
-    outputs: List[ModelOutput] = Field(description="List of descriptions of model outputs")
+    outputs: List[ModelOutputMetaData] = Field(description="List of descriptions of model outputs")
     model_size: StrictStr = Field(description="Size of the model in MB")
     embedder: StrictStr = Field(description="Name of the embedder used for the model")
     training_data_link: Optional[StrictStr] = Field(default=None, description="Link to the training data used for training the model")
@@ -113,7 +113,7 @@ class ModelMetadata(BaseModel):
             "model_link": obj.get("model_link"),
             "citation": obj.get("citation"),
             "licence": obj.get("licence"),
-            "outputs": [ModelOutput.from_dict(_item) for _item in obj["outputs"]] if obj.get("outputs") is not None else None,
+            "outputs": [ModelOutputMetaData.from_dict(_item) for _item in obj["outputs"]] if obj.get("outputs") is not None else None,
             "model_size": obj.get("model_size"),
             "embedder": obj.get("embedder"),
             "training_data_link": obj.get("training_data_link")

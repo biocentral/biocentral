@@ -442,7 +442,7 @@ def post_process_imports(output_dir: Path, import_mappings: dict[str, str]):
         for m in normalized_mappings:
             type_name = m["type_name"]
             import_stmt = m["import_statement"]
-            if not any(f"import {type_name}" in line for line in filtered_lines):
+            if not any(re.search(rf"\bimport {re.escape(type_name)}\b", line) for line in filtered_lines):
                 insert_idx = 0
                 for i, line in enumerate(filtered_lines):
                     if line.startswith("from ") or line.startswith("import "):
@@ -677,7 +677,7 @@ def main():
 
     openapi_spec = get_openapi_spec(openapi_target_dir, skip_generation=False)
     generate_python(openapi_spec=openapi_spec, python_target_dir=python_target_dir)
-    #generate_dart(openapi_spec=openapi_spec, dart_target_dir=dart_target_dir)
+    generate_dart(openapi_spec=openapi_spec, dart_target_dir=dart_target_dir)
 
 
 if __name__ == "__main__":

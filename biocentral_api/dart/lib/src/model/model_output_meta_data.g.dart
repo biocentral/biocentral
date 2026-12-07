@@ -1,12 +1,12 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'model_output.dart';
+part of 'model_output_meta_data.dart';
 
 // **************************************************************************
 // BuiltValueGenerator
 // **************************************************************************
 
-class _$ModelOutput extends ModelOutput {
+class _$ModelOutputMetaData extends ModelOutputMetaData {
   @override
   final String name;
   @override
@@ -22,10 +22,11 @@ class _$ModelOutput extends ModelOutput {
   @override
   final String? unit;
 
-  factory _$ModelOutput([void Function(ModelOutputBuilder)? updates]) =>
-      (ModelOutputBuilder()..update(updates))._build();
+  factory _$ModelOutputMetaData(
+          [void Function(ModelOutputMetaDataBuilder)? updates]) =>
+      (ModelOutputMetaDataBuilder()..update(updates))._build();
 
-  _$ModelOutput._(
+  _$ModelOutputMetaData._(
       {required this.name,
       required this.description,
       required this.outputType,
@@ -35,16 +36,18 @@ class _$ModelOutput extends ModelOutput {
       this.unit})
       : super._();
   @override
-  ModelOutput rebuild(void Function(ModelOutputBuilder) updates) =>
+  ModelOutputMetaData rebuild(
+          void Function(ModelOutputMetaDataBuilder) updates) =>
       (toBuilder()..update(updates)).build();
 
   @override
-  ModelOutputBuilder toBuilder() => ModelOutputBuilder()..replace(this);
+  ModelOutputMetaDataBuilder toBuilder() =>
+      ModelOutputMetaDataBuilder()..replace(this);
 
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is ModelOutput &&
+    return other is ModelOutputMetaData &&
         name == other.name &&
         description == other.description &&
         outputType == other.outputType &&
@@ -70,7 +73,7 @@ class _$ModelOutput extends ModelOutput {
 
   @override
   String toString() {
-    return (newBuiltValueToStringHelper(r'ModelOutput')
+    return (newBuiltValueToStringHelper(r'ModelOutputMetaData')
           ..add('name', name)
           ..add('description', description)
           ..add('outputType', outputType)
@@ -82,8 +85,9 @@ class _$ModelOutput extends ModelOutput {
   }
 }
 
-class ModelOutputBuilder implements Builder<ModelOutput, ModelOutputBuilder> {
-  _$ModelOutput? _$v;
+class ModelOutputMetaDataBuilder
+    implements Builder<ModelOutputMetaData, ModelOutputMetaDataBuilder> {
+  _$ModelOutputMetaData? _$v;
 
   String? _name;
   String? get name => _$this._name;
@@ -116,11 +120,11 @@ class ModelOutputBuilder implements Builder<ModelOutput, ModelOutputBuilder> {
   String? get unit => _$this._unit;
   set unit(String? unit) => _$this._unit = unit;
 
-  ModelOutputBuilder() {
-    ModelOutput._defaults(this);
+  ModelOutputMetaDataBuilder() {
+    ModelOutputMetaData._defaults(this);
   }
 
-  ModelOutputBuilder get _$this {
+  ModelOutputMetaDataBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
       _name = $v.name;
@@ -136,31 +140,31 @@ class ModelOutputBuilder implements Builder<ModelOutput, ModelOutputBuilder> {
   }
 
   @override
-  void replace(ModelOutput other) {
-    _$v = other as _$ModelOutput;
+  void replace(ModelOutputMetaData other) {
+    _$v = other as _$ModelOutputMetaData;
   }
 
   @override
-  void update(void Function(ModelOutputBuilder)? updates) {
+  void update(void Function(ModelOutputMetaDataBuilder)? updates) {
     if (updates != null) updates(this);
   }
 
   @override
-  ModelOutput build() => _build();
+  ModelOutputMetaData build() => _build();
 
-  _$ModelOutput _build() {
-    _$ModelOutput _$result;
+  _$ModelOutputMetaData _build() {
+    _$ModelOutputMetaData _$result;
     try {
       _$result = _$v ??
-          _$ModelOutput._(
+          _$ModelOutputMetaData._(
             name: BuiltValueNullFieldError.checkNotNull(
-                name, r'ModelOutput', 'name'),
+                name, r'ModelOutputMetaData', 'name'),
             description: BuiltValueNullFieldError.checkNotNull(
-                description, r'ModelOutput', 'description'),
+                description, r'ModelOutputMetaData', 'description'),
             outputType: BuiltValueNullFieldError.checkNotNull(
-                outputType, r'ModelOutput', 'outputType'),
+                outputType, r'ModelOutputMetaData', 'outputType'),
             valueType: BuiltValueNullFieldError.checkNotNull(
-                valueType, r'ModelOutput', 'valueType'),
+                valueType, r'ModelOutputMetaData', 'valueType'),
             classes: _classes?.build(),
             valueRange: _valueRange?.build(),
             unit: unit,
@@ -174,7 +178,7 @@ class ModelOutputBuilder implements Builder<ModelOutput, ModelOutputBuilder> {
         _valueRange?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
-            r'ModelOutput', _$failedField, e.toString());
+            r'ModelOutputMetaData', _$failedField, e.toString());
       }
       rethrow;
     }

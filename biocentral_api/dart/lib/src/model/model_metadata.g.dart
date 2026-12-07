@@ -22,7 +22,7 @@ class _$ModelMetadata extends ModelMetadata {
   @override
   final String licence;
   @override
-  final BuiltList<ModelOutput> outputs;
+  final BuiltList<ModelOutputMetaData> outputs;
   @override
   final String modelSize;
   @override
@@ -138,10 +138,11 @@ class ModelMetadataBuilder
   String? get licence => _$this._licence;
   set licence(String? licence) => _$this._licence = licence;
 
-  ListBuilder<ModelOutput>? _outputs;
-  ListBuilder<ModelOutput> get outputs =>
-      _$this._outputs ??= ListBuilder<ModelOutput>();
-  set outputs(ListBuilder<ModelOutput>? outputs) => _$this._outputs = outputs;
+  ListBuilder<ModelOutputMetaData>? _outputs;
+  ListBuilder<ModelOutputMetaData> get outputs =>
+      _$this._outputs ??= ListBuilder<ModelOutputMetaData>();
+  set outputs(ListBuilder<ModelOutputMetaData>? outputs) =>
+      _$this._outputs = outputs;
 
   String? _modelSize;
   String? get modelSize => _$this._modelSize;

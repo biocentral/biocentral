@@ -10,9 +10,9 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'model_output.g.dart';
+part 'model_output_meta_data.g.dart';
 
-/// ModelOutput
+/// ModelOutputMetaData
 ///
 /// Properties:
 /// * [name] - Name of the output
@@ -20,10 +20,10 @@ part 'model_output.g.dart';
 /// * [outputType] - Type of output
 /// * [valueType] - Type of output values
 /// * [classes] - List of output classes for categorical outputs
-/// * [valueRange] - Value range of predictions for continous outputs
+/// * [valueRange] - Value range of predictions for continuous outputs
 /// * [unit] - Optional unit for numerical outputs
 @BuiltValue()
-abstract class ModelOutput implements Built<ModelOutput, ModelOutputBuilder> {
+abstract class ModelOutputMetaData implements Built<ModelOutputMetaData, ModelOutputMetaDataBuilder> {
   /// Name of the output
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -45,7 +45,7 @@ abstract class ModelOutput implements Built<ModelOutput, ModelOutputBuilder> {
   @BuiltValueField(wireName: r'classes')
   BuiltList<OutputClass>? get classes;
 
-  /// Value range of predictions for continous outputs
+  /// Value range of predictions for continuous outputs
   @BuiltValueField(wireName: r'value_range')
   BuiltList<JsonObject?>? get valueRange;
 
@@ -53,27 +53,27 @@ abstract class ModelOutput implements Built<ModelOutput, ModelOutputBuilder> {
   @BuiltValueField(wireName: r'unit')
   String? get unit;
 
-  ModelOutput._();
+  ModelOutputMetaData._();
 
-  factory ModelOutput([void updates(ModelOutputBuilder b)]) = _$ModelOutput;
+  factory ModelOutputMetaData([void updates(ModelOutputMetaDataBuilder b)]) = _$ModelOutputMetaData;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(ModelOutputBuilder b) => b;
+  static void _defaults(ModelOutputMetaDataBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ModelOutput> get serializer => _$ModelOutputSerializer();
+  static Serializer<ModelOutputMetaData> get serializer => _$ModelOutputMetaDataSerializer();
 }
 
-class _$ModelOutputSerializer implements PrimitiveSerializer<ModelOutput> {
+class _$ModelOutputMetaDataSerializer implements PrimitiveSerializer<ModelOutputMetaData> {
   @override
-  final Iterable<Type> types = const [ModelOutput, _$ModelOutput];
+  final Iterable<Type> types = const [ModelOutputMetaData, _$ModelOutputMetaData];
 
   @override
-  final String wireName = r'ModelOutput';
+  final String wireName = r'ModelOutputMetaData';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    ModelOutput object, {
+    ModelOutputMetaData object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'name';
@@ -122,7 +122,7 @@ class _$ModelOutputSerializer implements PrimitiveSerializer<ModelOutput> {
   @override
   Object serialize(
     Serializers serializers,
-    ModelOutput object, {
+    ModelOutputMetaData object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
@@ -133,7 +133,7 @@ class _$ModelOutputSerializer implements PrimitiveSerializer<ModelOutput> {
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required ModelOutputBuilder result,
+    required ModelOutputMetaDataBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -201,12 +201,12 @@ class _$ModelOutputSerializer implements PrimitiveSerializer<ModelOutput> {
   }
 
   @override
-  ModelOutput deserialize(
+  ModelOutputMetaData deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = ModelOutputBuilder();
+    final result = ModelOutputMetaDataBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

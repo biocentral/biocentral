@@ -30,6 +30,7 @@ import 'package:biocentral_api/src/model/active_learning_screening_simulation_co
 import 'package:biocentral_api/src/model/active_learning_screening_simulation_request.dart';
 import 'package:biocentral_api/src/model/active_learning_screening_simulation_result.dart';
 import 'package:biocentral_api/src/model/active_learning_stopping_config.dart';
+import 'package:biocentral_api/src/model/binding_result.dart';
 import 'package:biocentral_api/src/model/biocentral_model_result.dart';
 import 'package:biocentral_api/src/model/biocentral_prediction_model.dart';
 import 'package:biocentral_api/src/model/biocentral_server_custom_models_endpoint_models_error_response.dart';
@@ -53,10 +54,12 @@ import 'package:biocentral_api/src/model/embed_request.dart';
 import 'package:biocentral_api/src/model/embedding_progress.dart';
 import 'package:biocentral_api/src/model/embedding_stats.dart';
 import 'package:biocentral_api/src/model/epoch_metrics.dart';
+import 'package:biocentral_api/src/model/extinction_coefficient.dart';
 import 'package:biocentral_api/src/model/get_missing_embeddings_request.dart';
 import 'package:biocentral_api/src/model/get_missing_embeddings_response.dart';
 import 'package:biocentral_api/src/model/get_projection_config_response.dart';
 import 'package:biocentral_api/src/model/http_validation_error.dart';
+import 'package:biocentral_api/src/model/half_life.dart';
 import 'package:biocentral_api/src/model/location_inner.dart';
 import 'package:biocentral_api/src/model/mcd_lower_bound.dart';
 import 'package:biocentral_api/src/model/mcd_mean.dart';
@@ -64,25 +67,35 @@ import 'package:biocentral_api/src/model/mcd_std.dart';
 import 'package:biocentral_api/src/model/mcd_upper_bound.dart';
 import 'package:biocentral_api/src/model/model_metadata.dart';
 import 'package:biocentral_api/src/model/model_metadata_response.dart';
-import 'package:biocentral_api/src/model/model_output.dart';
+import 'package:biocentral_api/src/model/model_output_meta_data.dart';
 import 'package:biocentral_api/src/model/mutation.dart';
+import 'package:biocentral_api/src/model/mutation_output.dart';
+import 'package:biocentral_api/src/model/mutation_score.dart';
 import 'package:biocentral_api/src/model/not_found_error_response.dart';
 import 'package:biocentral_api/src/model/output_class.dart';
 import 'package:biocentral_api/src/model/output_type.dart';
+import 'package:biocentral_api/src/model/per_residue_class_output.dart';
+import 'package:biocentral_api/src/model/per_residue_value_output.dart';
+import 'package:biocentral_api/src/model/per_sequence_class_output.dart';
+import 'package:biocentral_api/src/model/per_sequence_value_output.dart';
 import 'package:biocentral_api/src/model/perplexity_request.dart';
 import 'package:biocentral_api/src/model/perplexity_result.dart';
 import 'package:biocentral_api/src/model/prediction.dart';
-import 'package:biocentral_api/src/model/prediction1.dart';
 import 'package:biocentral_api/src/model/prediction_request.dart';
 import 'package:biocentral_api/src/model/projection_request.dart';
 import 'package:biocentral_api/src/model/projection_result.dart';
 import 'package:biocentral_api/src/model/projections_data.dart';
 import 'package:biocentral_api/src/model/projections_metadata.dart';
+import 'package:biocentral_api/src/model/prot_param_result.dart';
+import 'package:biocentral_api/src/model/protein_analysis_request.dart';
+import 'package:biocentral_api/src/model/protein_analysis_result.dart';
 import 'package:biocentral_api/src/model/protein_annotations.dart';
 import 'package:biocentral_api/src/model/protocol.dart';
 import 'package:biocentral_api/src/model/raw_prediction.dart';
 import 'package:biocentral_api/src/model/research_stats.dart';
 import 'package:biocentral_api/src/model/research_stats_response.dart';
+import 'package:biocentral_api/src/model/residue_composition.dart';
+import 'package:biocentral_api/src/model/secondary_structure_result.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
 import 'package:biocentral_api/src/model/service_stats_response.dart';
 import 'package:biocentral_api/src/model/split_hbi_request.dart';
@@ -91,6 +104,7 @@ import 'package:biocentral_api/src/model/start_inference_request.dart';
 import 'package:biocentral_api/src/model/start_task_response.dart';
 import 'package:biocentral_api/src/model/start_training_request.dart';
 import 'package:biocentral_api/src/model/task_dto.dart';
+import 'package:biocentral_api/src/model/task_dto_predictions_value_inner.dart';
 import 'package:biocentral_api/src/model/task_status.dart';
 import 'package:biocentral_api/src/model/task_status_response.dart';
 import 'package:biocentral_api/src/model/taxonomy_item.dart';
@@ -120,6 +134,7 @@ part 'serializers.g.dart';
   ActiveLearningScreeningSimulationRequest,
   ActiveLearningScreeningSimulationResult,
   ActiveLearningStoppingConfig,
+  BindingResult,
   BiocentralModelResult,
   BiocentralPredictionModel,
   BiocentralServerCustomModelsEndpointModelsErrorResponse,
@@ -143,10 +158,12 @@ part 'serializers.g.dart';
   EmbeddingProgress,
   EmbeddingStats,
   EpochMetrics,
+  ExtinctionCoefficient,
   GetMissingEmbeddingsRequest,
   GetMissingEmbeddingsResponse,
   GetProjectionConfigResponse,
   HTTPValidationError,
+  HalfLife,
   LocationInner,
   McdLowerBound,
   McdMean,
@@ -154,25 +171,35 @@ part 'serializers.g.dart';
   McdUpperBound,
   ModelMetadata,
   ModelMetadataResponse,
-  ModelOutput,
+  ModelOutputMetaData,
   Mutation,
+  MutationOutput,
+  MutationScore,
   NotFoundErrorResponse,
   OutputClass,
   OutputType,
+  PerResidueClassOutput,
+  PerResidueValueOutput,
+  PerSequenceClassOutput,
+  PerSequenceValueOutput,
   PerplexityRequest,
   PerplexityResult,
   Prediction,
-  Prediction1,
   PredictionRequest,
   ProjectionRequest,
   ProjectionResult,
   ProjectionsData,
   ProjectionsMetadata,
+  ProtParamResult,
+  ProteinAnalysisRequest,
+  ProteinAnalysisResult,
   ProteinAnnotations,
   Protocol,
   RawPrediction,
   ResearchStats,
   ResearchStatsResponse,
+  ResidueComposition,
+  SecondaryStructureResult,
   SequenceData,
   ServiceStatsResponse,
   SplitHBIRequest,
@@ -181,6 +208,7 @@ part 'serializers.g.dart';
   StartTaskResponse,
   StartTrainingRequest,
   TaskDTO,
+  TaskDTOPredictionsValueInner,
   TaskStatus,
   TaskStatusResponse,
   TaxonomyItem,
@@ -197,8 +225,8 @@ Serializers serializers = (_$serializers.toBuilder()
         () => MapBuilder<String, String>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(ModelOutput)]),
-        () => ListBuilder<ModelOutput>(),
+        const FullType(BuiltMap, [FullType(String), FullType(ResidueComposition)]),
+        () => MapBuilder<String, ResidueComposition>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OutputClass)]),
@@ -221,12 +249,16 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<Mutation>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(Prediction)]),
-        () => ListBuilder<Prediction>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BuiltList, [FullType(String)])]),
         () => ListBuilder<BuiltList<String>>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ModelOutputMetaData)]),
+        () => ListBuilder<ModelOutputMetaData>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(MutationScore)]),
+        () => ListBuilder<MutationScore>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(CommonEmbedder)]),
@@ -281,12 +313,16 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<num>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(Prediction)])]),
-        () => MapBuilder<String, BuiltList<Prediction>>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(BootstrappedMetric)])]),
         () => MapBuilder<String, BuiltList<BootstrappedMetric>>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(TaskDTOPredictionsValueInner)])]),
+        () => MapBuilder<String, BuiltList<TaskDTOPredictionsValueInner>>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(TaskDTOPredictionsValueInner)]),
+        () => ListBuilder<TaskDTOPredictionsValueInner>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType.nullable(JsonObject)]),
@@ -307,6 +343,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BiotrainerCheckpoint)]),
         () => ListBuilder<BiotrainerCheckpoint>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ProteinAnalysisResult)]),
+        () => ListBuilder<ProteinAnalysisResult>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),

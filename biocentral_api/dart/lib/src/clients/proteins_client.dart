@@ -2,6 +2,8 @@ import 'package:biocentral_api/src/api.dart' as gen;
 import 'package:biocentral_api/src/model/clustering_request.dart';
 import 'package:biocentral_api/src/model/perplexity_request.dart';
 import 'package:biocentral_api/src/model/perplexity_result.dart';
+import 'package:biocentral_api/src/model/protein_analysis_request.dart';
+import 'package:biocentral_api/src/model/protein_analysis_result.dart';
 import 'package:biocentral_api/src/model/task_dto.dart';
 import 'package:biocentral_api/src/model/task_status.dart';
 import 'package:biocentral_api/src/model/taxonomy_item.dart';
@@ -30,6 +32,18 @@ class _PerplexityDtoHandler extends DtoHandler<PerplexityResult> {
     for (final dto in dtos) {
       if (dto.status == TaskStatus.FINISHED) {
         return dto.perplexityResult;
+      }
+    }
+    return null;
+  }
+}
+
+class _ProteinAnalysisDtoHandler extends DtoHandler<List<ProteinAnalysisResult>> {
+  @override
+  List<ProteinAnalysisResult>? handle(List<TaskDTO> dtos) {
+    for (final dto in dtos) {
+      if (dto.status == TaskStatus.FINISHED) {
+        return dto.proteinAnalysisResults?.toList();
       }
     }
     return null;
@@ -101,6 +115,38 @@ class ProteinsClient {
       taskId: taskId,
       api: api,
       dtoHandler: _PerplexityDtoHandler(),
+    );
+  }
+
+  /// Run the unified protein analysis (all prediction models, perplexity and ProtParam parameters).
+  ///
+  /// Returns one [ProteinAnalysisResult] per sequence. If [plmName] is null, the server default (ESM-2 650M)
+  /// is used for the perplexity calculation.
+  Future<BiocentralServerTask<List<ProteinAnalysisResult>>> analyze({
+    required gen.BiocentralApi api,
+    required Map<String, String> sequenceData,
+    String? plmName,
+  }) async {
+    assert(sequenceData.isNotEmpty, 'No sequences provided');
+    final seqValues = sequenceData.values.toList();
+    assert(seqValues.length == seqValues.toSet().length, 'Duplicate sequences provided');
+
+    final proteinsApi = api.getProteinsApi();
+    final analysisRequest = ProteinAnalysisRequest((b) {
+      b.sequenceData.replace(BuiltMap<String, String>(sequenceData));
+      if (plmName != null) {
+        b.plmName = plmName;
+      }
+    });
+
+    final taskId = await submitTask(
+      () => proteinsApi.triggerProteinAnalysisApiV1ProteinServiceAnalyzePost(proteinAnalysisRequest: analysisRequest),
+    );
+
+    return BiocentralServerTask<List<ProteinAnalysisResult>>(
+      taskId: taskId,
+      api: api,
+      dtoHandler: _ProteinAnalysisDtoHandler(),
     );
   }
 }

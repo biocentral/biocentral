@@ -231,7 +231,7 @@ extension CustomModelsAPI on BiocentralAPI {
     return CustomModelsClient().train(api: _getAPI(), config: config, trainingData: trainingData);
   }
 
-  Future<BiocentralServerTask<Map<String, List<Prediction>>>> inference({
+  Future<BiocentralServerTask<Map<String, List<PredictionOutput>>>> inference({
     required String modelHash,
     required Map<String, String> sequenceData,
   }) async {
@@ -324,7 +324,7 @@ extension PredictAPI on BiocentralAPI {
     return PredictClient().getModelMetadata(api: _getAPI());
   }
 
-  Future<BiocentralServerTask<Map<String, List<Prediction>>>> predict({
+  Future<BiocentralServerTask<Map<String, List<PredictionOutput>>>> predict({
     required List<String> modelNames,
     required Map<String, String> sequenceData,
   }) async {
@@ -361,6 +361,17 @@ extension ProteinsAPI on BiocentralAPI {
     required String plmName,
   }) async {
     return ProteinsClient().perplexity(
+      api: _getAPI(),
+      sequenceData: sequenceData,
+      plmName: plmName,
+    );
+  }
+
+  Future<BiocentralServerTask<List<ProteinAnalysisResult>>> analyzeProteins({
+    required Map<String, String> sequenceData,
+    String? plmName,
+  }) async {
+    return ProteinsClient().analyze(
       api: _getAPI(),
       sequenceData: sequenceData,
       plmName: plmName,

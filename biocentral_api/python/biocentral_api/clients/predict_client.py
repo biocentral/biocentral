@@ -12,8 +12,8 @@ from .._generated import (
     TaskStatus,
     TaskDTO,
     BiocentralPredictionModel,
-    Prediction,
 )
+from ..prediction_output import PredictionOutput
 
 
 class _PredictDTOHandler(DTOHandler):
@@ -24,7 +24,13 @@ class _PredictDTOHandler(DTOHandler):
         for dto in dtos:
             status = dto.status
             if status == TaskStatus.FINISHED:
-                return dto.predictions
+                if dto.predictions is None:
+                    return None
+                # Unwrap the generated oneOf wrapper into the concrete typed outputs
+                return {
+                    seq_id: [output.actual_instance for output in outputs]
+                    for seq_id, outputs in dto.predictions.items()
+                }
 
         return None
 
@@ -54,7 +60,7 @@ class PredictClient(ClientInterface):
             api_client: ApiClient,
             model_names: List[BiocentralPredictionModel],
             sequence_data: Dict[str, str],
-    ) -> BiocentralServerTask[Dict[str, List[Prediction]]]:
+    ) -> BiocentralServerTask[Dict[str, List[PredictionOutput]]]:
         assert len(sequence_data) > 0, "No sequences provided"
         assert len(sequence_data.values()) == len(
             set(sequence_data.values())

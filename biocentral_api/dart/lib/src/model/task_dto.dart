@@ -3,15 +3,16 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:biocentral_api/src/model/protein_analysis_result.dart';
+import 'package:biocentral_api/src/model/task_dto_predictions_value_inner.dart';
+import 'package:biocentral_api/src/model/embedding_progress.dart';
+import 'package:biocentral_api/src/model/active_learning_screening_simulation_result.dart';
 import 'package:biocentral_api/src/model/biocentral_model_result.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:biocentral_api/src/model/prediction.dart';
 import 'package:biocentral_api/src/model/biotrainer_inference_result.dart';
-import 'package:biocentral_api/src/model/embedding_progress.dart';
 import 'package:biocentral_api/src/model/biotrainer_model_update.dart';
 import 'package:biocentral_api/src/model/task_status.dart';
 import 'package:biocentral_api/src/model/active_learning_iteration_result.dart';
-import 'package:biocentral_api/src/model/active_learning_screening_simulation_result.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
 import 'package:biocentral_api/src/model/perplexity_result.dart';
 import 'package:biocentral_api/src/model/projection_result.dart';
@@ -26,6 +27,7 @@ part 'task_dto.g.dart';
 /// * [status] 
 /// * [error] 
 /// * [perplexityResult] 
+/// * [proteinAnalysisResults] 
 /// * [predictions] 
 /// * [biotrainerUpdate] 
 /// * [biocentralModelResult] 
@@ -50,8 +52,11 @@ abstract class TaskDTO implements Built<TaskDTO, TaskDTOBuilder> {
   @BuiltValueField(wireName: r'perplexity_result')
   PerplexityResult? get perplexityResult;
 
+  @BuiltValueField(wireName: r'protein_analysis_results')
+  BuiltList<ProteinAnalysisResult>? get proteinAnalysisResults;
+
   @BuiltValueField(wireName: r'predictions')
-  BuiltMap<String, BuiltList<Prediction>>? get predictions;
+  BuiltMap<String, BuiltList<TaskDTOPredictionsValueInner>>? get predictions;
 
   @BuiltValueField(wireName: r'biotrainer_update')
   BiotrainerModelUpdate? get biotrainerUpdate;
@@ -128,11 +133,18 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
         specifiedType: const FullType.nullable(PerplexityResult),
       );
     }
+    if (object.proteinAnalysisResults != null) {
+      yield r'protein_analysis_results';
+      yield serializers.serialize(
+        object.proteinAnalysisResults,
+        specifiedType: const FullType.nullable(BuiltList, [FullType(ProteinAnalysisResult)]),
+      );
+    }
     if (object.predictions != null) {
       yield r'predictions';
       yield serializers.serialize(
         object.predictions,
-        specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(Prediction)])]),
+        specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(TaskDTOPredictionsValueInner)])]),
       );
     }
     if (object.biotrainerUpdate != null) {
@@ -258,11 +270,19 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
           if (valueDes == null) continue;
           result.perplexityResult.replace(valueDes);
           break;
+        case r'protein_analysis_results':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(ProteinAnalysisResult)]),
+          ) as BuiltList<ProteinAnalysisResult>?;
+          if (valueDes == null) continue;
+          result.proteinAnalysisResults.replace(valueDes);
+          break;
         case r'predictions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(Prediction)])]),
-          ) as BuiltMap<String, BuiltList<Prediction>>?;
+            specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(TaskDTOPredictionsValueInner)])]),
+          ) as BuiltMap<String, BuiltList<TaskDTOPredictionsValueInner>>?;
           if (valueDes == null) continue;
           result.predictions.replace(valueDes);
           break;

@@ -51,6 +51,7 @@ __all__ = [
     "ActiveLearningScreeningSimulationRequest",
     "ActiveLearningScreeningSimulationResult",
     "ActiveLearningStoppingConfig",
+    "BindingResult",
     "BiocentralModelResult",
     "BiocentralPredictionModel",
     "BiocentralServerCustomModelsEndpointModelsErrorResponse",
@@ -74,10 +75,12 @@ __all__ = [
     "EmbeddingProgress",
     "EmbeddingStats",
     "EpochMetrics",
+    "ExtinctionCoefficient",
     "GetMissingEmbeddingsRequest",
     "GetMissingEmbeddingsResponse",
     "GetProjectionConfigResponse",
     "HTTPValidationError",
+    "HalfLife",
     "LocationInner",
     "McdLowerBound",
     "McdMean",
@@ -85,25 +88,35 @@ __all__ = [
     "McdUpperBound",
     "ModelMetadata",
     "ModelMetadataResponse",
-    "ModelOutput",
+    "ModelOutputMetaData",
     "Mutation",
+    "MutationOutput",
+    "MutationScore",
     "NotFoundErrorResponse",
     "OutputClass",
     "OutputType",
+    "PerResidueClassOutput",
+    "PerResidueValueOutput",
+    "PerSequenceClassOutput",
+    "PerSequenceValueOutput",
     "PerplexityRequest",
     "PerplexityResult",
     "Prediction",
-    "Prediction1",
     "PredictionRequest",
     "ProjectionRequest",
     "ProjectionResult",
     "ProjectionsData",
     "ProjectionsMetadata",
+    "ProtParamResult",
+    "ProteinAnalysisRequest",
+    "ProteinAnalysisResult",
     "ProteinAnnotations",
     "Protocol",
     "RawPrediction",
     "ResearchStats",
     "ResearchStatsResponse",
+    "ResidueComposition",
+    "SecondaryStructureResult",
     "SequenceData",
     "ServiceStatsResponse",
     "SplitHBIRequest",
@@ -112,6 +125,7 @@ __all__ = [
     "StartTaskResponse",
     "StartTrainingRequest",
     "TaskDTO",
+    "TaskDTOPredictionsValueInner",
     "TaskStatus",
     "TaskStatusResponse",
     "TaxonomyItem",
@@ -169,6 +183,7 @@ from biocentral_api._generated.models.active_learning_screening_simulation_confi
 from biocentral_api._generated.models.active_learning_screening_simulation_request import ActiveLearningScreeningSimulationRequest as ActiveLearningScreeningSimulationRequest
 from biocentral_api._generated.models.active_learning_screening_simulation_result import ActiveLearningScreeningSimulationResult as ActiveLearningScreeningSimulationResult
 from biocentral_api._generated.models.active_learning_stopping_config import ActiveLearningStoppingConfig as ActiveLearningStoppingConfig
+from biocentral_api._generated.models.binding_result import BindingResult as BindingResult
 from biocentral_api._generated.models.biocentral_model_result import BiocentralModelResult as BiocentralModelResult
 from biocentral_api._generated.models.biocentral_prediction_model import BiocentralPredictionModel as BiocentralPredictionModel
 from biocentral_api._generated.models.biocentral_server_custom_models_endpoint_models_error_response import BiocentralServerCustomModelsEndpointModelsErrorResponse as BiocentralServerCustomModelsEndpointModelsErrorResponse
@@ -184,10 +199,12 @@ from biocentral_api._generated.models.config_verification_request import ConfigV
 from biocentral_api._generated.models.config_verification_response import ConfigVerificationResponse as ConfigVerificationResponse
 from biocentral_api._generated.models.embed_request import EmbedRequest as EmbedRequest
 from biocentral_api._generated.models.embedding_progress import EmbeddingProgress as EmbeddingProgress
+from biocentral_api._generated.models.extinction_coefficient import ExtinctionCoefficient as ExtinctionCoefficient
 from biocentral_api._generated.models.get_missing_embeddings_request import GetMissingEmbeddingsRequest as GetMissingEmbeddingsRequest
 from biocentral_api._generated.models.get_missing_embeddings_response import GetMissingEmbeddingsResponse as GetMissingEmbeddingsResponse
 from biocentral_api._generated.models.get_projection_config_response import GetProjectionConfigResponse as GetProjectionConfigResponse
 from biocentral_api._generated.models.http_validation_error import HTTPValidationError as HTTPValidationError
+from biocentral_api._generated.models.half_life import HalfLife as HalfLife
 from biocentral_api._generated.models.location_inner import LocationInner as LocationInner
 from biocentral_api._generated.models.mcd_lower_bound import McdLowerBound as McdLowerBound
 from biocentral_api._generated.models.mcd_mean import McdMean as McdMean
@@ -195,23 +212,33 @@ from biocentral_api._generated.models.mcd_std import McdStd as McdStd
 from biocentral_api._generated.models.mcd_upper_bound import McdUpperBound as McdUpperBound
 from biocentral_api._generated.models.model_metadata import ModelMetadata as ModelMetadata
 from biocentral_api._generated.models.model_metadata_response import ModelMetadataResponse as ModelMetadataResponse
-from biocentral_api._generated.models.model_output import ModelOutput as ModelOutput
+from biocentral_api._generated.models.model_output_meta_data import ModelOutputMetaData as ModelOutputMetaData
+from biocentral_api._generated.models.mutation_output import MutationOutput as MutationOutput
+from biocentral_api._generated.models.mutation_score import MutationScore as MutationScore
 from biocentral_api._generated.models.not_found_error_response import NotFoundErrorResponse as NotFoundErrorResponse
 from biocentral_api._generated.models.output_class import OutputClass as OutputClass
 from biocentral_api._generated.models.output_type import OutputType as OutputType
+from biocentral_api._generated.models.per_residue_class_output import PerResidueClassOutput as PerResidueClassOutput
+from biocentral_api._generated.models.per_residue_value_output import PerResidueValueOutput as PerResidueValueOutput
+from biocentral_api._generated.models.per_sequence_class_output import PerSequenceClassOutput as PerSequenceClassOutput
+from biocentral_api._generated.models.per_sequence_value_output import PerSequenceValueOutput as PerSequenceValueOutput
 from biocentral_api._generated.models.perplexity_request import PerplexityRequest as PerplexityRequest
 from biocentral_api._generated.models.perplexity_result import PerplexityResult as PerplexityResult
 from biocentral_api._generated.models.prediction import Prediction as Prediction
-from biocentral_api._generated.models.prediction1 import Prediction1 as Prediction1
 from biocentral_api._generated.models.prediction_request import PredictionRequest as PredictionRequest
 from biocentral_api._generated.models.projection_request import ProjectionRequest as ProjectionRequest
 from biocentral_api._generated.models.projection_result import ProjectionResult as ProjectionResult
 from biocentral_api._generated.models.projections_data import ProjectionsData as ProjectionsData
 from biocentral_api._generated.models.projections_metadata import ProjectionsMetadata as ProjectionsMetadata
+from biocentral_api._generated.models.prot_param_result import ProtParamResult as ProtParamResult
+from biocentral_api._generated.models.protein_analysis_request import ProteinAnalysisRequest as ProteinAnalysisRequest
+from biocentral_api._generated.models.protein_analysis_result import ProteinAnalysisResult as ProteinAnalysisResult
 from biocentral_api._generated.models.protein_annotations import ProteinAnnotations as ProteinAnnotations
 from biocentral_api._generated.models.raw_prediction import RawPrediction as RawPrediction
 from biocentral_api._generated.models.research_stats import ResearchStats as ResearchStats
 from biocentral_api._generated.models.research_stats_response import ResearchStatsResponse as ResearchStatsResponse
+from biocentral_api._generated.models.residue_composition import ResidueComposition as ResidueComposition
+from biocentral_api._generated.models.secondary_structure_result import SecondaryStructureResult as SecondaryStructureResult
 from biocentral_api._generated.models.service_stats_response import ServiceStatsResponse as ServiceStatsResponse
 from biocentral_api._generated.models.split_hbi_request import SplitHBIRequest as SplitHBIRequest
 from biocentral_api._generated.models.split_hbi_response import SplitHBIResponse as SplitHBIResponse
@@ -219,6 +246,7 @@ from biocentral_api._generated.models.start_inference_request import StartInfere
 from biocentral_api._generated.models.start_task_response import StartTaskResponse as StartTaskResponse
 from biocentral_api._generated.models.start_training_request import StartTrainingRequest as StartTrainingRequest
 from biocentral_api._generated.models.task_dto import TaskDTO as TaskDTO
+from biocentral_api._generated.models.task_dto_predictions_value_inner import TaskDTOPredictionsValueInner as TaskDTOPredictionsValueInner
 from biocentral_api._generated.models.task_status import TaskStatus as TaskStatus
 from biocentral_api._generated.models.task_status_response import TaskStatusResponse as TaskStatusResponse
 from biocentral_api._generated.models.taxonomy_item import TaxonomyItem as TaxonomyItem

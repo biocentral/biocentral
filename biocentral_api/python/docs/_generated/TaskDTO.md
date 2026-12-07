@@ -8,7 +8,8 @@ Name | Type | Description | Notes
 **status** | [**TaskStatus**](TaskStatus.md) |  | 
 **error** | **str** |  | [optional] 
 **perplexity_result** | [**PerplexityResult**](PerplexityResult.md) |  | [optional] 
-**predictions** | **Dict[str, List[Prediction]]** |  | [optional] 
+**protein_analysis_results** | [**List[ProteinAnalysisResult]**](ProteinAnalysisResult.md) |  | [optional] 
+**predictions** | **Dict[str, List[TaskDTOPredictionsValueInner]]** |  | [optional] 
 **biotrainer_update** | [**biotrainer_core.data_classes.BiotrainerModelUpdate**](biotrainer_core.data_classes.BiotrainerModelUpdate.md) |  | [optional] 
 **biocentral_model_result** | [**BiocentralModelResult**](BiocentralModelResult.md) |  | [optional] 
 **biotrainer_inference_result** | [**biotrainer_core.data_classes.BiotrainerInferenceResult**](biotrainer_core.data_classes.BiotrainerInferenceResult.md) |  | [optional] 

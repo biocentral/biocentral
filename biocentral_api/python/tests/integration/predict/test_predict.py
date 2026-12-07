@@ -45,7 +45,7 @@ class TestPredict(unittest.TestCase):
             self.assertIsInstance(pred, list)
             self.assertGreaterEqual(len(pred), 1)
     
-    @pytest.mark.skip(reason="Large test that should only be executed on demand")
+    #@pytest.mark.skip(reason="Large test that should only be executed on demand")
     def test_udonpred_correctness(self):
         model_names = [BiocentralPredictionModel.UDONPRED]
 
@@ -124,12 +124,7 @@ class TestPredict(unittest.TestCase):
                     )
 
                     # Compare predictions with expected results
-                    predicted_values = list(
-                        map(float, result[idx][0].value.replace("'", "").split(","))
-                    )
-                    predicted_values = list(
-                        map(lambda v: round(v, 3), predicted_values)
-                    )
+                    predicted_values = [round(v, 3) for v in result[idx][0].values]
                     expected_result = list(map(lambda v: round(v, 3), expected_result))
                     self.assertTrue(len(predicted_values) == len(expected_result))
                     self.assertTrue(

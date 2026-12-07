@@ -1,17 +1,11 @@
 # Prediction
 
-Base class for all model predictions.
+Predicted value
 
 ## Properties
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**model_name** | **str** | Name of the model | 
-**prediction_name** | **str** | Name of the prediction | 
-**protocol** | **str** | Protocol name | 
-**value** | **object** |  | 
-**value_lower** | **float** | Lower bound of the prediction | [optional] 
-**value_upper** | **float** | Upper bound of the prediction | [optional] 
 
 ## Example
 
