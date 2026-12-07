@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import Protocol, Dict, Any, List, runtime_checkable
+from typing import Protocol, Dict, Any, List, Optional, runtime_checkable
 
 from biocentral_api import (
     BiotrainerModelResult,
     BiotrainerInferenceResult,
-    Prediction,
+    PredictionOutput,
+    ProteinAnalysisResult,
     SequenceData,
     ProjectionResult,
     PerplexityResult,
@@ -55,7 +56,7 @@ class BiocentralBackend(Protocol):
 
     def predict(
         self, model_names: List[str], sequence_data: Dict[str, str]
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         """Predict using pre-trained server-hosted models (server only)."""
         ...
 
@@ -69,4 +70,9 @@ class BiocentralBackend(Protocol):
             self, sequence_data: Dict[str, str], plm_name: str
     ) -> PerplexityResult:
         """Calculate (pseudo)perplexity for the given sequences using a PLM."""
+        ...
+    def analyze_proteins(
+            self, sequence_data: Dict[str, str], plm_name: Optional[str] = None
+    ) -> List[ProteinAnalysisResult]:
+        """Run the unified protein analysis (server only)."""
         ...
