@@ -30,8 +30,8 @@ dependencies = [
     "pyrate-limiter>=3.0.0",
     "Pillow>=13.0.0,<14.0.0",
     # Git dependencies
-    "biotrainer @ git+https://github.com/biocentral/biotrainer.git@archive/biocentral-v2-1-0",
-    "biotrainer-core @ git+https://github.com/biocentral/biotrainer.git@archive/biocentral-v2-1-0#subdirectory=biotrainer-core",
+    "biotrainer @ git+https://github.com/biocentral/biotrainer.git@f2a04f88104efdd4e981cd29450f4b995f99e1e6",
+    "biotrainer-core @ git+https://github.com/biocentral/biotrainer.git@f2a04f88104efdd4e981cd29450f4b995f99e1e6#subdirectory=biotrainer-core",
     "protspace @ git+https://github.com/tsenoner/protspace.git@v4.8.2#subdirectory=apps/protspace",
     "hvi_toolkit @ git+https://github.com/SebieF/hvi_toolkit.git@maintenance/update-biotrainer",
     "vespag @ git+https://github.com/biocentral/VespaG.git@onnx-deployment",
