@@ -7,7 +7,7 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputType,
 )
 from ..biocentral_prediction_model import BiocentralPredictionModel
@@ -36,7 +36,7 @@ class Seth(BaseModel):
             citation="https://doi.org/10.1101/2022.06.23.497276",
             licence="GPL-3.0",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="disorder_chezod",
                     description="Disorder scores: Below 8 - disorder, Above 8 - order,"
                     "as defined by CheZOD Z-scores: "
@@ -67,5 +67,5 @@ class Seth(BaseModel):
 
         model_output = {"disorder_chezod": results}
         return self._post_process(
-            model_output=model_output, embedding_ids=embedding_ids, delimiter=","
+            model_output=model_output, embedding_ids=embedding_ids
         )

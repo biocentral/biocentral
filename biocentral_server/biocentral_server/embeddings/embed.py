@@ -46,7 +46,7 @@ def _compute_embeddings_implementation(
     reduced: bool,
     use_half_precision: bool,
     custom_tokenizer_config: Optional[str] = None,
-    embeddings_db: EmbeddingsDatabase = None,
+    embeddings_db: EmbeddingsDatabase | None = None,
 ) -> Generator[EmbeddingProgress, None, None]:
     progress = 0
     total_seqs = len(all_seqs)

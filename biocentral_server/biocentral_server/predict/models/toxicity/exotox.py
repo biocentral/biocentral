@@ -6,7 +6,7 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputClass,
     OutputType,
 )
@@ -36,7 +36,7 @@ class ExoTox(BaseModel):
             citation="https://doi.org/10.1186/s13040-025-00469-2",
             licence="CC BY 4.0",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="exotoxin",
                     description="Protein is an exotoxin or not",
                     output_type=OutputType.PER_SEQUENCE,

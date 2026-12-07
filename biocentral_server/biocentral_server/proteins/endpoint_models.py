@@ -1,4 +1,6 @@
 from typing import List, Dict
+from ..server_management.request_validation import validate_protein_sequences
+from .protein_analysis_task import DEFAULT_PERPLEXITY_PLM
 from pydantic import BaseModel, Field
 from pydantic import field_validator
 
@@ -32,6 +34,31 @@ class ClusteringRequest(BaseModel):
         le=1.0,
         description="Sequence identity threshold for clustering (between 0.0 and 1.0)",
     )
+
+
+class ProteinAnalysisRequest(BaseModel):
+    sequence_data: Dict[str, str] = Field(
+        ...,
+        min_length=1,
+        description="Dictionary mapping sequence IDs to their amino acid sequence strings",
+    )
+    plm_name: str = Field(
+        default=DEFAULT_PERPLEXITY_PLM,
+        description="Name of the PLM to use for the perplexity calculation (default: ESM-2 650M)",
+    )
+
+    @field_validator("sequence_data")
+    @classmethod
+    def check_sequences(cls, value: Dict[str, str]) -> Dict[str, str]:
+        return validate_protein_sequences(value)
+
+    @field_validator("plm_name")
+    @classmethod
+    def check_embedder_name(cls, value: str) -> str:
+        error = validate_embedder_name(value)
+        if error is not None:
+            raise ValueError(error)
+        return value
 
 
 class PerplexityRequest(BaseModel):

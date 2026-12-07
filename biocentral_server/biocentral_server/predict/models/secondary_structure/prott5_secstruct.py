@@ -7,7 +7,7 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputClass,
     OutputType,
 )
@@ -48,7 +48,7 @@ class ProtT5SecondaryStructure(BaseModel):
             citation="https://doi.org/10.1109/TPAMI.2021.3095381",
             licence="MIT",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="d3_Yhat",
                     description="3-state secondary structure prediction",
                     output_type=OutputType.PER_RESIDUE,
@@ -71,7 +71,7 @@ class ProtT5SecondaryStructure(BaseModel):
                         ),
                     ],
                 ),
-                ModelOutput(
+                ModelOutputMetaData(
                     name="d8_Yhat",
                     description="8-state DSSP secondary structure prediction",
                     output_type=OutputType.PER_RESIDUE,

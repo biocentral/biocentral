@@ -7,7 +7,7 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputClass,
     OutputType,
 )
@@ -37,7 +37,7 @@ class LightAttentionMembrane(BaseModel):
             citation="https://doi.org/10.1093/bioadv/vbab035",
             licence="MIT",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="membrane",
                     description="Protein membrane association",
                     output_type=OutputType.PER_SEQUENCE,

@@ -8,13 +8,14 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputClass,
     OutputType,
 )
 from ..biocentral_prediction_model import BiocentralPredictionModel
 
-from ....server_management import Prediction
+from ....server_management import PredictionOutput
+from ....server_management.shared_endpoint_models import PerResidueClassOutput
 
 
 class BindEmbed(BaseModel):
@@ -53,7 +54,7 @@ class BindEmbed(BaseModel):
             citation="https://doi.org/10.1038/s41598-021-03431-4",
             licence="MIT",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="metal",
                     description="Per-residue binding affinity for metal",
                     output_type=OutputType.PER_RESIDUE,
@@ -71,7 +72,7 @@ class BindEmbed(BaseModel):
                         ),
                     ],
                 ),
-                ModelOutput(
+                ModelOutputMetaData(
                     name="nucleic",
                     description="Per-residue binding affinity for nucleic acids",
                     output_type=OutputType.PER_RESIDUE,
@@ -89,7 +90,7 @@ class BindEmbed(BaseModel):
                         ),
                     ],
                 ),
-                ModelOutput(
+                ModelOutputMetaData(
                     name="small",
                     description="Per-residue binding affinity for small organic molecules",
                     output_type=OutputType.PER_RESIDUE,
@@ -154,32 +155,19 @@ class BindEmbed(BaseModel):
         model_output: Dict[str, Any],
         embedding_ids: List[str],
         label_maps: Optional[Dict[str, Dict[int, str]]] = None,
-        delimiter: str = "",
-    ) -> Dict[str, List[Prediction]]:
-        formatted_predictions = {}
-        model_name = self.get_metadata().name.name
-        protocol = self.get_metadata().protocol
+    ) -> Dict[str, List[PredictionOutput]]:
+        output_metadata = {output.name: output for output in self.get_metadata().outputs}
+        typed_predictions: Dict[str, List[PredictionOutput]] = {}
 
         for binding_id, (binding_type, bind_short) in self.binding_classes.items():
             for i, pred in enumerate(model_output["binding"]):
                 embedding_id = embedding_ids[i]
-                if embedding_id not in formatted_predictions:
-                    formatted_predictions[embedding_id] = []
-
-                prediction = "".join(
-                    [
-                        bind_short if j == 1 else "-"
-                        for pred_idx, j in enumerate(pred[:, binding_id])
-                        if pred_idx < self.non_padded_embedding_lengths[embedding_id]
-                    ]
+                values = "".join(
+                    bind_short if j == 1 else "-"
+                    for j in pred[: self.non_padded_embedding_lengths[embedding_id], binding_id]
                 )
-                formatted_predictions[embedding_id].append(
-                    Prediction(
-                        model_name=model_name,
-                        prediction_name=binding_type,
-                        protocol=protocol.name,
-                        value=prediction,
-                    )
+                typed_predictions.setdefault(embedding_id, []).append(
+                    PerResidueClassOutput(output=output_metadata[binding_type], values=values)
                 )
 
-        return formatted_predictions
+        return typed_predictions

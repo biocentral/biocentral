@@ -311,15 +311,14 @@ class DirectPredictor:
             embeddings={seq_id: embedding_tensor},
         )
 
-        # Convert from Dict[str, List[Prediction]] to oracle format
-        preds = result[seq_id]
-        first_pred = preds[0]
+        # Convert from Dict[str, List[PredictionOutput]] to oracle format
+        first_pred = result[seq_id][0]
 
         if self.config.is_classification:
-            predictions = list(first_pred.value)
+            predictions = list(first_pred.values)
         else:
-            # Regression (e.g., Seth) uses comma-delimited values
-            predictions = [float(v) for v in first_pred.value.split(",")]
+            # Regression (e.g., Seth) returns one float per residue
+            predictions = list(first_pred.values)
 
         return {
             "predictions": predictions,

@@ -2,7 +2,7 @@ import torch
 import numpy as np
 
 from typing import List, Any, Dict, Optional
-from biotrainer_core.data_classes import Protocol
+from biotrainer_core.data_classes import Protocol, Mutation
 from vespag import (
     ScoreNormalizer,
     compute_mutation_score,
@@ -13,12 +13,13 @@ from vespag import (
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputType,
 )
 from ..biocentral_prediction_model import BiocentralPredictionModel
 
-from ....server_management import Prediction, MutationPrediction
+from ....server_management import PredictionOutput
+from ....server_management.shared_endpoint_models import MutationOutput, MutationScore
 
 
 class VespaG(BaseModel):
@@ -50,7 +51,7 @@ class VespaG(BaseModel):
             citation="https://doi.org/10.1093/bioinformatics/btae621",
             licence="GPL-3.0",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="variant_effect",
                     description="Prediction of the effect of amino acid mutations on protein function",
                     output_type=OutputType.MUTATION,
@@ -72,7 +73,7 @@ class VespaG(BaseModel):
         Returns list of batches with single sequences.
         """
         return [
-            {"input": torch.from_numpy(embedding).unsqueeze(0).numpy()}
+            {"input": embedding.unsqueeze(0).numpy()}
             for embedding in embeddings.values()
         ]
 
@@ -103,29 +104,33 @@ class VespaG(BaseModel):
             model_output=model_output, embedding_ids=embedding_ids
         )
 
+    @staticmethod
+    def _to_mutation(mutation) -> Mutation:
+        savs = list(mutation.savs)
+        if len(savs) != 1:
+            raise ValueError(f"Only single amino acid variants are supported, got: {mutation}")
+        sav = savs[0]
+        return Mutation(wt=sav.from_aa, position=sav.position, mt=sav.to_aa, one_indexed=sav.one_indexed)
+
     def _post_process(
         self,
         model_output: Dict[str, Any],
         embedding_ids: List[str],
         label_maps: Optional[Dict[str, Dict[int, str]]] = None,
-        delimiter: str = "",
-    ) -> Dict[str, List[Prediction]]:
-        scores_per_protein = {}
-        model_name = self.get_metadata().name.name
-        protocol = self.get_metadata().protocol
-        for seq_id, y in model_output[self.prediction_name].items():
-            scores_per_protein[seq_id] = [
-                MutationPrediction(
-                    model_name=model_name,
-                    prediction_name=self.prediction_name,
-                    protocol=protocol.name,
-                    value=compute_mutation_score(
-                        y,
-                        mutation,
-                        normalizer=self.normalizer,
-                    ),
-                    mutation=mutation,
+    ) -> Dict[str, List[PredictionOutput]]:
+        output = self.get_metadata().outputs[0]
+        return {
+            seq_id: [
+                MutationOutput(
+                    output=output,
+                    values=[
+                        MutationScore(
+                            mutation=self._to_mutation(mutation),
+                            value=compute_mutation_score(y, mutation, normalizer=self.normalizer),
+                        )
+                        for mutation in self.mutations_per_protein[seq_id]
+                    ],
                 )
-                for mutation in self.mutations_per_protein[seq_id]
             ]
-        return scores_per_protein
+            for seq_id, y in model_output[self.prediction_name].items()
+        }
