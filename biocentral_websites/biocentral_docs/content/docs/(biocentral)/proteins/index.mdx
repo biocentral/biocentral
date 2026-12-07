@@ -1,11 +1,56 @@
 ---
 title: proteins
-description: Sequence utilities, clustering, taxonomy retrieval, and perplexity evaluation.
+description: Unified protein analysis, sequence utilities, clustering, taxonomy retrieval, and perplexity evaluation.
 ---
 
-The *biocentral* `proteins` module provides utilities for analyzing and scoring protein sequences, including **zero-shot perplexity estimation**, **sequence clustering**, and **taxonomy retrieval**.
+The *biocentral* `proteins` module provides utilities for analyzing and scoring protein sequences, including a **unified protein analysis**, **zero-shot perplexity estimation**, **sequence clustering**, and **taxonomy retrieval**.
 
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
+
+## Protein Analysis
+
+Run all available analyses for your proteins in one call (API mode only): every pre-trained prediction model
+(conservation, secondary structure, binding, disorder, membrane, subcellular localization, toxicity and variant effects),
+the perplexity of a protein language model (default: ESM-2 650M) and Expasy ProtParam-style physico-chemical parameters
+(molecular weight, pI, composition, extinction coefficients, half-life, instability index, GRAVY, ...).
+
+The result is a list with one typed `ProteinAnalysisResult` per sequence. Each model has a dedicated field
+(e.g. `conservation`, `secondary_structure.d8`, `disorder_udonpred`) that carries the predicted values together with
+the metadata of the output (classes, value range, unit), so results can easily be compared against experimental
+data or ground truth on the client side. All per-residue outputs are aligned to the sequence.
+
+<Tabs items={['API', 'CLI']}>
+    <Tab value="API">
+
+        ```python
+        from biocentral import Biocentral
+
+        biocentral = Biocentral(mode="api")
+
+        sequence_data = {
+            "Seq1": "MMALSLALMM",
+            "Seq2": "PRTEINMMALM",
+        }
+        results = biocentral.analyze_proteins(
+            sequence_data=sequence_data,
+            plm_name="facebook/esm2_t33_650M_UR50D",  # optional, this is the default
+        )
+        for result in results:
+            print(result.seq_id, result.perplexity)
+            print("Secondary structure (8-state):", result.secondary_structure.d8.values)
+            print("Conservation:", result.conservation.values)
+            print("Molecular weight:", result.protparam.molecular_weight)
+        ```
+    </Tab>
+
+    <Tab value="CLI">
+
+        ```shell
+        biocentral analyze sequences.fasta
+        biocentral analyze sequences.fasta --plm facebook/esm2_t6_8M_UR50D --output results.json
+        ```
+    </Tab>
+</Tabs>
 
 ## Perplexity (Zero-Shot Scoring)
 
