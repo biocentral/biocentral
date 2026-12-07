@@ -1,7 +1,6 @@
 from .projection_result import ProjectionResult
 from .response_models import StartTaskResponse
 from .embedding_progress import EmbeddingProgress
-from .prediction_model import Prediction, MutationPrediction
 from .error_models import ErrorResponse, NotFoundErrorResponse
 from .biocentral_model_result import BiocentralModelResult, BiotrainerCheckpoint
 from .al_result import (
@@ -10,19 +9,50 @@ from .al_result import (
     ActiveLearningScreeningSimulationResult,
 )
 from .perplexity_result import PerplexityResult
+from .model_output import OutputType, OutputClass, ModelOutputMetaData
+from .prediction_output import (
+    PerResidueClassOutput,
+    PerResidueValueOutput,
+    PerSequenceClassOutput,
+    PerSequenceValueOutput,
+    MutationScore,
+    MutationOutput,
+    PredictionOutput,
+)
+from .protparam_result import ProtParamResult, ResidueComposition, HalfLife, ExtinctionCoefficient
+from .protein_analysis_result import (
+    ProteinAnalysisResult,
+    SecondaryStructureResult,
+    BindingResult,
+)
 
 __all__ = [
     "StartTaskResponse",
     "ErrorResponse",
     "NotFoundErrorResponse",
-    "Prediction",
-    "MutationPrediction",
     "ActiveLearningResult",
     "ActiveLearningIterationResult",
     "ActiveLearningScreeningSimulationResult",
     "EmbeddingProgress",
     "ProjectionResult",
     "PerplexityResult",
+    "OutputType",
+    "OutputClass",
+    "ModelOutputMetaData",
+    "ProteinAnalysisResult",
+    "ProtParamResult",
+    "ResidueComposition",
+    "HalfLife",
+    "ExtinctionCoefficient",
+    "PerResidueClassOutput",
+    "PerResidueValueOutput",
+    "PerSequenceClassOutput",
+    "PerSequenceValueOutput",
+    "MutationScore",
+    "MutationOutput",
+    "PredictionOutput",
+    "SecondaryStructureResult",
+    "BindingResult",
     "BiocentralModelResult",
     "BiotrainerCheckpoint"
 ]

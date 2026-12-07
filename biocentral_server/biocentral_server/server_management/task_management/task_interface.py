@@ -16,12 +16,13 @@ from typing import Any, Dict, Callable, Generator, Optional, List, Tuple
 from .task_utils import run_subtask_util
 
 from ..shared_endpoint_models import (
-    Prediction,
+    PredictionOutput,
     ActiveLearningIterationResult,
     ActiveLearningScreeningSimulationResult,
     EmbeddingProgress,
     ProjectionResult,
     PerplexityResult,
+    ProteinAnalysisResult,
     BiocentralModelResult,
 )
 
@@ -55,9 +56,10 @@ class TaskDTO(BaseModel):
 
     # proteins
     perplexity_result: Optional[PerplexityResult] = None
+    protein_analysis_results: Optional[List[ProteinAnalysisResult]] = None  # one result per protein
 
     # predict
-    predictions: Optional[Dict[str, List[Prediction]]] = None  # seq_id -> predictions
+    predictions: Optional[Dict[str, List[PredictionOutput]]] = None  # seq_id -> typed outputs
 
     # custom_models
     biotrainer_update: Optional[BiotrainerModelUpdate] = None

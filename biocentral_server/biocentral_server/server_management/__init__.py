@@ -4,8 +4,7 @@ from .device_management import DeviceService
 from .monitoring import MetricsService, ResearchStats
 from .custom_middleware import BodySizeLimitMiddleware
 from .shared_endpoint_models import (
-    Prediction,
-    MutationPrediction,
+    PredictionOutput,
     EmbeddingProgress,
     ActiveLearningResult,
     ActiveLearningIterationResult,
@@ -53,8 +52,7 @@ __all__ = [
     "ErrorResponse",
     "NotFoundErrorResponse",
     "StartTaskResponse",
-    "Prediction",
-    "MutationPrediction",
+    "PredictionOutput",
     "BodySizeLimitMiddleware",
     "MetricsService",
     "ResearchStats",

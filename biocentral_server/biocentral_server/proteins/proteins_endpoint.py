@@ -9,11 +9,13 @@ from .endpoint_models import (
     TaxonomyItem,
     ClusteringRequest,
     PerplexityRequest,
+    ProteinAnalysisRequest,
 )
 from .clustering_task import (
     ClusterSequencesTask,
 )
 from .perplexity_task import PerplexityTask
+from .protein_analysis_task import ProteinAnalysisTask
 
 from ..server_management import (
     ErrorResponse,
@@ -118,4 +120,34 @@ async def trigger_protein_perplexity(payload: PerplexityRequest, request: Reques
         raise HTTPException(
             status_code=500,
             detail=f"Failed to submit background perplexity task: {str(e)}",
+        )
+
+
+@router.post(
+    "/analyze/",
+    response_model=StartTaskResponse,
+    responses={404: {"model": ErrorResponse}},
+    summary="Analyze proteins",
+    description="Submit sequences for a unified analysis: all prediction models and (pseudo)perplexity. "
+                "The result is a ProteinAnalysisResult with one dedicated field per model.",
+    dependencies=[Depends(RateLimiter(times=1, seconds=60))],
+)
+async def trigger_protein_analysis(payload: ProteinAnalysisRequest, request: Request):
+    try:
+        task_instance = ProteinAnalysisTask(
+            sequence_data=payload.sequence_data,
+            plm_name=payload.plm_name,
+        )
+
+        user_id = await UserManager.get_user_id_from_request(req=request)
+
+        task_manager = TaskManager()
+        task_id = task_manager.add_task(task=task_instance, user_id=user_id)
+
+        return StartTaskResponse(task_id=task_id)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to submit background protein analysis task: {str(e)}",
         )

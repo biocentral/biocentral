@@ -8,7 +8,7 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputClass,
     OutputType,
 )
@@ -49,7 +49,7 @@ class TMbed(BaseModel):
             citation="https://doi.org/10.1186/s12859-022-04873-x",
             licence="Apache-2.0",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="trans_membrane",
                     description="Per-residue transmembrane topology prediction",
                     output_type=OutputType.PER_RESIDUE,

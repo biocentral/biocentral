@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter1d
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputType,
 )
 from ..biocentral_prediction_model import BiocentralPredictionModel
@@ -37,7 +37,7 @@ class UdonPred(BaseModel):
             citation="https://doi.org/10.64898/2026.01.26.701679",
             licence="GPL-3.0",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="disorder_trizod",
                     # TODO Improve description
                     description="Disorder scores (TriZOD)",
@@ -101,5 +101,5 @@ class UdonPred(BaseModel):
 
         model_output = {"disorder_trizod": processed_results}
         return self._post_process(
-            model_output=model_output, embedding_ids=embedding_ids, delimiter=","
+            model_output=model_output, embedding_ids=embedding_ids
         )

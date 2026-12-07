@@ -7,13 +7,13 @@ from biotrainer_core.data_classes import Protocol
 from ..base_model import (
     BaseModel,
     ModelMetadata,
-    ModelOutput,
+    ModelOutputMetaData,
     OutputClass,
     OutputType,
 )
 from ..biocentral_prediction_model import BiocentralPredictionModel
 
-from ....server_management import Prediction
+from ....server_management import PredictionOutput
 
 
 class ProtT5Conservation(BaseModel):
@@ -41,7 +41,7 @@ class ProtT5Conservation(BaseModel):
             citation="https://doi.org/10.1007/s00439-021-02411-y",
             licence="AGPL-3.0",
             outputs=[
-                ModelOutput(
+                ModelOutputMetaData(
                     name="conservation",
                     description="Per-residue evolutionary conservation prediction, "
                     "as defined by 10.1093/bioinformatics/bth070",
@@ -103,7 +103,7 @@ class ProtT5Conservation(BaseModel):
 
     def _predict_implementation(
         self, sequences: Dict[str, str], embeddings
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         inputs = self._prepare_inputs(embeddings=embeddings)
         embedding_ids = list(embeddings.keys())
         results = []

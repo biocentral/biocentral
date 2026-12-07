@@ -10,7 +10,13 @@ from .model_metadata import ModelMetadata
 
 from ...model_utils import get_batched_data
 
-from ....server_management import Prediction
+from ....server_management import PredictionOutput
+from ....server_management.shared_endpoint_models import (
+    PerResidueClassOutput,
+    PerResidueValueOutput,
+    PerSequenceClassOutput,
+    PerSequenceValueOutput,
+)
 
 
 class BaseModel(ABC):
@@ -147,23 +153,6 @@ class BaseModel(ABC):
         return result
 
     @staticmethod
-    def _format_prediction_value(value: Any) -> str:
-        """
-        Format prediction value to string with max 3 significant digits for floats.
-
-        Args:
-            value: The prediction value to format
-
-        Returns:
-            Formatted string representation
-        """
-        if isinstance(value, int):
-            return str(value)
-        if isinstance(value, float):
-            return f"{value:.3g}"
-        return str(value)
-
-    @staticmethod
     def _finalize_raw_prediction(tensor: torch.Tensor, dtype=None) -> List:
         """
         Do conversions on the raw onnx model predictions to finalize the model output.
@@ -191,7 +180,7 @@ class BaseModel(ABC):
 
     def predict(
         self, sequences: Dict[str, str], embeddings: Dict[str, torch.Tensor]
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         """
         Run model prediction.
 
@@ -208,7 +197,7 @@ class BaseModel(ABC):
     @abstractmethod
     def _predict_implementation(
         self, sequences: Dict[str, str], embeddings: Dict[str, torch.Tensor]
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         """
         Run model-specific prediction implementation. Must be overridden by subclasses.
 
@@ -226,73 +215,51 @@ class BaseModel(ABC):
         model_output: Dict[str, Any],
         embedding_ids: List[str],
         label_maps: Optional[Dict[str, Dict[int, str]]] = None,
-        delimiter: str = "",
-    ) -> Dict[str, List[Prediction]]:
+    ) -> Dict[str, List[PredictionOutput]]:
         """
-        Unified implementation for post-processing model output for both per-residue and per-sequence predictions.
+        Unified implementation for post-processing raw model output into typed outputs
+        (per-residue / per-sequence, class / value). Each output carries its own metadata.
 
         Args:
             model_output: Raw model output as mapping from prediction_name to output.
             embedding_ids: List of sequence IDs
             label_maps: Mapping from prediction_name to mapping of prediction indices to string labels
-            delimiter: Delimiter to separate per-residue predictions (default: "")
 
         Returns:
-            Formatted model predictions
+            Mapping from embedding id to the typed outputs of this model
         """
-        formatted_predictions = {}
-        model_name = self.get_metadata().name.name
-        protocol = self.get_metadata().protocol
-        per_residue = protocol in Protocol.per_residue_protocols()
+        metadata = self.get_metadata()
+        protocol = metadata.protocol
+        output_metadata = {output.name: output for output in metadata.outputs}
+        is_class = protocol in Protocol.classification_protocols()
+        is_per_residue = protocol in Protocol.per_residue_protocols()
 
-        # Check delimiter
-        if delimiter and len(delimiter) > 0:
-            assert (
-                0 <= len(delimiter) <= 1
-            ), "Delimiter must be exactly one or no character!"
-            assert (
-                per_residue
-            ), "Per-sequence prediction is not compatible with a delimiter!"
-
+        typed_predictions: Dict[str, List[PredictionOutput]] = {}
         for prediction_name, outputs in model_output.items():
-            label_map = label_maps.get(prediction_name, {}) if label_maps else None
+            if prediction_name not in output_metadata:
+                raise ValueError(f"Output '{prediction_name}' is not declared in the metadata of {metadata.name.name}")
+            output = output_metadata[prediction_name]
+            label_map = label_maps.get(prediction_name) if label_maps else None
+            if is_class and label_map is None:
+                label_map = {}
 
             for embd_idx, prediction in enumerate(outputs):
                 embedding_id = embedding_ids[embd_idx]
 
-                if embedding_id not in formatted_predictions:
-                    formatted_predictions[embedding_id] = []
-
-                if per_residue:
-                    # Undo padding and join with delimiter
-                    formatted_value = delimiter.join(
-                        [
-                            (
-                                label_map[y_hat]
-                                if label_map
-                                else self._format_prediction_value(y_hat)
-                            )
-                            for pred_idx, y_hat in enumerate(prediction)
-                            if pred_idx
-                            < self.non_padded_embedding_lengths[embedding_id]
-                        ]
-                    )
+                if is_per_residue:
+                    # Undo padding
+                    prediction = list(prediction)[: self.non_padded_embedding_lengths[embedding_id]]
+                    if is_class:
+                        typed = PerResidueClassOutput(
+                            output=output, values="".join(label_map.get(int(y), str(y)) for y in prediction)
+                        )
+                    else:
+                        typed = PerResidueValueOutput(output=output, values=[float(y) for y in prediction])
+                elif is_class:
+                    typed = PerSequenceClassOutput(output=output, values=label_map.get(int(prediction), str(prediction)))
                 else:
-                    # Process per-sequence prediction (single value)
-                    formatted_value = (
-                        label_map[prediction]
-                        if label_map
-                        else self._format_prediction_value(prediction)
-                    )
+                    typed = PerSequenceValueOutput(output=output, values=float(prediction))
 
-                # Create and add the prediction
-                formatted_predictions[embedding_id].append(
-                    Prediction(
-                        model_name=model_name,
-                        prediction_name=prediction_name,
-                        protocol=protocol.name,
-                        value=formatted_value,
-                    )
-                )
+                typed_predictions.setdefault(embedding_id, []).append(typed)
 
-        return formatted_predictions
+        return typed_predictions

@@ -163,6 +163,7 @@ version = "2.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "apscheduler" },
+    { name = "biopython" },
     { name = "biotrainer" },
     { name = "biotrainer-core" },
     { name = "blosc2" },
@@ -214,6 +215,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "apscheduler", specifier = ">=3.11.3,<3.12.0" },
+    { name = "biopython", specifier = ">=1.85,<2.0.0" },
     { name = "biotrainer", editable = "../biotrainer" },
     { name = "biotrainer-core", editable = "../biotrainer/biotrainer-core" },
     { name = "blosc2", specifier = ">=4.2.0,<5.0.0" },
@@ -297,6 +299,7 @@ dependencies = [
     { name = "onnxscript" },
     { name = "peft" },
     { name = "pydantic" },
+    { name = "requests" },
     { name = "ruamel-yaml" },
     { name = "safetensors" },
     { name = "scikit-learn" },
@@ -338,6 +341,7 @@ requires-dist = [
     { name = "pip-audit", marker = "extra == 'dev'", specifier = ">=2.10.0,<3.0.0" },
     { name = "pydantic", specifier = ">=2.0.0,<3.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.2.0,<10.0.0" },
+    { name = "requests", specifier = ">=2.34.2,<3.0.0" },
     { name = "ruamel-yaml", specifier = ">=0.17.40,<0.18.0" },
     { name = "safetensors", specifier = ">=0.7.0,<1.0.0" },
     { name = "scikit-learn", specifier = ">=1.5.1,<2.0.0" },
