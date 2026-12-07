@@ -374,37 +374,23 @@ jobs:
         shell: bash
         run: |
           dart run serious_python:main package \
-            --python-version 3.12 \
-            --asset "$GITHUB_WORKSPACE/biocentral_ire/assets/python_companion.zip" \
             "$GITHUB_WORKSPACE/biocentral_ire/python_companion" \
             -p ${{ matrix.platform }} \
             -r -r -r \
             "$GITHUB_WORKSPACE/biocentral_ire/python_companion/requirements.txt"
+          # macOS: makes Swift Package Manager pick up the packaged files
+          if [ -f build/.serious_python_spm_key ]; then export SP_NATIVE_SET="$(cat build/.serious_python_spm_key)"; fi
           flutter build ${{ matrix.flutter_target }} --release
         env:
           SERIOUS_PYTHON_APP: ${{ github.workspace }}/biocentral_ire/build/app
+          SERIOUS_PYTHON_SITE_PACKAGES: ${{ github.workspace }}/biocentral_ire/build/site-packages
+          SERIOUS_PYTHON_VERSION: "3.12"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.artifact_path }}
-
-      #- name: Build Web Application
-      #  if: matrix.os == 'ubuntu-latest'
-      #  run: |
-      #    cp -r python_companion/ assets/
-      #    rm -rf assets/python_companion/{.idea,__pypackages__,venv,.venv}
-      #    flutter build web
-      #  env:
-      #    SERIOUS_PYTHON_APP: $(pwd)/build/app
-#
-      #- name: Upload Web build artifacts
-      #  if: matrix.os == 'ubuntu-latest'
-      #  uses: actions/upload-artifact@v4
-      #  with:
-      #    name: web-build
-      #    path: biocentral_ire/build/web
 
   build-appimage:
     name: "📦 Stage 3 · Build AppImage"

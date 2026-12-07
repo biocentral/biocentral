@@ -57,6 +57,3 @@ app.*.map.json
 
 # Local storage of releases
 /releases/
-
-# Python assets (adding a placeholder .zip, must be overridden in the release build)
-/assets/python_companion/
