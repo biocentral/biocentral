@@ -15,6 +15,8 @@ from .._generated import (
     ClusteringRequest,
     PerplexityRequest,
     PerplexityResult,
+    ProteinAnalysisRequest,
+    ProteinAnalysisResult,
     TaskDTO,
     TaskStatus,
 )
@@ -76,6 +78,35 @@ class _PerplexityDTOHandler(DTOHandler):
 
     def get_tqdm_initial_description(self) -> str:
         return "Running perplexity calculation.."
+
+
+class _ProteinAnalysisDTOHandler(DTOHandler):
+    def handle_result(self, dtos: List[TaskDTO]):
+        for dto in dtos:
+            status = dto.status
+            if status == TaskStatus.FINISHED:
+                return dto.protein_analysis_results
+
+        return None
+
+    def update_tqdm(self, dtos: List[TaskDTO], pbar: tqdm) -> tqdm:
+        for dto in dtos:
+            status = dto.status
+            match status:
+                case TaskStatus.PENDING:
+                    pbar.set_description("Waiting for protein analysis to start..")
+                case TaskStatus.RUNNING:
+                    pbar.set_description("Analyzing proteins..")
+                case TaskStatus.FINISHED:
+                    pbar.set_description("Finished protein analysis!")
+                    break
+                case TaskStatus.FAILED:
+                    pbar.set_description("Protein analysis failed!")
+                    break
+        return pbar
+
+    def get_tqdm_initial_description(self) -> str:
+        return "Running protein analysis.."
 
 
 class ProteinsClient(ClientInterface):
@@ -153,5 +184,33 @@ class ProteinsClient(ClientInterface):
         perplexity_dto_handler = _PerplexityDTOHandler()
         biocentral_server_task = BiocentralServerTask(
             task_id=task_id, api_client=api_client, dto_handler=perplexity_dto_handler
+        )
+        return biocentral_server_task
+
+    def analyze(
+            self,
+            api_client: ApiClient,
+            sequence_data: Dict[str, str],
+            plm_name: Optional[str] = None,
+    ) -> BiocentralServerTask[List[ProteinAnalysisResult]]:
+        assert len(sequence_data) > 0, "No sequences provided"
+        assert len(sequence_data.values()) == len(
+            set(sequence_data.values())
+        ), "Duplicate sequences provided"
+
+        api_instance = ProteinsApi(api_client)
+        request_kwargs = {"plm_name": plm_name} if plm_name else {}
+        analysis_request = ProteinAnalysisRequest(
+            sequence_data=sequence_data, **request_kwargs
+        )
+        task_id = self._submit_task(
+            endpoint_caller=lambda: api_instance.trigger_protein_analysis_api_v1_protein_service_analyze_post(
+                analysis_request
+            )
+        )
+
+        analysis_dto_handler = _ProteinAnalysisDTOHandler()
+        biocentral_server_task = BiocentralServerTask(
+            task_id=task_id, api_client=api_client, dto_handler=analysis_dto_handler
         )
         return biocentral_server_task

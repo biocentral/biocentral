@@ -9,7 +9,7 @@ import 'package:biocentral_api/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **seqId** | **String** | Sequence identifier | 
-**prediction** | [**Prediction1**](Prediction1.md) |  | 
+**prediction** | [**Prediction**](Prediction.md) |  | 
 **isAggregated** | **bool** | Whether the prediction is an aggregated per-residue prediction | [optional] [default to false]
 **residueIndex** | **int** | Residue index for non-collapsed per-residue predictions | [optional] 
 **rawPrediction** | [**RawPrediction**](RawPrediction.md) |  | [optional] 

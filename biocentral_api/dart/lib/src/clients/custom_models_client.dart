@@ -5,7 +5,7 @@ import 'package:biocentral_api/src/model/cluster_hbi_response.dart';
 import 'package:biocentral_api/src/model/config_options_response.dart';
 import 'package:biocentral_api/src/model/config_verification_request.dart';
 import 'package:biocentral_api/src/model/config_verification_response.dart';
-import 'package:biocentral_api/src/model/prediction.dart';
+import 'package:biocentral_api/src/model/prediction_output.dart';
 import 'package:biocentral_api/src/model/biotrainer_model_result.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
 import 'package:biocentral_api/src/model/split_hbi_request.dart';
@@ -33,9 +33,9 @@ class _TrainingDtoHandler extends DtoHandler<BiocentralModelResult> {
   }
 }
 
-class _InferenceDtoHandler extends DtoHandler<Map<String, List<Prediction>>> {
+class _InferenceDtoHandler extends DtoHandler<Map<String, List<PredictionOutput>>> {
   @override
-  Map<String, List<Prediction>>? handle(List<TaskDTO> dtos) {
+  Map<String, List<PredictionOutput>>? handle(List<TaskDTO> dtos) {
     for (final dto in dtos) {
       if (dto.status == TaskStatus.FINISHED) {
         return dto.predictions?.toMap().map((k, v) => MapEntry(k, v.toList()));
@@ -96,7 +96,7 @@ class CustomModelsClient {
   }
 
   /// Start inference for a trained model.
-  Future<BiocentralServerTask<Map<String, List<Prediction>>>> inference({
+  Future<BiocentralServerTask<Map<String, List<PredictionOutput>>>> inference({
     required gen.BiocentralApi api,
     required String modelHash,
     required Map<String, String> sequenceData,
@@ -108,7 +108,7 @@ class CustomModelsClient {
 
     final taskId = await submitTask(
         () => cmApi.startInferenceApiV1CustomModelsServiceStartInferencePost(startInferenceRequest: startReq));
-    return BiocentralServerTask<Map<String, List<Prediction>>>(
+    return BiocentralServerTask<Map<String, List<PredictionOutput>>>(
       taskId: taskId,
       api: api,
       dtoHandler: _InferenceDtoHandler(),

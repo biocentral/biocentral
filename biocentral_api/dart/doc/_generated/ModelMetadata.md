@@ -15,7 +15,7 @@ Name | Type | Description | Notes
 **modelLink** | **String** | Link to the model's repository | 
 **citation** | **String** | Citation of the model | 
 **licence** | **String** | Licence of the model | 
-**outputs** | [**BuiltList&lt;ModelOutput&gt;**](ModelOutput.md) | List of descriptions of model outputs | 
+**outputs** | [**BuiltList&lt;ModelOutputMetaData&gt;**](ModelOutputMetaData.md) | List of descriptions of model outputs | 
 **modelSize** | **String** | Size of the model in MB | 
 **embedder** | **String** | Name of the embedder used for the model | 
 **trainingDataLink** | **String** | Link to the training data used for training the model | [optional] 

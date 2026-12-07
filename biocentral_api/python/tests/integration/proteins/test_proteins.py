@@ -73,6 +73,35 @@ class TestProteins(unittest.TestCase):
         with self.assertRaises(Exception):
             self.api.perplexity(sequence_data, plm_name="").run()
 
+    def test_analyze_proteins(self):
+        sequence_data = {
+            "Seq1": "MMALSLALMP",
+            "Seq2": "MKTAYIAKQRQISFVKSHFSRQ",
+        }
+        results = self.api.analyze_proteins(
+            sequence_data, plm_name="facebook/esm2_t6_8M_UR50D"
+        ).run()
+        self.assertEqual(len(results), len(sequence_data))
+        for result in results:
+            self.assertIn(result.seq_id, sequence_data)
+            self.assertEqual(result.sequence, sequence_data[result.seq_id])
+            self.assertIsInstance(result.perplexity, (float, int))
+            self.assertEqual(result.protparam.length, len(result.sequence))
+            # All per-residue predictors share the sequence length
+            self.assertEqual(len(result.conservation.values), len(result.sequence))
+            self.assertEqual(len(result.secondary_structure.d3.values), len(result.sequence))
+            self.assertEqual(len(result.secondary_structure.d8.values), len(result.sequence))
+            self.assertEqual(len(result.disorder_seth.values), len(result.sequence))
+            self.assertEqual(len(result.disorder_udonpred.values), len(result.sequence))
+
+    def test_analyze_proteins_empty_sequences_rejected(self):
+        with self.assertRaises(Exception):
+            self.api.analyze_proteins({})
+
+    def test_analyze_proteins_duplicate_sequences_rejected(self):
+        with self.assertRaises(Exception):
+            self.api.analyze_proteins({"Seq1": "MMALSLALMP", "Seq2": "MMALSLALMP"})
+
 
 if __name__ == "__main__":
     unittest.main()

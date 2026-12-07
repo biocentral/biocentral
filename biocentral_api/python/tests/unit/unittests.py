@@ -123,6 +123,62 @@ class TestPerplexityClient(unittest.TestCase):
             mock_perp.assert_called_once()
 
 
+class TestProteinAnalysisClient(unittest.TestCase):
+    def test_analysis_dto_handler(self):
+        from biocentral_api.clients.proteins_client import _ProteinAnalysisDTOHandler
+        from biocentral_api._generated.models import TaskDTO, TaskStatus
+
+        handler = _ProteinAnalysisDTOHandler()
+        # Results are passed through unchanged (one entry per sequence)
+        dtos = [TaskDTO(status=TaskStatus.FINISHED, protein_analysis_results=[])]
+        self.assertEqual(handler.handle_result(dtos), [])
+        self.assertIsNone(handler.handle_result([TaskDTO(status=TaskStatus.PENDING)]))
+
+    def test_biocentral_api_analyze_proteins(self):
+        from biocentral_api import BiocentralAPI
+        api = BiocentralAPI(fixed_server_url="http://localhost:9540", local_only=True)
+        with mock.patch("biocentral_api.clients.proteins_client.ProteinsClient.analyze") as mock_analyze:
+            mock_analyze.return_value = "mock_task"
+            task = api.analyze_proteins({"seq1": "MKTL"}, plm_name="facebook/esm2_t6_8M_UR50D")
+            self.assertEqual(task, "mock_task")
+            _, sequence_dict, plm_name = mock_analyze.call_args.args
+            self.assertEqual(sequence_dict, {"seq1": "MKTL"})
+            self.assertEqual(plm_name, "facebook/esm2_t6_8M_UR50D")
+
+    def test_analyze_rejects_empty_and_duplicate_sequences(self):
+        from biocentral_api.clients.proteins_client import ProteinsClient
+
+        with self.assertRaises(AssertionError):
+            ProteinsClient().analyze(None, {})
+        with self.assertRaises(AssertionError):
+            ProteinsClient().analyze(None, {"a": "MKTL", "b": "MKTL"})
+
+
+class TestPredictClient(unittest.TestCase):
+    def test_predict_dto_handler_unwraps_typed_outputs(self):
+        from biocentral_api.clients.predict_client import _PredictDTOHandler
+        from biocentral_api._generated.models import (
+            TaskDTO,
+            TaskStatus,
+            ModelOutputMetaData,
+            OutputType,
+            PerResidueClassOutput,
+            TaskDTOPredictionsValueInner,
+        )
+
+        meta = ModelOutputMetaData(
+            name="d3_Yhat", description="d", output_type=OutputType.PER_RESIDUE, value_type="str"
+        )
+        output = PerResidueClassOutput(output=meta, values="HHE")
+        dto = TaskDTO(
+            status=TaskStatus.FINISHED,
+            predictions={"seq1": [TaskDTOPredictionsValueInner(actual_instance=output)]},
+        )
+        result = _PredictDTOHandler(hash2id={}).handle_result([dto])
+        self.assertIsInstance(result["seq1"][0], PerResidueClassOutput)
+        self.assertEqual(result["seq1"][0].values, "HHE")
+
+
 class TestTypeMappings(unittest.TestCase):
     def test_biotrainer_core_type_identity(self):
         import biocentral_api

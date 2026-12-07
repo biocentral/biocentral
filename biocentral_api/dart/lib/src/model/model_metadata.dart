@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:biocentral_api/src/model/model_output_meta_data.dart';
 import 'package:biocentral_api/src/model/biocentral_prediction_model.dart';
-import 'package:biocentral_api/src/model/model_output.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:biocentral_api/src/model/protocol.dart';
 import 'package:built_value/built_value.dart';
@@ -60,7 +60,7 @@ abstract class ModelMetadata implements Built<ModelMetadata, ModelMetadataBuilde
 
   /// List of descriptions of model outputs
   @BuiltValueField(wireName: r'outputs')
-  BuiltList<ModelOutput> get outputs;
+  BuiltList<ModelOutputMetaData> get outputs;
 
   /// Size of the model in MB
   @BuiltValueField(wireName: r'model_size')
@@ -135,7 +135,7 @@ class _$ModelMetadataSerializer implements PrimitiveSerializer<ModelMetadata> {
     yield r'outputs';
     yield serializers.serialize(
       object.outputs,
-      specifiedType: const FullType(BuiltList, [FullType(ModelOutput)]),
+      specifiedType: const FullType(BuiltList, [FullType(ModelOutputMetaData)]),
     );
     yield r'model_size';
     yield serializers.serialize(
@@ -229,8 +229,8 @@ class _$ModelMetadataSerializer implements PrimitiveSerializer<ModelMetadata> {
         case r'outputs':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(ModelOutput)]),
-          ) as BuiltList<ModelOutput>;
+            specifiedType: const FullType(BuiltList, [FullType(ModelOutputMetaData)]),
+          ) as BuiltList<ModelOutputMetaData>;
           result.outputs.replace(valueDes);
           break;
         case r'model_size':

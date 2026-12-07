@@ -14,7 +14,9 @@ class _$TaskDTO extends TaskDTO {
   @override
   final PerplexityResult? perplexityResult;
   @override
-  final BuiltMap<String, BuiltList<Prediction>>? predictions;
+  final BuiltList<ProteinAnalysisResult>? proteinAnalysisResults;
+  @override
+  final BuiltMap<String, BuiltList<TaskDTOPredictionsValueInner>>? predictions;
   @override
   final BiotrainerModelUpdate? biotrainerUpdate;
   @override
@@ -45,6 +47,7 @@ class _$TaskDTO extends TaskDTO {
       {required this.status,
       this.error,
       this.perplexityResult,
+      this.proteinAnalysisResults,
       this.predictions,
       this.biotrainerUpdate,
       this.biocentralModelResult,
@@ -72,6 +75,7 @@ class _$TaskDTO extends TaskDTO {
         status == other.status &&
         error == other.error &&
         perplexityResult == other.perplexityResult &&
+        proteinAnalysisResults == other.proteinAnalysisResults &&
         predictions == other.predictions &&
         biotrainerUpdate == other.biotrainerUpdate &&
         biocentralModelResult == other.biocentralModelResult &&
@@ -92,6 +96,7 @@ class _$TaskDTO extends TaskDTO {
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, error.hashCode);
     _$hash = $jc(_$hash, perplexityResult.hashCode);
+    _$hash = $jc(_$hash, proteinAnalysisResults.hashCode);
     _$hash = $jc(_$hash, predictions.hashCode);
     _$hash = $jc(_$hash, biotrainerUpdate.hashCode);
     _$hash = $jc(_$hash, biocentralModelResult.hashCode);
@@ -114,6 +119,7 @@ class _$TaskDTO extends TaskDTO {
           ..add('status', status)
           ..add('error', error)
           ..add('perplexityResult', perplexityResult)
+          ..add('proteinAnalysisResults', proteinAnalysisResults)
           ..add('predictions', predictions)
           ..add('biotrainerUpdate', biotrainerUpdate)
           ..add('biocentralModelResult', biocentralModelResult)
@@ -147,10 +153,20 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
   set perplexityResult(PerplexityResultBuilder? perplexityResult) =>
       _$this._perplexityResult = perplexityResult;
 
-  MapBuilder<String, BuiltList<Prediction>>? _predictions;
-  MapBuilder<String, BuiltList<Prediction>> get predictions =>
-      _$this._predictions ??= MapBuilder<String, BuiltList<Prediction>>();
-  set predictions(MapBuilder<String, BuiltList<Prediction>>? predictions) =>
+  ListBuilder<ProteinAnalysisResult>? _proteinAnalysisResults;
+  ListBuilder<ProteinAnalysisResult> get proteinAnalysisResults =>
+      _$this._proteinAnalysisResults ??= ListBuilder<ProteinAnalysisResult>();
+  set proteinAnalysisResults(
+          ListBuilder<ProteinAnalysisResult>? proteinAnalysisResults) =>
+      _$this._proteinAnalysisResults = proteinAnalysisResults;
+
+  MapBuilder<String, BuiltList<TaskDTOPredictionsValueInner>>? _predictions;
+  MapBuilder<String, BuiltList<TaskDTOPredictionsValueInner>> get predictions =>
+      _$this._predictions ??=
+          MapBuilder<String, BuiltList<TaskDTOPredictionsValueInner>>();
+  set predictions(
+          MapBuilder<String, BuiltList<TaskDTOPredictionsValueInner>>?
+              predictions) =>
       _$this._predictions = predictions;
 
   BiotrainerModelUpdateBuilder? _biotrainerUpdate;
@@ -233,6 +249,7 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
       _status = $v.status;
       _error = $v.error;
       _perplexityResult = $v.perplexityResult?.toBuilder();
+      _proteinAnalysisResults = $v.proteinAnalysisResults?.toBuilder();
       _predictions = $v.predictions?.toBuilder();
       _biotrainerUpdate = $v.biotrainerUpdate?.toBuilder();
       _biocentralModelResult = $v.biocentralModelResult?.toBuilder();
@@ -272,6 +289,7 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
                 status, r'TaskDTO', 'status'),
             error: error,
             perplexityResult: _perplexityResult?.build(),
+            proteinAnalysisResults: _proteinAnalysisResults?.build(),
             predictions: _predictions?.build(),
             biotrainerUpdate: _biotrainerUpdate?.build(),
             biocentralModelResult: _biocentralModelResult?.build(),
@@ -290,6 +308,8 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
       try {
         _$failedField = 'perplexityResult';
         _perplexityResult?.build();
+        _$failedField = 'proteinAnalysisResults';
+        _proteinAnalysisResults?.build();
         _$failedField = 'predictions';
         _predictions?.build();
         _$failedField = 'biotrainerUpdate';

@@ -24,8 +24,9 @@ from biocentral_api._generated.models.active_learning_screening_simulation_resul
 from biocentral_api._generated.models.biocentral_model_result import BiocentralModelResult
 from biocentral_api._generated.models.embedding_progress import EmbeddingProgress
 from biocentral_api._generated.models.perplexity_result import PerplexityResult
-from biocentral_api._generated.models.prediction import Prediction
 from biocentral_api._generated.models.projection_result import ProjectionResult
+from biocentral_api._generated.models.protein_analysis_result import ProteinAnalysisResult
+from biocentral_api._generated.models.task_dto_predictions_value_inner import TaskDTOPredictionsValueInner
 from biocentral_api._generated.models.task_status import TaskStatus
 from typing import Optional, Set
 from typing_extensions import Self
@@ -41,7 +42,8 @@ class TaskDTO(BaseModel):
     status: TaskStatus
     error: Optional[StrictStr] = None
     perplexity_result: Optional[PerplexityResult] = None
-    predictions: Optional[Dict[str, List[Prediction]]] = None
+    protein_analysis_results: Optional[List[ProteinAnalysisResult]] = None
+    predictions: Optional[Dict[str, List[TaskDTOPredictionsValueInner]]] = None
     biotrainer_update: Optional[BiotrainerModelUpdate] = None
     biocentral_model_result: Optional[BiocentralModelResult] = None
     biotrainer_inference_result: Optional[BiotrainerInferenceResult] = None
@@ -53,7 +55,7 @@ class TaskDTO(BaseModel):
     projection_result: Optional[ProjectionResult] = None
     al_iteration_result: Optional[ActiveLearningIterationResult] = None
     al_simulation_result: Optional[ActiveLearningScreeningSimulationResult] = None
-    __properties: ClassVar[List[str]] = ["status", "error", "perplexity_result", "predictions", "biotrainer_update", "biocentral_model_result", "biotrainer_inference_result", "embedding_progress", "embedded_sequences", "embeddings", "embeddings_file", "clustered_data", "projection_result", "al_iteration_result", "al_simulation_result"]
+    __properties: ClassVar[List[str]] = ["status", "error", "perplexity_result", "protein_analysis_results", "predictions", "biotrainer_update", "biocentral_model_result", "biotrainer_inference_result", "embedding_progress", "embedded_sequences", "embeddings", "embeddings_file", "clustered_data", "projection_result", "al_iteration_result", "al_simulation_result"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -97,6 +99,13 @@ class TaskDTO(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of perplexity_result
         if self.perplexity_result:
             _dict['perplexity_result'] = self.perplexity_result.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of each item in protein_analysis_results (list)
+        _items = []
+        if self.protein_analysis_results:
+            for _item_protein_analysis_results in self.protein_analysis_results:
+                if _item_protein_analysis_results:
+                    _items.append(_item_protein_analysis_results.to_dict())
+            _dict['protein_analysis_results'] = _items
         # override the default output from pydantic by calling `to_dict()` of each value in predictions (dict of array)
         _field_dict_of_array = {}
         if self.predictions:
@@ -143,6 +152,11 @@ class TaskDTO(BaseModel):
         # and model_fields_set contains the field
         if self.perplexity_result is None and "perplexity_result" in self.model_fields_set:
             _dict['perplexity_result'] = None
+
+        # set to None if protein_analysis_results (nullable) is None
+        # and model_fields_set contains the field
+        if self.protein_analysis_results is None and "protein_analysis_results" in self.model_fields_set:
+            _dict['protein_analysis_results'] = None
 
         # set to None if predictions (nullable) is None
         # and model_fields_set contains the field
@@ -219,8 +233,9 @@ class TaskDTO(BaseModel):
             "status": obj.get("status"),
             "error": obj.get("error"),
             "perplexity_result": PerplexityResult.from_dict(obj["perplexity_result"]) if obj.get("perplexity_result") is not None else None,
+            "protein_analysis_results": [ProteinAnalysisResult.from_dict(_item) for _item in obj["protein_analysis_results"]] if obj.get("protein_analysis_results") is not None else None,
             "predictions": {
-                _k: [Prediction.from_dict(_item) for _item in _v] if _v is not None else None
+                _k: [TaskDTOPredictionsValueInner.from_dict(_item) for _item in _v] if _v is not None else None
                 for _k, _v in obj["predictions"].items()
             }
             if obj.get("predictions") is not None

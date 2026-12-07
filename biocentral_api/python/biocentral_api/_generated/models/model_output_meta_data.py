@@ -26,16 +26,16 @@ from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
 
-class ModelOutput(BaseModel):
+class ModelOutputMetaData(BaseModel):
     """
-    ModelOutput
+    ModelOutputMetaData
     """ # noqa: E501
     name: StrictStr = Field(description="Name of the output")
     description: StrictStr = Field(description="Description of the output")
     output_type: OutputType = Field(description="Type of output")
     value_type: StrictStr = Field(description="Type of output values")
     classes: Optional[List[OutputClass]] = Field(default=None, description="List of output classes for categorical outputs")
-    value_range: Optional[Annotated[List[Any], Field(min_length=2, max_length=2)]] = Field(default=None, description="Value range of predictions for continous outputs")
+    value_range: Optional[Annotated[List[Any], Field(min_length=2, max_length=2)]] = Field(default=None, description="Value range of predictions for continuous outputs")
     unit: Optional[StrictStr] = Field(default=None, description="Optional unit for numerical outputs")
     __properties: ClassVar[List[str]] = ["name", "description", "output_type", "value_type", "classes", "value_range", "unit"]
 
@@ -57,7 +57,7 @@ class ModelOutput(BaseModel):
 
     @classmethod
     def from_json(cls, json_str: str) -> Optional[Self]:
-        """Create an instance of ModelOutput from a JSON string"""
+        """Create an instance of ModelOutputMetaData from a JSON string"""
         return cls.from_dict(json.loads(json_str))
 
     def to_dict(self) -> Dict[str, Any]:
@@ -104,7 +104,7 @@ class ModelOutput(BaseModel):
 
     @classmethod
     def from_dict(cls, obj: Optional[Dict[str, Any]]) -> Optional[Self]:
-        """Create an instance of ModelOutput from a dict"""
+        """Create an instance of ModelOutputMetaData from a dict"""
         if obj is None:
             return None
 

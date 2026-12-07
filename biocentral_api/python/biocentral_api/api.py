@@ -11,11 +11,12 @@ from biotrainer_core.input_files import read_FASTA
 from typing import Optional, List, Dict, Any, Tuple, Union, Iterable
 
 from ._generated.models import (
-    Prediction,
     BiotrainerModelResult,
     BiotrainerInferenceResult,
     PerplexityResult,
+    ProteinAnalysisResult,
 )
+from .prediction_output import PredictionOutput
 from ._generated import (
     ApiClient,
     Configuration,
@@ -502,7 +503,7 @@ class BiocentralAPI:
             self,
             model_names: List[BiocentralPredictionModel],
             sequence_data: Dict[str, str],
-    ) -> BiocentralServerTask[Dict[str, List[Prediction]]]:
+    ) -> BiocentralServerTask[Dict[str, List[PredictionOutput]]]:
         """
         Provides functionality to predict results based on specified pre-trained model names and sequence data.
 
@@ -647,6 +648,27 @@ class BiocentralAPI:
         proteins_client = ProteinsClient()
         with self._create_api_client() as api_client:
             biocentral_server_task = proteins_client.perplexity(
+                api_client, sequence_data_dict, plm_name
+            )
+            return biocentral_server_task
+
+    def analyze_proteins(
+            self,
+            sequence_data: Union[str, Dict[str, str], List[SequenceData]],
+            plm_name: Optional[str] = None,
+    ) -> BiocentralServerTask[List[ProteinAnalysisResult]]:
+        """Run the unified protein analysis (all prediction models, perplexity and ProtParam properties).
+
+        Returns one ProteinAnalysisResult per sequence. If no plm_name is given, the server default
+        (ESM-2 650M) is used for the perplexity calculation.
+        """
+        sequence_data = self._handle_sequence_input(sequence_data, embedder_name=None)
+        sequence_data_dict = {
+            seq_data.seq_id: seq_data.seq for seq_data in sequence_data
+        }
+        proteins_client = ProteinsClient()
+        with self._create_api_client() as api_client:
+            biocentral_server_task = proteins_client.analyze(
                 api_client, sequence_data_dict, plm_name
             )
             return biocentral_server_task

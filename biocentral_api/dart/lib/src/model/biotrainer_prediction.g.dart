@@ -10,7 +10,7 @@ class _$BiotrainerPrediction extends BiotrainerPrediction {
   @override
   final String seqId;
   @override
-  final Prediction1 prediction;
+  final Prediction prediction;
   @override
   final bool? isAggregated;
   @override
@@ -117,10 +117,10 @@ class BiotrainerPredictionBuilder
   String? get seqId => _$this._seqId;
   set seqId(String? seqId) => _$this._seqId = seqId;
 
-  Prediction1Builder? _prediction;
-  Prediction1Builder get prediction =>
-      _$this._prediction ??= Prediction1Builder();
-  set prediction(Prediction1Builder? prediction) =>
+  PredictionBuilder? _prediction;
+  PredictionBuilder get prediction =>
+      _$this._prediction ??= PredictionBuilder();
+  set prediction(PredictionBuilder? prediction) =>
       _$this._prediction = prediction;
 
   bool? _isAggregated;

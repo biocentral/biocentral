@@ -4,9 +4,9 @@
 
 // ignore_for_file: unused_element
 import 'package:biocentral_api/src/model/raw_prediction.dart';
-import 'package:biocentral_api/src/model/prediction1.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:biocentral_api/src/model/mcd_upper_bound.dart';
+import 'package:biocentral_api/src/model/prediction.dart';
 import 'package:biocentral_api/src/model/mcd_lower_bound.dart';
 import 'package:biocentral_api/src/model/mcd_mean.dart';
 import 'package:biocentral_api/src/model/mcd_std.dart';
@@ -37,7 +37,7 @@ abstract class BiotrainerPrediction implements Built<BiotrainerPrediction, Biotr
   String get seqId;
 
   @BuiltValueField(wireName: r'prediction')
-  Prediction1 get prediction;
+  Prediction get prediction;
 
   /// Whether the prediction is an aggregated per-residue prediction
   @BuiltValueField(wireName: r'is_aggregated')
@@ -102,7 +102,7 @@ class _$BiotrainerPredictionSerializer implements PrimitiveSerializer<Biotrainer
     yield r'prediction';
     yield serializers.serialize(
       object.prediction,
-      specifiedType: const FullType(Prediction1),
+      specifiedType: const FullType(Prediction),
     );
     if (object.isAggregated != null) {
       yield r'is_aggregated';
@@ -200,8 +200,8 @@ class _$BiotrainerPredictionSerializer implements PrimitiveSerializer<Biotrainer
         case r'prediction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(Prediction1),
-          ) as Prediction1;
+            specifiedType: const FullType(Prediction),
+          ) as Prediction;
           result.prediction.replace(valueDes);
           break;
         case r'is_aggregated':
