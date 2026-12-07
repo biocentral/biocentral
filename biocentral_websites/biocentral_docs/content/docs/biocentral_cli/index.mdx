@@ -46,7 +46,7 @@ biocentral embed sequences.fasta --embedder Rostlab/prot_t5_xl_uniref50 --mode l
 
 ## Functionality Commands
 
-These commands cover core bioinformatics workflows: *visualization, embedding, training, clustering, inference, prediction, and perplexity calculation*.
+These commands cover core bioinformatics workflows: *visualization, embedding, training, clustering, inference, prediction, protein analysis, and perplexity calculation*.
 
 ### `visualize` - Automatically plot your datasets
 
@@ -167,6 +167,25 @@ biocentral predict sequences.fasta --model model_a --model model_b
 | Option | Description |
 |--------|-------------|
 | `--model` | *(required, repeatable)* Pre-trained model name(s) |
+| `--server-url` | Custom server URL |
+
+---
+
+### `analyze` — Unified Protein Analysis
+
+Run all pre-trained prediction models, the perplexity calculation and ProtParam-style parameters for the sequences in a FASTA file (API only).
+
+```shell
+biocentral analyze sequences.fasta
+biocentral analyze sequences.fasta --plm facebook/esm2_t6_8M_UR50D --output results.json
+```
+
+**Options:**
+
+| Option | Description |
+|--------|-------------|
+| `--plm` | PLM for the perplexity calculation (default: ESM-2 650M) |
+| `--output`, `-o` | Write the full results as JSON file |
 | `--server-url` | Custom server URL |
 
 ---
