@@ -20,7 +20,6 @@ import 'package:biocentral_api/src/model/active_learning_engineering_iteration_r
 import 'package:biocentral_api/src/model/active_learning_engineering_simulation_config.dart';
 import 'package:biocentral_api/src/model/active_learning_engineering_simulation_request.dart';
 import 'package:biocentral_api/src/model/active_learning_evaluation_result.dart';
-import 'package:biocentral_api/src/model/active_learning_evaluation_schedule.dart';
 import 'package:biocentral_api/src/model/active_learning_iteration_result.dart';
 import 'package:biocentral_api/src/model/active_learning_model_type.dart';
 import 'package:biocentral_api/src/model/active_learning_optimization_mode.dart';
@@ -112,7 +111,6 @@ part 'serializers.g.dart';
   ActiveLearningEngineeringSimulationConfig,
   ActiveLearningEngineeringSimulationRequest,
   ActiveLearningEvaluationResult,
-  ActiveLearningEvaluationSchedule,
   ActiveLearningIterationResult,
   ActiveLearningModelType,
   ActiveLearningOptimizationMode,

@@ -28,7 +28,7 @@ class ActiveLearningEvaluationResult(BaseModel):
     """
     Bootstrapped metrics of a round's model on one set of variants
     """ # noqa: E501
-    target: StrictStr = Field(description="Set of variants the metrics were computed on")
+    target: StrictStr = Field(description="Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model")
     iteration: StrictInt = Field(description="Round (one-indexed) of the model that was evaluated")
     n_evaluated: StrictInt = Field(description="Number of variants evaluated")
     metrics: List[BootstrappedMetric] = Field(description="Metrics defined for the size of the evaluated set")

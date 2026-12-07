@@ -20,7 +20,6 @@ biocentral_api/_generated/models/active_learning_engineering_iteration_request.p
 biocentral_api/_generated/models/active_learning_engineering_simulation_config.py
 biocentral_api/_generated/models/active_learning_engineering_simulation_request.py
 biocentral_api/_generated/models/active_learning_evaluation_result.py
-biocentral_api/_generated/models/active_learning_evaluation_schedule.py
 biocentral_api/_generated/models/active_learning_iteration_result.py
 biocentral_api/_generated/models/active_learning_model_type.py
 biocentral_api/_generated/models/active_learning_optimization_mode.py
@@ -110,7 +109,6 @@ docs/ActiveLearningEngineeringIterationRequest.md
 docs/ActiveLearningEngineeringSimulationConfig.md
 docs/ActiveLearningEngineeringSimulationRequest.md
 docs/ActiveLearningEvaluationResult.md
-docs/ActiveLearningEvaluationSchedule.md
 docs/ActiveLearningIterationResult.md
 docs/ActiveLearningModelType.md
 docs/ActiveLearningOptimizationMode.md

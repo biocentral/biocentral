@@ -20,7 +20,6 @@ import json
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional, Union
 from typing_extensions import Annotated
-from biocentral_api._generated.models.active_learning_evaluation_schedule import ActiveLearningEvaluationSchedule
 from biocentral_api._generated.models.active_learning_stopping_config import ActiveLearningStoppingConfig
 from typing import Optional, Set
 from typing_extensions import Self
@@ -29,7 +28,7 @@ from biotrainer_core.data_classes import SequenceData
 
 class ActiveLearningEngineeringSimulationConfig(BaseModel):
     """
-    Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta.
+    Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta. A campaign with a model is evaluated each round on the landscape variants it has not seen, so the embeddings of the whole landscape stay in memory for the whole simulation.
     """ # noqa: E501
     simulation_data: Annotated[List[SequenceData], Field(min_length=3)] = Field(description="List of all sequence data for the simulation")
     n_start: Optional[Annotated[int, Field(strict=True, ge=2)]] = Field(default=None, description="Number of initial sequences to use for training (chosen randomly, seed from campaign config used)")
@@ -40,10 +39,7 @@ class ActiveLearningEngineeringSimulationConfig(BaseModel):
     n_candidates_per_iteration: Optional[Annotated[int, Field(strict=True, ge=1)]] = Field(default=1000, description="Number of unlabelled landscape variants to score per iteration")
     generate_candidates: Optional[StrictBool] = Field(default=False, description="Build each round's candidates by mutating the variants measured so far, keeping only those the landscape contains, instead of drawing them from the landscape uniformly")
     n_substitutions: Optional[Annotated[int, Field(strict=True, ge=1)]] = Field(default=1, description="Substitutions each generated candidate carries against its base sequence (generate_candidates only)")
-    validation_evaluation: Optional[ActiveLearningEvaluationSchedule] = Field(default=None, description="Evaluate round models on their validation split. Ignored for the RANDOM model")
-    landscape_evaluation: Optional[ActiveLearningEvaluationSchedule] = Field(default=None, description="Evaluate round models on all landscape variants they have not seen. Every round holds the embeddings of the whole landscape in memory for the whole simulation. Ignored for the RANDOM model")
-    keep_final_model: Optional[StrictBool] = Field(default=False, description="Return the last round's model with the result, as its final_model. Ignored for the RANDOM model")
-    __properties: ClassVar[List[str]] = ["simulation_data", "n_start", "start_ids", "n_suggestions_per_iteration", "stopping_config", "hit_percentile", "n_candidates_per_iteration", "generate_candidates", "n_substitutions", "validation_evaluation", "landscape_evaluation", "keep_final_model"]
+    __properties: ClassVar[List[str]] = ["simulation_data", "n_start", "start_ids", "n_suggestions_per_iteration", "stopping_config", "hit_percentile", "n_candidates_per_iteration", "generate_candidates", "n_substitutions"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -124,10 +120,7 @@ class ActiveLearningEngineeringSimulationConfig(BaseModel):
             "hit_percentile": obj.get("hit_percentile") if obj.get("hit_percentile") is not None else 1.0,
             "n_candidates_per_iteration": obj.get("n_candidates_per_iteration") if obj.get("n_candidates_per_iteration") is not None else 1000,
             "generate_candidates": obj.get("generate_candidates") if obj.get("generate_candidates") is not None else False,
-            "n_substitutions": obj.get("n_substitutions") if obj.get("n_substitutions") is not None else 1,
-            "validation_evaluation": obj.get("validation_evaluation"),
-            "landscape_evaluation": obj.get("landscape_evaluation"),
-            "keep_final_model": obj.get("keep_final_model") if obj.get("keep_final_model") is not None else False
+            "n_substitutions": obj.get("n_substitutions") if obj.get("n_substitutions") is not None else 1
         })
         return _obj
 
