@@ -25,7 +25,6 @@ from .al_config import (
     ActiveLearningScreeningCampaignConfig,
     ActiveLearningScreeningIterationConfig,
     ActiveLearningScreeningSimulationConfig,
-    ActiveLearningEvaluationSchedule,
     ActiveLearningModelType,
     ActiveLearningOptimizationMode,
 )
@@ -35,7 +34,6 @@ from ..server_management import (
     TaskInterface,
     TaskDTO,
     TaskStatus,
-    ActiveLearningEvaluationResult,
     ActiveLearningIterationResult,
     ActiveLearningScreeningSimulationResult,
     BiocentralModelResult,
@@ -655,24 +653,18 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         self._latest_model: Optional[Tuple[BiotrainerModelResult, Dict[str, bytes]]] = (
             None
         )
-        self._final_validation: Optional[ActiveLearningEvaluationResult] = None
 
     def _training_hook(self) -> Optional[Callable]:
-        """Hook handing each trained round model over to this task, None if none is needed."""
-        config = self.al_simulation_config
-        wants_model = (
-            config.validation_evaluation != ActiveLearningEvaluationSchedule.NONE
-            or config.landscape_evaluation != ActiveLearningEvaluationSchedule.NONE
-            or config.keep_final_model
-        )
-        has_model = self.al_campaign_config.model_type != ActiveLearningModelType.RANDOM
-        return self._after_training if wants_model and has_model else None
+        """Hook handing each trained round model over to this task, None for the random
+        model, which has none."""
+        if self.al_campaign_config.model_type == ActiveLearningModelType.RANDOM:
+            return None
+        return self._after_training
 
     def _after_training(
         self, result: BiotrainerModelResult, input_data: List[SequenceData]
     ) -> None:
-        """Evaluate the round's model as configured and keep its files, while they exist."""
-        config = self.al_simulation_config
+        """Evaluate the round's model and keep its files, while they exist."""
         seen_ids = {
             data_point.seq_id
             for data_point in input_data
@@ -693,60 +685,46 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         )
         self._latest_model = (result, files)
 
-        if (
-            config.validation_evaluation == ActiveLearningEvaluationSchedule.NONE
-            and config.landscape_evaluation
-            != ActiveLearningEvaluationSchedule.EVERY_ROUND
-        ):
-            return
         with tempfile.TemporaryDirectory() as bundle_dir:
             ModelBundle.write_files(files, Path(bundle_dir))
             bundle = ModelBundle.load(Path(bundle_dir))
             self._evaluate_validation(bundle, input_data)
-            if (
-                config.landscape_evaluation
-                == ActiveLearningEvaluationSchedule.EVERY_ROUND
-            ):
-                self._evaluate_landscape(bundle, seen_ids, self._iteration)
+            self._evaluate_landscape(bundle, seen_ids)
 
     def _evaluate_validation(
         self, bundle: ModelBundle, input_data: List[SequenceData]
     ) -> None:
-        schedule = self.al_simulation_config.validation_evaluation
-        if schedule == ActiveLearningEvaluationSchedule.NONE:
-            return
         validation = [
             data_point for data_point in input_data if data_point.get_set() == "val"
         ]
         if not validation:
             return
-        evaluation = evaluate(
-            target="validation",
-            iteration=self._iteration,
-            predictions=bundle.predict(
-                torch.stack(
-                    [torch.as_tensor(data_point.embedding) for data_point in validation]
-                )
-            ),
-            labels=[float(data_point.get_target()) for data_point in validation],
-            ranking=True,
-            higher_is_better=self._higher_is_better,
+        self.al_simulation_result.evaluations.append(
+            evaluate(
+                target="validation",
+                iteration=self._iteration,
+                predictions=bundle.predict(
+                    torch.stack(
+                        [
+                            torch.as_tensor(data_point.embedding)
+                            for data_point in validation
+                        ]
+                    )
+                ),
+                labels=[float(data_point.get_target()) for data_point in validation],
+                ranking=True,
+                higher_is_better=self._higher_is_better,
+            )
         )
-        if schedule == ActiveLearningEvaluationSchedule.EVERY_ROUND:
-            self.al_simulation_result.evaluations.append(evaluation)
-        else:
-            self._final_validation = evaluation
 
-    def _evaluate_landscape(
-        self, bundle: ModelBundle, seen_ids: Set[str], iteration: int
-    ) -> None:
+    def _evaluate_landscape(self, bundle: ModelBundle, seen_ids: Set[str]) -> None:
         """Evaluate on the landscape variants the model has not seen."""
         ids, labels, embeddings = self._landscape
         unseen = np.array([seq_id not in seen_ids for seq_id in ids])
         # Predicting the few seen variants too is cheaper than copying the embeddings
         evaluation = evaluate(
             target="landscape",
-            iteration=iteration,
+            iteration=self._iteration,
             predictions=bundle.predict(embeddings)[unseen],
             labels=labels[unseen],
             ranking=True,
@@ -797,39 +775,21 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             embeddings,
         )
 
-    def _finalize(self, update_dto_callback: Callable) -> None:
-        """Evaluate and keep the last round's model, as far as it is not done each round."""
-        config = self.al_simulation_config
+    def _finalize(self) -> None:
+        """Free the landscape and return the last round's model with the result."""
+        self._landscape = None
         if self._latest_model is None:
             return
         result, files = self._latest_model
-
-        if self._final_validation is not None:
-            self.al_simulation_result.evaluations.append(self._final_validation)
-        if config.landscape_evaluation == ActiveLearningEvaluationSchedule.FINAL:
-            self._load_landscape(update_dto_callback)
-            with tempfile.TemporaryDirectory() as bundle_dir:
-                ModelBundle.write_files(files, Path(bundle_dir))
-                bundle = ModelBundle.load(Path(bundle_dir))
-                self._evaluate_landscape(
-                    bundle,
-                    set(bundle.metadata["train_ids"]),
-                    bundle.metadata["iteration"],
-                )
-        self._landscape = None
-
-        if config.keep_final_model:
-            self.al_simulation_result.final_model = BiocentralModelResult(
-                model_result=result.model_copy(update={"predictions": []}),
-                logging_file="",
-                # Base64 text, as the model endpoints return checkpoints: JSON cannot carry bytes
-                checkpoints=[
-                    BiotrainerCheckpoint(
-                        name=name, checkpoint=base64.b64encode(content)
-                    )
-                    for name, content in files.items()
-                ],
-            )
+        self.al_simulation_result.final_model = BiocentralModelResult(
+            model_result=result.model_copy(update={"predictions": []}),
+            logging_file="",
+            # Base64 text, as the model endpoints return checkpoints: JSON cannot carry bytes
+            checkpoints=[
+                BiotrainerCheckpoint(name=name, checkpoint=base64.b64encode(content))
+                for name, content in files.items()
+            ],
+        )
 
     def _run_single_iteration(
         self,
@@ -916,14 +876,10 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
 
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
         # No pre-embedding of the candidates: each iteration embeds its own via the database
-        if (
-            self.al_simulation_config.landscape_evaluation
-            == ActiveLearningEvaluationSchedule.EVERY_ROUND
-            and self._training_hook() is not None
-        ):
+        if self._training_hook() is not None:
             self._load_landscape(update_dto_callback)
         self._run_simulation(update_dto_callback)
-        self._finalize(update_dto_callback)
+        self._finalize()
         return TaskDTO(
             status=TaskStatus.FINISHED, al_simulation_result=self.al_simulation_result
         )

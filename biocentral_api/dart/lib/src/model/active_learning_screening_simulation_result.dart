@@ -20,8 +20,8 @@ part 'active_learning_screening_simulation_result.g.dart';
 /// * [potentialHits] - Potential targets (hits) to find in the dataset given the campaign config
 /// * [iterationMetricsTotal] - Total metrics (mae/acc) for each iteration on all data
 /// * [iterationMetricsSuggestions] - Metrics (mae/acc) for each iteration on suggested data
-/// * [evaluations] - Evaluations of the round models, in the order they were computed
-/// * [finalModel] - The last round's model, if it was kept. Its checkpoints are all the files of the model besides the result
+/// * [evaluations] - Evaluations of each round, one per target (see ActiveLearningEvaluationResult.target), in the order they were computed
+/// * [finalModel] - The last round's model, in engineering simulations with a model. Its checkpoints are all the files of the model besides the result
 /// * [iterationHits] - Successful targets (hits) found in each iteration
 /// * [iterationConsecutiveFailures] - Number of consecutive failures since the last successful target was found
 /// * [stopReasons] - Reason(s) for stopping the simulation (stopping criteria reached)
@@ -44,11 +44,11 @@ abstract class ActiveLearningScreeningSimulationResult implements Built<ActiveLe
   @BuiltValueField(wireName: r'iteration_metrics_suggestions')
   BuiltList<BootstrappedMetric>? get iterationMetricsSuggestions;
 
-  /// Evaluations of the round models, in the order they were computed
+  /// Evaluations of each round, one per target (see ActiveLearningEvaluationResult.target), in the order they were computed
   @BuiltValueField(wireName: r'evaluations')
   BuiltList<ActiveLearningEvaluationResult>? get evaluations;
 
-  /// The last round's model, if it was kept. Its checkpoints are all the files of the model besides the result
+  /// The last round's model, in engineering simulations with a model. Its checkpoints are all the files of the model besides the result
   @BuiltValueField(wireName: r'final_model')
   BiocentralModelResult? get finalModel;
 

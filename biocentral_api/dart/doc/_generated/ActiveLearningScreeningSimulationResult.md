@@ -12,8 +12,8 @@ Name | Type | Description | Notes
 **potentialHits** | **BuiltList&lt;String&gt;** | Potential targets (hits) to find in the dataset given the campaign config | 
 **iterationMetricsTotal** | [**BuiltList&lt;BootstrappedMetric&gt;**](BootstrappedMetric.md) | Total metrics (mae/acc) for each iteration on all data | [optional] 
 **iterationMetricsSuggestions** | [**BuiltList&lt;BootstrappedMetric&gt;**](BootstrappedMetric.md) | Metrics (mae/acc) for each iteration on suggested data | [optional] 
-**evaluations** | [**BuiltList&lt;ActiveLearningEvaluationResult&gt;**](ActiveLearningEvaluationResult.md) | Evaluations of the round models, in the order they were computed | [optional] 
-**finalModel** | [**BiocentralModelResult**](BiocentralModelResult.md) | The last round's model, if it was kept. Its checkpoints are all the files of the model besides the result | [optional] 
+**evaluations** | [**BuiltList&lt;ActiveLearningEvaluationResult&gt;**](ActiveLearningEvaluationResult.md) | Evaluations of each round, one per target (see ActiveLearningEvaluationResult.target), in the order they were computed | [optional] 
+**finalModel** | [**BiocentralModelResult**](BiocentralModelResult.md) | The last round's model, in engineering simulations with a model. Its checkpoints are all the files of the model besides the result | [optional] 
 **iterationHits** | [**BuiltList&lt;BuiltList&lt;String&gt;&gt;**](BuiltList.md) | Successful targets (hits) found in each iteration | [optional] 
 **iterationConsecutiveFailures** | **BuiltList&lt;int&gt;** | Number of consecutive failures since the last successful target was found | [optional] 
 **stopReasons** | **BuiltList&lt;String&gt;** | Reason(s) for stopping the simulation (stopping criteria reached) | [optional] 

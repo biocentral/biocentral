@@ -19,9 +19,6 @@ from biocentral_server.active_learning.al_config import (
     ActiveLearningOptimizationMode,
     ActiveLearningStoppingConfig,
 )
-from biocentral_server.active_learning.al_config import (
-    ActiveLearningEvaluationSchedule as Schedule,
-)
 from biocentral_server.active_learning.al_simulation_task import (
     ActiveLearningEngineeringSimulationTask,
 )
@@ -59,7 +56,7 @@ def _landscape():
     ]
 
 
-def _task(model_type=ActiveLearningModelType.GAUSSIAN_PROCESS, **options):
+def _task(model_type=ActiveLearningModelType.GAUSSIAN_PROCESS):
     campaign = ActiveLearningEngineeringCampaignConfig(
         name="sim",
         model_type=model_type,
@@ -73,17 +70,17 @@ def _task(model_type=ActiveLearningModelType.GAUSSIAN_PROCESS, **options):
         n_suggestions_per_iteration=1,
         n_candidates_per_iteration=3,
         stopping_config=ActiveLearningStoppingConfig(max_labels_budget=2),
-        **options,
     )
     return ActiveLearningEngineeringSimulationTask(campaign, simulation)
 
 
-def _stub_embedding(task):
-    """Serve the landscape's embeddings, reversed and re-identified as a real embedder would."""
+def _evaluating_task():
+    """A task with the landscape embedded, as before its first round. The embeddings come
+    back reversed and re-identified, as a real embedder would return them."""
+    task = _task()
     by_hash = {
         row.get_hash(): embedding for row, embedding in zip(_landscape(), _embeddings())
     }
-    sizes = []
 
     def embed(
         embedder_name,
@@ -93,7 +90,6 @@ def _stub_embedding(task):
         custom_tokenizer_config=None,
         seed=None,
     ):
-        sizes.append(len(sequence_input))
         return None, [
             SequenceData(
                 seq_id=row.get_hash(), seq=row.seq, embedding=by_hash[row.get_hash()]
@@ -102,7 +98,8 @@ def _stub_embedding(task):
         ]
 
     task._pre_embed_with_db = embed
-    return sizes
+    task._load_landscape(lambda _dto: None)
+    return task
 
 
 @contextlib.contextmanager
@@ -165,34 +162,18 @@ def _by_target(task):
     return grouped
 
 
-class TestConfig:
-    def test_no_model_hook_when_nothing_needs_the_model(self):
-        assert _task()._training_hook() is None
-
-    def test_a_model_hook_exists_once_something_needs_the_model(self):
-        for options in (
-            {"validation_evaluation": Schedule.FINAL},
-            {"landscape_evaluation": Schedule.EVERY_ROUND},
-        ):
-            assert _task(**options)._training_hook() is not None
+class TestModelHook:
+    def test_every_model_is_handed_over(self):
+        assert _task()._training_hook() is not None
 
     def test_the_random_baseline_has_no_model_to_evaluate(self):
-        task = _task(
-            model_type=ActiveLearningModelType.RANDOM,
-            validation_evaluation=Schedule.EVERY_ROUND,
-            landscape_evaluation=Schedule.EVERY_ROUND,
-        )
+        task = _task(model_type=ActiveLearningModelType.RANDOM)
         assert task._training_hook() is None
 
 
 class TestEveryRound:
     def test_validation_and_landscape_are_evaluated_for_the_round(self):
-        task = _task(
-            validation_evaluation=Schedule.EVERY_ROUND,
-            landscape_evaluation=Schedule.EVERY_ROUND,
-        )
-        _stub_embedding(task)
-        task._load_landscape(lambda _dto: None)
+        task = _evaluating_task()
         _, seen = _train_round(task, iteration=2)
 
         evaluated = _by_target(task)
@@ -210,39 +191,20 @@ class TestEveryRound:
         # (the stub returns them reversed)
         assert metrics["spearman"] > 0.9
 
-    def test_each_round_adds_its_own_evaluation(self):
-        task = _task(validation_evaluation=Schedule.EVERY_ROUND)
+    def test_each_round_adds_its_own_evaluations(self):
+        task = _evaluating_task()
         _train_round(task, iteration=1)
         _train_round(task, iteration=2)
-        assert [e.iteration for e in _by_target(task)["validation"]] == [1, 2]
-
-
-class TestFinal:
-    def test_only_the_last_round_is_evaluated(self):
-        task = _task(
-            validation_evaluation=Schedule.FINAL, landscape_evaluation=Schedule.FINAL
-        )
-        sizes = _stub_embedding(task)
-        _train_round(task, iteration=1)
-        _train_round(task, iteration=2)
-        assert task.al_simulation_result.evaluations == []
-        # The landscape is not embedded until it is needed
-        assert sizes == []
-
-        task._finalize(lambda _dto: None)
-        evaluated = _by_target(task)
-        assert [e.iteration for e in evaluated["validation"]] == [2]
-        assert [e.iteration for e in evaluated["landscape"]] == [2]
-        assert sum(sizes) == N_VARIANTS
-        assert evaluated["landscape"][0].n_evaluated == N_VARIANTS - (N_TRAIN + N_VAL)
+        for evaluations in _by_target(task).values():
+            assert [e.iteration for e in evaluations] == [1, 2]
 
 
 class TestFinalModel:
     def _finished_task(self):
-        task = _task(keep_final_model=True)
+        task = _evaluating_task()
         _train_round(task, iteration=1)
         last, seen = _train_round(task, iteration=2)
-        task._finalize(lambda _dto: None)
+        task._finalize()
         return task, last, seen
 
     def test_last_rounds_model_is_returned_with_the_result(self):

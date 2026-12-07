@@ -32,7 +32,12 @@ class ActiveLearningEvaluationResult(BaseModel):
     """Bootstrapped metrics of a round's model on one set of variants"""
 
     target: Literal["validation", "landscape", "candidates", "picked"] = Field(
-        description="Set of variants the metrics were computed on"
+        description="Set of variants the metrics were computed on. candidates: the "
+        "round's candidates; picked: the candidates the round chose, both with the "
+        "predictions the round ranked them by, in every simulation that predicts values. "
+        "validation: the model's validation split; landscape: the landscape variants the "
+        "model has not seen, both predicted by the round's trained model, in engineering "
+        "simulations with a model"
     )
     iteration: int = Field(
         description="Round (one-indexed) of the model that was evaluated"
@@ -69,12 +74,13 @@ class ActiveLearningScreeningSimulationResult(BaseModel):
     )
     evaluations: List[ActiveLearningEvaluationResult] = Field(
         default_factory=list,
-        description="Evaluations of the round models, in the order they were computed",
+        description="Evaluations of each round, one per target (see "
+        "ActiveLearningEvaluationResult.target), in the order they were computed",
     )
     final_model: Optional[BiocentralModelResult] = Field(
         default=None,
-        description="The last round's model, if it was kept. Its checkpoints are all the files "
-        "of the model besides the result",
+        description="The last round's model, in engineering simulations with a model. Its "
+        "checkpoints are all the files of the model besides the result",
     )
     iteration_hits: List[List[str]] = Field(
         default_factory=list,

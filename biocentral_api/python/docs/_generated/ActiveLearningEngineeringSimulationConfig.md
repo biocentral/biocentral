@@ -1,6 +1,6 @@
 # ActiveLearningEngineeringSimulationConfig
 
-Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta.
+Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta. A campaign with a model is evaluated each round on the landscape variants it has not seen, so the embeddings of the whole landscape stay in memory for the whole simulation.
 
 ## Properties
 
@@ -15,9 +15,6 @@ Name | Type | Description | Notes
 **n_candidates_per_iteration** | **int** | Number of unlabelled landscape variants to score per iteration | [optional] [default to 1000]
 **generate_candidates** | **bool** | Build each round&#39;s candidates by mutating the variants measured so far, keeping only those the landscape contains, instead of drawing them from the landscape uniformly | [optional] [default to False]
 **n_substitutions** | **int** | Substitutions each generated candidate carries against its base sequence (generate_candidates only) | [optional] [default to 1]
-**validation_evaluation** | [**ActiveLearningEvaluationSchedule**](ActiveLearningEvaluationSchedule.md) | Evaluate round models on their validation split. Ignored for the RANDOM model | [optional] 
-**landscape_evaluation** | [**ActiveLearningEvaluationSchedule**](ActiveLearningEvaluationSchedule.md) | Evaluate round models on all landscape variants they have not seen. Every round holds the embeddings of the whole landscape in memory for the whole simulation. Ignored for the RANDOM model | [optional] 
-**keep_final_model** | **bool** | Return the last round&#39;s model with the result, as its final_model. Ignored for the RANDOM model | [optional] [default to False]
 
 ## Example
 

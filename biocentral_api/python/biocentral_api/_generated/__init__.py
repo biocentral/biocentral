@@ -41,7 +41,6 @@ __all__ = [
     "ActiveLearningEngineeringSimulationConfig",
     "ActiveLearningEngineeringSimulationRequest",
     "ActiveLearningEvaluationResult",
-    "ActiveLearningEvaluationSchedule",
     "ActiveLearningIterationResult",
     "ActiveLearningModelType",
     "ActiveLearningOptimizationMode",
@@ -161,7 +160,6 @@ from biocentral_api._generated.models.active_learning_engineering_iteration_requ
 from biocentral_api._generated.models.active_learning_engineering_simulation_config import ActiveLearningEngineeringSimulationConfig as ActiveLearningEngineeringSimulationConfig
 from biocentral_api._generated.models.active_learning_engineering_simulation_request import ActiveLearningEngineeringSimulationRequest as ActiveLearningEngineeringSimulationRequest
 from biocentral_api._generated.models.active_learning_evaluation_result import ActiveLearningEvaluationResult as ActiveLearningEvaluationResult
-from biocentral_api._generated.models.active_learning_evaluation_schedule import ActiveLearningEvaluationSchedule as ActiveLearningEvaluationSchedule
 from biocentral_api._generated.models.active_learning_iteration_result import ActiveLearningIterationResult as ActiveLearningIterationResult
 from biocentral_api._generated.models.active_learning_model_type import ActiveLearningModelType as ActiveLearningModelType
 from biocentral_api._generated.models.active_learning_optimization_mode import ActiveLearningOptimizationMode as ActiveLearningOptimizationMode
