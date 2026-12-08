@@ -1,6 +1,6 @@
 from pathlib import Path
 from typing import Dict, Optional, Any, Union
-from biocentral_api import Prediction
+from biocentral_api import PredictionOutput
 
 from .base import BiocentralVisualization
 from .predictions import highlight_prediction
@@ -22,7 +22,7 @@ class BiocentralHighlight(BiocentralVisualization):
     def from_prediction(
         cls,
         sequence: str,
-        prediction: Prediction,
+        prediction: PredictionOutput,
         title: Optional[str] = None,
         residues_per_line: int = 100,
     ):
