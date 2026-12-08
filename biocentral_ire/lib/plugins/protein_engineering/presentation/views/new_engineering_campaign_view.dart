@@ -406,6 +406,7 @@ class _NewEngineeringCampaignViewState extends State<NewEngineeringCampaignView>
                             validator: (value) => int.tryParse(value ?? '') == null ? 'Enter an integer.' : null,
                           ),
                           const SizedBox(height: 12),
+                          const Text('Add hand-crafted position rules (can be changed later)'),
                           EngineeringRestrictionsEditor(
                             initialValue: _restrictions ?? const AminoAcidRestrictions.empty(),
                             sequenceLength: _wildtype.length,
