@@ -4,11 +4,12 @@ import random
 from junban import PipelineStep
 from typing import List, Literal
 from biotrainer.embedding import BASELINE_EMBEDDERS
-from biotrainer_core.data_classes import SequenceData, Protocol, BiotrainerModelResult
+from biotrainer_core.data_classes import SequenceData, Protocol
 
 from ..al_context import ALContext
 
 from ....al_config import ActiveLearningOptimizationMode, ActiveLearningModelType
+from .....server_management import BiocentralModelResult
 
 
 class TrainModelStep(PipelineStep[ALContext]):
@@ -78,7 +79,7 @@ class TrainModelStep(PipelineStep[ALContext]):
         self,
         context: ALContext,
         task_type: Literal["classification", "regression"],
-    ) -> BiotrainerModelResult:
+    ) -> BiocentralModelResult:
         """
         Unified training and inference for GP models.
 
@@ -136,6 +137,7 @@ class TrainModelStep(PipelineStep[ALContext]):
             for data_point in val_data
         ]
         val_data_ids = set([data_point.seq_id for data_point in val_data])
+        context.validation_ids = val_data_ids
         train_data = [
             data_point
             for data_point in context.training_data.values()
@@ -164,11 +166,12 @@ class TrainModelStep(PipelineStep[ALContext]):
                 ActiveLearningModelType.GAUSSIAN_PROCESS
                 | ActiveLearningModelType.FNN_MCD
             ):
-                result = self._train_and_inference_biotrainer(
+                model = self._train_and_inference_biotrainer(
                     context=context,
                     task_type=context.al_task_type,
                 )
-                context.biotrainer_result = result
+                context.biotrainer_model = model
+                context.biotrainer_result = model.model_result
             case ActiveLearningModelType.RANDOM:
                 pass
 

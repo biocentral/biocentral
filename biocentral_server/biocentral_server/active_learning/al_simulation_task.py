@@ -141,7 +141,9 @@ class ActiveLearningSimulationTask(TaskInterface, PreEmbedMixin):
         al_iteration_dto: Optional[TaskDTO] = None
         for current_dto in self.run_subtask(al_iteration_task):
             al_iteration_dto = current_dto
-            update_dto_callback(al_iteration_dto)
+            update_dto_callback(
+                current_dto.model_copy(update={"biocentral_model_result": None})
+            )
 
         if not al_iteration_dto or al_iteration_dto.al_iteration_result is None:
             update_dto_callback(TaskDTO.errored("AL iteration failed!"))
