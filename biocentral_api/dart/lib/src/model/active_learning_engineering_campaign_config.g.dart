@@ -24,6 +24,8 @@ class _$ActiveLearningEngineeringCampaignConfig
   final bool? useDeltaEmbeddings;
   @override
   final BuiltList<Mutation>? allowedSubstitutions;
+  @override
+  final SubstitutionExclusions? excludedSubstitutions;
 
   factory _$ActiveLearningEngineeringCampaignConfig(
           [void Function(ActiveLearningEngineeringCampaignConfigBuilder)?
@@ -39,7 +41,8 @@ class _$ActiveLearningEngineeringCampaignConfig
       this.seed,
       required this.wildtypeSequence,
       this.useDeltaEmbeddings,
-      this.allowedSubstitutions})
+      this.allowedSubstitutions,
+      this.excludedSubstitutions})
       : super._();
   @override
   ActiveLearningEngineeringCampaignConfig rebuild(
@@ -62,7 +65,8 @@ class _$ActiveLearningEngineeringCampaignConfig
         seed == other.seed &&
         wildtypeSequence == other.wildtypeSequence &&
         useDeltaEmbeddings == other.useDeltaEmbeddings &&
-        allowedSubstitutions == other.allowedSubstitutions;
+        allowedSubstitutions == other.allowedSubstitutions &&
+        excludedSubstitutions == other.excludedSubstitutions;
   }
 
   @override
@@ -76,6 +80,7 @@ class _$ActiveLearningEngineeringCampaignConfig
     _$hash = $jc(_$hash, wildtypeSequence.hashCode);
     _$hash = $jc(_$hash, useDeltaEmbeddings.hashCode);
     _$hash = $jc(_$hash, allowedSubstitutions.hashCode);
+    _$hash = $jc(_$hash, excludedSubstitutions.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -91,7 +96,8 @@ class _$ActiveLearningEngineeringCampaignConfig
           ..add('seed', seed)
           ..add('wildtypeSequence', wildtypeSequence)
           ..add('useDeltaEmbeddings', useDeltaEmbeddings)
-          ..add('allowedSubstitutions', allowedSubstitutions))
+          ..add('allowedSubstitutions', allowedSubstitutions)
+          ..add('excludedSubstitutions', excludedSubstitutions))
         .toString();
   }
 }
@@ -141,6 +147,13 @@ class ActiveLearningEngineeringCampaignConfigBuilder
   set allowedSubstitutions(ListBuilder<Mutation>? allowedSubstitutions) =>
       _$this._allowedSubstitutions = allowedSubstitutions;
 
+  SubstitutionExclusionsBuilder? _excludedSubstitutions;
+  SubstitutionExclusionsBuilder get excludedSubstitutions =>
+      _$this._excludedSubstitutions ??= SubstitutionExclusionsBuilder();
+  set excludedSubstitutions(
+          SubstitutionExclusionsBuilder? excludedSubstitutions) =>
+      _$this._excludedSubstitutions = excludedSubstitutions;
+
   ActiveLearningEngineeringCampaignConfigBuilder() {
     ActiveLearningEngineeringCampaignConfig._defaults(this);
   }
@@ -156,6 +169,7 @@ class ActiveLearningEngineeringCampaignConfigBuilder
       _wildtypeSequence = $v.wildtypeSequence;
       _useDeltaEmbeddings = $v.useDeltaEmbeddings;
       _allowedSubstitutions = $v.allowedSubstitutions?.toBuilder();
+      _excludedSubstitutions = $v.excludedSubstitutions?.toBuilder();
       _$v = null;
     }
     return this;
@@ -197,12 +211,15 @@ class ActiveLearningEngineeringCampaignConfigBuilder
                 'wildtypeSequence'),
             useDeltaEmbeddings: useDeltaEmbeddings,
             allowedSubstitutions: _allowedSubstitutions?.build(),
+            excludedSubstitutions: _excludedSubstitutions?.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'allowedSubstitutions';
         _allowedSubstitutions?.build();
+        _$failedField = 'excludedSubstitutions';
+        _excludedSubstitutions?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'ActiveLearningEngineeringCampaignConfig',
