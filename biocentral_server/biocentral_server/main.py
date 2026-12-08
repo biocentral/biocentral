@@ -14,6 +14,7 @@ from .server_management import (
     BodySizeLimitMiddleware,
     UserManager,
     EmbeddingDatabaseFactory,
+    PredictionCache,
     FileManager,
     QueueFullError,
     init_rate_limiter,
@@ -67,7 +68,7 @@ def _log_cached_hf_models():
 
 def cleanup_database_task():
     """Scheduled task to cleanup old embeddings"""
-
+    cleanup_schedule_days = 30
     try:
         logger.info("[SCHEDULED] Running database cleanup...")
 
@@ -76,13 +77,19 @@ def cleanup_database_task():
         logger.info(f"[SCHEDULED] Database statistics before cleanup: {db_stats_prior}")
 
         # Cleanup embeddings older than 30 days
-        n_removed_entries = embeddings_db.cleanup_database(older_than_days=30)
+        n_removed_entries = embeddings_db.cleanup_database(older_than_days=cleanup_schedule_days)
 
         logger.info(
             f"[SCHEDULED] Database cleanup completed. Removed {n_removed_entries} entries."
         )
         db_stats_post = embeddings_db.get_database_statistics()
         logger.info(f"[SCHEDULED] Database statistics after cleanup: {db_stats_post}")
+
+        # Cleanup predictions older than 30 days
+        n_removed_predictions = PredictionCache.get_instance().cleanup(older_than_days=cleanup_schedule_days)
+        logger.info(
+            f"[SCHEDULED] Prediction cache cleanup removed {n_removed_predictions} entries."
+        )
 
     except Exception as e:
         logger.error(f"[SCHEDULED] Error during database cleanup: {e}", exc_info=True)
@@ -128,6 +135,13 @@ async def lifespan(app: FastAPI):
     if not file_manager.verify_storage_backend():
         raise Exception("File management verification failed!")
     logger.info("File management verification successful!")
+
+    # Verify databases are ready
+    embedding_db = EmbeddingDatabaseFactory().get_embeddings_db()
+    prediction_cache = PredictionCache.get_instance()
+    if embedding_db is None or prediction_cache is None:
+        raise Exception("Database initialization failed!")
+    logger.info("Database initialization successful!")
 
     # Scheduled tasks
     # Start background scheduler

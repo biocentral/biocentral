@@ -4,7 +4,13 @@ from biotrainer_core.data_classes import SequenceData, Protocol
 from .models.base_model import BaseModel
 
 from ..utils import get_logger
-from ..server_management import TaskInterface, TaskDTO, TaskStatus, PreEmbedMixin
+from ..server_management import (
+    TaskInterface,
+    TaskDTO,
+    TaskStatus,
+    PreEmbedMixin,
+    PredictionCache,
+)
 
 logger = get_logger(__name__)
 
@@ -36,8 +42,62 @@ class SinglePredictionTask(TaskInterface, PreEmbedMixin):
             )
         return result
 
+    def _model_cache_key(self) -> str:
+        # Metadata fingerprint: output definitions / protocol / embedder changes invalidate old entries
+        return PredictionCache.model_key(
+            self.model_metadata.name.name,
+            self.model_metadata.model_dump_json(),
+        )
+
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
-        # TODO CHECK SEQUENCE RECORDS
+        # Read existing predictions from cache
+        cache_key = self._model_cache_key()
+        output_metadata = {o.name: o for o in self.model_metadata.outputs}
+        try:
+            cache = PredictionCache.get_instance()
+            cached = cache.get_predictions(
+                hashes=[s.get_hash() for s in self.sequence_input],
+                model_key=cache_key,
+                output_metadata=output_metadata,
+            )
+        except Exception as e:
+            logger.error(f"Prediction cache unavailable: {e}")
+            cache, cached = None, {}
+
+        # Predict sequences not found in database cache
+        full_input = self.sequence_input
+        self.sequence_input = [s for s in full_input if s.get_hash() not in cached]
+        logger.info(
+            f"Prediction cache: {len(cached)} hashes cached, {len(self.sequence_input)} sequences to predict"
+        )
+        try:
+            if not self.sequence_input:
+                new_predictions = {}
+            else:
+                dto = self._predict_uncached(update_dto_callback)
+                if dto.status != TaskStatus.FINISHED:
+                    return dto
+                new_predictions = dto.predictions
+        finally:
+            self.sequence_input = full_input
+
+        # Store new predictions in cache
+        if cache is not None and self.sequence_input:
+            # new_predictions is keyed by seq_id, cache by hash
+            id2hash = {s.seq_id: s.get_hash() for s in full_input}
+            cache.set_predictions(
+                {id2hash[i]: p for i, p in new_predictions.items() if i in id2hash},
+                model_key=cache_key,
+            )
+
+        # Return all predictions
+        predictions = dict(new_predictions or {})
+        for sequence in full_input:
+            if sequence.seq_id not in predictions:
+                predictions[sequence.seq_id] = cached[sequence.get_hash()]
+        return TaskDTO(status=TaskStatus.FINISHED, predictions=predictions)
+
+    def _predict_uncached(self, update_dto_callback: Callable) -> TaskDTO:
         reduced = (
             True
             if self.model_metadata.protocol in Protocol.using_per_sequence_embeddings()
