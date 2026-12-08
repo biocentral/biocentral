@@ -8,7 +8,7 @@ import 'package:biocentral_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**target** | **String** | Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model | 
+**target** | **String** | Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model | 
 **iteration** | **int** | Round (one-indexed) of the model that was evaluated | 
 **nEvaluated** | **int** | Number of variants evaluated | 
 **metrics** | [**BuiltList&lt;BootstrappedMetric&gt;**](BootstrappedMetric.md) | Metrics defined for the size of the evaluated set | 

@@ -6,7 +6,7 @@ Bootstrapped metrics of a round's model on one set of variants
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**target** | **str** | Set of variants the metrics were computed on. candidates: the round&#39;s candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model&#39;s validation split; landscape: the landscape variants the model has not seen, both predicted by the round&#39;s trained model, in engineering simulations with a model | 
+**target** | **str** | Set of variants the metrics were computed on. candidates: the round&#39;s candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round&#39;s trained model, in engineering simulations with a model | 
 **iteration** | **int** | Round (one-indexed) of the model that was evaluated | 
 **n_evaluated** | **int** | Number of variants evaluated | 
 **metrics** | [**List[biotrainer_core.data_classes.BootstrappedMetric]**](biotrainer_core.data_classes.BootstrappedMetric.md) | Metrics defined for the size of the evaluated set | 

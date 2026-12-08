@@ -7,6 +7,9 @@ part of 'active_learning_evaluation_result.dart';
 // **************************************************************************
 
 const ActiveLearningEvaluationResultTargetEnum
+    _$activeLearningEvaluationResultTargetEnum_train =
+    const ActiveLearningEvaluationResultTargetEnum._('train');
+const ActiveLearningEvaluationResultTargetEnum
     _$activeLearningEvaluationResultTargetEnum_validation =
     const ActiveLearningEvaluationResultTargetEnum._('validation');
 const ActiveLearningEvaluationResultTargetEnum
@@ -22,6 +25,8 @@ const ActiveLearningEvaluationResultTargetEnum
 ActiveLearningEvaluationResultTargetEnum
     _$activeLearningEvaluationResultTargetEnumValueOf(String name) {
   switch (name) {
+    case 'train':
+      return _$activeLearningEvaluationResultTargetEnum_train;
     case 'validation':
       return _$activeLearningEvaluationResultTargetEnum_validation;
     case 'landscape':
@@ -38,6 +43,7 @@ ActiveLearningEvaluationResultTargetEnum
 final BuiltSet<ActiveLearningEvaluationResultTargetEnum>
     _$activeLearningEvaluationResultTargetEnumValues = BuiltSet<
         ActiveLearningEvaluationResultTargetEnum>(const <ActiveLearningEvaluationResultTargetEnum>[
+  _$activeLearningEvaluationResultTargetEnum_train,
   _$activeLearningEvaluationResultTargetEnum_validation,
   _$activeLearningEvaluationResultTargetEnum_landscape,
   _$activeLearningEvaluationResultTargetEnum_candidates,
@@ -51,12 +57,14 @@ Serializer<ActiveLearningEvaluationResultTargetEnum>
 class _$ActiveLearningEvaluationResultTargetEnumSerializer
     implements PrimitiveSerializer<ActiveLearningEvaluationResultTargetEnum> {
   static const Map<String, Object> _toWire = const <String, Object>{
+    'train': 'train',
     'validation': 'validation',
     'landscape': 'landscape',
     'candidates': 'candidates',
     'picked': 'picked',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
+    'train': 'train',
     'validation': 'validation',
     'landscape': 'landscape',
     'candidates': 'candidates',
