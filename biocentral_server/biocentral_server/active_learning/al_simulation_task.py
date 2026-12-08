@@ -49,9 +49,6 @@ from ..server_management import (
 
 logger = get_logger(__name__)
 
-# Landscape variants embedded per request
-LANDSCAPE_EMBEDDING_CHUNK_SIZE = 20_000
-
 
 class ActiveLearningSimulationTask(TaskInterface, PreEmbedMixin):
     """Round loop shared by simulations: reveal labels, count hits, track metrics, stop.
@@ -749,9 +746,10 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
 
         landscape = self.al_simulation_config.simulation_data
         embeddings: Optional[torch.Tensor] = None
-        # Chunked, as the embedded data points hold their own copies of the embeddings
-        for start in range(0, len(landscape), LANDSCAPE_EMBEDDING_CHUNK_SIZE):
-            chunk = landscape[start : start + LANDSCAPE_EMBEDDING_CHUNK_SIZE]
+        # Limit size of requests because embedded data points hold copies of their embeddings
+        variants_per_request = 20_000
+        for start in range(0, len(landscape), variants_per_request):
+            chunk = landscape[start : start + variants_per_request]
             error_dto, embedded = embed(chunk)
             if error_dto:
                 raise Exception(f"Could not embed the landscape: {error_dto.error}")
