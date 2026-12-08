@@ -8,7 +8,7 @@ from .embedding_database import EmbeddingsDatabase
 class EmbeddingDatabaseFactory:
     _instance = None
     _postgres_config: Dict[str, Any] = {}
-    _database_instance: EmbeddingsDatabase = None
+    _database_instance: EmbeddingsDatabase | None = None
 
     def __new__(cls):
         if cls._instance is None:

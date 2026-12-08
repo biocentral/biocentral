@@ -19,6 +19,7 @@ from .shared_endpoint_models import (
 )
 from .request_validation import validate_embedder_name, validate_identifier
 from .embedding_database import EmbeddingDatabaseFactory, EmbeddingsDatabase
+from .prediction_cache import PredictionCache
 from .file_management import FileManager, StorageFileType, FileContextManager
 from .task_management import (
     TaskInterface,
@@ -47,6 +48,7 @@ __all__ = [
     "TaskManager",
     "EmbeddingDatabaseFactory",
     "EmbeddingsDatabase",
+    "PredictionCache",
     "TrainingDTOObserver",
     "ServerInitializationManager",
     "ServerModuleInitializer",
