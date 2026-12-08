@@ -7,13 +7,7 @@ from .steps import (
 )
 from .screening_pipeline_context import ScreeningPipelineContext
 
-from ..al_shared import (
-    ALContext,
-    AcquisitionStep,
-    BatchSelectionStep,
-    TrainModelStep,
-    InferenceStep,
-)
+from ..al_shared import ALContext, suggestion_strategy
 from ...al_config import (
     ActiveLearningScreeningCampaignConfig,
     ActiveLearningScreeningIterationConfig,
@@ -49,10 +43,7 @@ def al_screening_pipeline(
     )
     steps = [
         PrepareDataStep(),
-        TrainModelStep(),
-        InferenceStep(),
-        AcquisitionStep(),
-        BatchSelectionStep(),
+        *suggestion_strategy(al_campaign_config.model_type).steps(),
     ]
     pipeline: Pipeline[ALContext] = Pipeline(
         steps=steps, name="AL Screening Pipeline", logger=get_logger(__name__)

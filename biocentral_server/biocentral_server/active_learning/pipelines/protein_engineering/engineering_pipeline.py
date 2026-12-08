@@ -1,13 +1,7 @@
 from junban import Pipeline
 from typing import Callable, List, Optional, Set, Tuple
 
-from ..al_shared import (
-    AcquisitionStep,
-    BatchSelectionStep,
-    TrainModelStep,
-    InferenceStep,
-    ALContext,
-)
+from ..al_shared import ALContext, suggestion_strategy
 from .steps import EmbeddingStep, MutationGenerationStep
 from .engineering_pipeline_context import EngineeringPipelineContext
 from ...al_config import (
@@ -56,10 +50,7 @@ def al_engineering_pipeline(
     steps = [
         MutationGenerationStep(),
         EmbeddingStep(),
-        TrainModelStep(),
-        InferenceStep(),
-        AcquisitionStep(),
-        BatchSelectionStep(),
+        *suggestion_strategy(al_campaign_config.model_type).steps(),
     ]
     pipeline: Pipeline[ALContext] = Pipeline(
         steps=steps, name="AL Engineering Pipeline", logger=get_logger(__name__)

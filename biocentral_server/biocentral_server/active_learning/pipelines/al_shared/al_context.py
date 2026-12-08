@@ -72,12 +72,6 @@ class ALContext(PipelineContext):
         # Batch Selection step
         self.suggestions = None
 
-    def uses_biotrainer(self) -> bool:
-        return self.al_model_type in [
-            ActiveLearningModelType.GAUSSIAN_PROCESS,
-            ActiveLearningModelType.FNN_MCD,
-        ]
-
     def collect_iteration_result(self) -> ActiveLearningIterationResult:
         assert self.al_results is not None
         assert self.suggestions is not None

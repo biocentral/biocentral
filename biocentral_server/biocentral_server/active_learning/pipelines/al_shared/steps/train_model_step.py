@@ -15,13 +15,11 @@ from .....server_management import BiocentralModelResult
 class TrainModelStep(PipelineStep[ALContext]):
     def _check_entry_assumptions(self, context: ALContext) -> bool:
         assert len(context.training_data) > 0
-        if context.uses_biotrainer():
-            assert context.biotrainer_subtask_wrapper is not None
+        assert context.biotrainer_subtask_wrapper is not None
         return True
 
     def _check_exit_assumptions(self, context: ALContext) -> bool:
-        if context.uses_biotrainer():
-            assert context.biocentral_model is not None
+        assert context.biocentral_model is not None
         return True
 
     def get_start_message(self) -> str:
@@ -160,18 +158,9 @@ class TrainModelStep(PipelineStep[ALContext]):
         return result
 
     def _execute(self, context: ALContext) -> ALContext:
-        model_type = context.al_model_type
-        match model_type:
-            case (
-                ActiveLearningModelType.GAUSSIAN_PROCESS
-                | ActiveLearningModelType.FNN_MCD
-            ):
-                model = self._train_and_inference_biotrainer(
-                    context=context,
-                    task_type=context.al_task_type,
-                )
-                context.biocentral_model = model
-            case ActiveLearningModelType.RANDOM:
-                pass
-
+        model = self._train_and_inference_biotrainer(
+            context=context,
+            task_type=context.al_task_type,
+        )
+        context.biocentral_model = model
         return context
