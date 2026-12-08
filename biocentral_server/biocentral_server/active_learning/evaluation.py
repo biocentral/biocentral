@@ -24,6 +24,7 @@ from ..server_management import ActiveLearningEvaluationResult
 # Few resamples leave the bounds of a percentile interval noisy, but the landscape is large
 # enough for each resample to be costly
 BOOTSTRAP_ITERATIONS = {
+    "train": 1000,
     "validation": 1000,
     "candidates": 1000,
     "picked": 1000,

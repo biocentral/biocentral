@@ -223,11 +223,16 @@ class TestModels:
 
 
 class TestEveryRound:
-    def test_validation_and_landscape_are_evaluated_for_the_round(self):
+    def test_train_validation_and_landscape_are_evaluated_for_the_round(self):
         task = _evaluating_task()
         _, seen = _train_round(task, iteration=2)
 
         evaluated = _by_target(task)
+        (train,) = evaluated["train"]
+        assert (train.iteration, train.n_evaluated) == (2, N_TRAIN)
+        # The model fits the variants it was trained on
+        assert {m.name: m.mean for m in train.metrics}["spearman"] > 0.9
+
         (validation,) = evaluated["validation"]
         assert (validation.iteration, validation.n_evaluated) == (2, N_VAL)
 
@@ -320,6 +325,7 @@ class TestIterationHandOver:
 
         assert result == iteration_result
         assert {e.target for e in task.al_simulation_result.evaluations} == {
+            "train",
             "validation",
             "landscape",
         }
