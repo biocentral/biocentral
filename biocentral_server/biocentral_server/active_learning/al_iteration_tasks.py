@@ -1,6 +1,6 @@
 from typing import Callable, List, Optional, Set
 from biotrainer_core.functions.seeding import seed_all
-from biotrainer_core.data_classes import SequenceData, BiotrainerModelResult
+from biotrainer_core.data_classes import SequenceData
 
 from .pipelines import al_screening_pipeline, al_engineering_pipeline
 from .al_config import (
@@ -13,7 +13,13 @@ from .delta_embeddings import with_delta_embeddings
 
 from ..utils import get_logger
 from ..custom_models import BiotrainerTempTask
-from ..server_management import TaskInterface, TaskDTO, TaskStatus, PreEmbedMixin
+from ..server_management import (
+    BiocentralModelResult,
+    TaskInterface,
+    TaskDTO,
+    TaskStatus,
+    PreEmbedMixin,
+)
 
 logger = get_logger(__name__)
 
@@ -24,7 +30,7 @@ def _biotrainer_subtask_wrapper(
     config,
     input_data,
     after_training: Optional[Callable] = None,
-) -> BiotrainerModelResult:
+) -> BiocentralModelResult:
     biotrainer_temp_task = BiotrainerTempTask(
         config_dict=config,
         training_data_with_embeddings=input_data,
@@ -36,7 +42,7 @@ def _biotrainer_subtask_wrapper(
     if not biotrainer_dto or biotrainer_dto.biocentral_model_result is None:
         update_dto_callback(TaskDTO.errored("Biotrainer failed!"))
         raise Exception("No biotrainer result received!")
-    return biotrainer_dto.biocentral_model_result.model_result
+    return biotrainer_dto.biocentral_model_result
 
 
 class ActiveLearningScreeningIterationTask(TaskInterface, PreEmbedMixin):
@@ -128,7 +134,7 @@ class ActiveLearningEngineeringIterationTask(TaskInterface, PreEmbedMixin):
                 embedding_subtask_wrapper, self.al_campaign_config.wildtype_sequence
             )
 
-        al_iteration_result = al_engineering_pipeline(
+        al_iteration_result, trained_model = al_engineering_pipeline(
             al_campaign_config=self.al_campaign_config,
             al_iteration_config=self.al_iteration_config,
             embedding_subtask_wrapper=embedding_subtask_wrapper,
@@ -146,5 +152,7 @@ class ActiveLearningEngineeringIterationTask(TaskInterface, PreEmbedMixin):
         logger.info(f"AL Engineering - Suggestions: {al_iteration_result.suggestions}")
 
         return TaskDTO(
-            status=TaskStatus.FINISHED, al_iteration_result=al_iteration_result
+            status=TaskStatus.FINISHED,
+            al_iteration_result=al_iteration_result,
+            biocentral_model_result=trained_model,
         )
