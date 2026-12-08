@@ -47,13 +47,14 @@ class EngineeringOverviewPage extends StatelessWidget {
             : 1;
         final metricWidth = (availableWidth - (metricColumns - 1) * 16) / metricColumns;
         final chartWidth = (availableWidth - (chartColumns - 1) * 16) / chartColumns;
+        final measurementUnitDescriptor = campaign.measurementUnit.isNotEmpty ? ' (${campaign.measurementUnit})' : '';
         return ListView(
           padding: const EdgeInsets.fromLTRB(40, 32, 40, 32),
           children: [
             BiocentralPageHeader(
               title: campaign.config.name,
               description:
-                  'Goal — ${campaign.measurementName} (${campaign.measurementUnit}), '
+                  'Goal: ${campaign.measurementName}$measurementUnitDescriptor, '
                   '${campaign.config.optimizationMode == ActiveLearningOptimizationMode.MAXIMIZE ? 'higher' : 'lower'} is better',
               actions: [
                 ElevatedButton(
