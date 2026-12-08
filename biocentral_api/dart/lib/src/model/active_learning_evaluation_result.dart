@@ -13,17 +13,17 @@ part 'active_learning_evaluation_result.g.dart';
 /// Bootstrapped metrics of a round's model on one set of variants
 ///
 /// Properties:
-/// * [target] - Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model
+/// * [target] - Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
 /// * [iteration] - Round (one-indexed) of the model that was evaluated
 /// * [nEvaluated] - Number of variants evaluated
 /// * [metrics] - Metrics defined for the size of the evaluated set
 /// * [omitted] - Metrics that were asked for but are not in metrics: NDCG@k needs at least k variants (a percentage cut-off at least one variant in the cut-off), Spearman at least 3, rankings need labels and predictions that vary, and results that are not finite are dropped
 @BuiltValue()
 abstract class ActiveLearningEvaluationResult implements Built<ActiveLearningEvaluationResult, ActiveLearningEvaluationResultBuilder> {
-  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model
+  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
   @BuiltValueField(wireName: r'target')
   ActiveLearningEvaluationResultTargetEnum get target;
-  // enum targetEnum {  validation,  landscape,  candidates,  picked,  };
+  // enum targetEnum {  train,  validation,  landscape,  candidates,  picked,  };
 
   /// Round (one-indexed) of the model that was evaluated
   @BuiltValueField(wireName: r'iteration')
@@ -181,16 +181,19 @@ class _$ActiveLearningEvaluationResultSerializer implements PrimitiveSerializer<
 
 class ActiveLearningEvaluationResultTargetEnum extends EnumClass {
 
-  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model
+  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
+  @BuiltValueEnumConst(wireName: r'train')
+  static const ActiveLearningEvaluationResultTargetEnum train = _$activeLearningEvaluationResultTargetEnum_train;
+  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
   @BuiltValueEnumConst(wireName: r'validation')
   static const ActiveLearningEvaluationResultTargetEnum validation = _$activeLearningEvaluationResultTargetEnum_validation;
-  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model
+  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
   @BuiltValueEnumConst(wireName: r'landscape')
   static const ActiveLearningEvaluationResultTargetEnum landscape = _$activeLearningEvaluationResultTargetEnum_landscape;
-  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model
+  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
   @BuiltValueEnumConst(wireName: r'candidates')
   static const ActiveLearningEvaluationResultTargetEnum candidates = _$activeLearningEvaluationResultTargetEnum_candidates;
-  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. validation: the model's validation split; landscape: the landscape variants the model has not seen, both predicted by the round's trained model, in engineering simulations with a model
+  /// Set of variants the metrics were computed on. candidates: the round's candidates; picked: the candidates the round chose, both with the predictions the round ranked them by, in every simulation that predicts values. train: the variants the model was trained on; validation: its validation split; landscape: the landscape variants it has not seen, all predicted by the round's trained model, in engineering simulations with a model
   @BuiltValueEnumConst(wireName: r'picked')
   static const ActiveLearningEvaluationResultTargetEnum picked = _$activeLearningEvaluationResultTargetEnum_picked;
 
