@@ -1,13 +1,15 @@
 """Unit tests for the evaluations a simulated engineering campaign makes of its round models.
 
 The models are trained for real on a small linear landscape and handed to the simulation
-task as the training hook would hand them over. Only the embedding database, which needs
-a running embedder, is replaced.
+task as an iteration hands them over. Only the embedding database, which needs a running
+embedder, is replaced.
 """
 
 import base64
 import contextlib
+import json
 import tempfile
+from pathlib import Path
 
 import torch
 from biotrainer_core.data_classes import SequenceData
@@ -22,8 +24,18 @@ from biocentral_server.active_learning.al_config import (
 from biocentral_server.active_learning.al_simulation_task import (
     ActiveLearningEngineeringSimulationTask,
 )
-from biocentral_server.active_learning.model_bundle import ModelBundle
-from biocentral_server.server_management import ActiveLearningScreeningSimulationResult
+from biocentral_server.active_learning.pipelines.al_shared.al_context import ALContext
+from biocentral_server.active_learning.surrogate import (
+    BiotrainerSurrogate,
+    checkpoints_of,
+)
+from biocentral_server.server_management import (
+    ActiveLearningIterationResult,
+    ActiveLearningScreeningSimulationResult,
+    BiocentralModelResult,
+    TaskDTO,
+    TaskStatus,
+)
 from biotrainer.training import BiotrainerModel
 
 N_VARIANTS = 150
@@ -145,13 +157,40 @@ def _trained():
             input_data=input_data,
             write_to_file=False,
         )
-        yield result, input_data, {row.seq_id for row in [*train, *val]}
+        context = ALContext(
+            al_optimization_mode=ActiveLearningOptimizationMode.MAXIMIZE,
+            al_model_type=ActiveLearningModelType.GAUSSIAN_PROCESS,
+            embedder_name="one_hot_encoding",
+            biotrainer_subtask_wrapper=None,
+            iteration=1,
+            coefficient=0.5,
+            n_suggestions=1,
+            seed=42,
+        )
+        context.training_data = {row.seq_id: row for row in [*train, *val]}
+        context.validation_ids = {row.seq_id for row in val}
+        context.biotrainer_model = BiocentralModelResult(
+            model_result=result,
+            logging_file="",
+            checkpoints=checkpoints_of(
+                {
+                    path.name: path.read_bytes()
+                    for path in Path(result.config["log_dir"]).iterdir()
+                    if path.suffix != ".log"
+                }
+            ),
+        )
+        yield (
+            result,
+            context.collect_trained_model(),
+            {row.seq_id for row in [*train, *val]},
+        )
 
 
 def _train_round(task, iteration):
-    with _trained() as (result, input_data, seen):
+    with _trained() as (result, model, seen):
         task._iteration = iteration
-        task._after_training(result, input_data)
+        task._evaluate_round_model(model)
     return result, seen
 
 
@@ -162,13 +201,25 @@ def _by_target(task):
     return grouped
 
 
-class TestModelHook:
-    def test_every_model_is_handed_over(self):
-        assert _task()._training_hook() is not None
+class TestModels:
+    def test_every_model_is_evaluated(self):
+        assert _task()._trains_a_model()
 
     def test_the_random_baseline_has_no_model_to_evaluate(self):
         task = _task(model_type=ActiveLearningModelType.RANDOM)
-        assert task._training_hook() is None
+        assert not task._trains_a_model()
+
+    def test_a_round_model_knows_the_variants_it_was_trained_and_validated_on(self):
+        with _trained() as (_, model, seen):
+            metadata = json.loads(
+                base64.b64decode(
+                    next(
+                        c for c in model.checkpoints if c.name == "al_bundle.json"
+                    ).checkpoint
+                )
+            )
+        assert set(metadata["train_ids"]) | set(metadata["validation_ids"]) == seen
+        assert len(metadata["validation_ids"]) == N_VAL
 
 
 class TestEveryRound:
@@ -233,7 +284,43 @@ class TestFinalModel:
                 base64.b64decode(checkpoint.checkpoint)
             )
 
-        bundle = ModelBundle.load(tmp_path)
-        assert bundle.metadata["iteration"] == 2
-        assert set(bundle.metadata["train_ids"]) == seen
-        assert bundle.metadata["embedder_name"] == "one_hot_encoding"
+        BiotrainerSurrogate.load(tmp_path)
+        metadata = json.loads((tmp_path / "al_bundle.json").read_text())
+        assert metadata["iteration"] == 2
+        assert set(metadata["train_ids"]) | set(metadata["validation_ids"]) == seen
+        assert metadata["embedder_name"] == "one_hot_encoding"
+
+
+class TestIterationHandOver:
+    def test_the_model_stays_with_the_simulation_and_is_not_an_update_for_clients(self):
+        task = _evaluating_task()
+        updates = []
+        with _trained() as (_, model, _seen):
+            iteration_result = ActiveLearningIterationResult(
+                iteration=1, results=[], suggestions=[]
+            )
+            task.run_subtask = lambda _subtask: iter(
+                [
+                    TaskDTO(
+                        status=TaskStatus.FINISHED,
+                        al_iteration_result=iteration_result,
+                        biocentral_model_result=model,
+                    )
+                ]
+            )
+            result = task._run_single_iteration(
+                iteration_number=1,
+                n_to_suggest=1,
+                coefficient=0.5,
+                current_training_data=[
+                    SequenceData(seq_id="v0", seq="MA", label="1.0", set="train")
+                ],
+                update_dto_callback=updates.append,
+            )
+
+        assert result == iteration_result
+        assert {e.target for e in task.al_simulation_result.evaluations} == {
+            "validation",
+            "landscape",
+        }
+        assert [update.biocentral_model_result for update in updates] == [None]

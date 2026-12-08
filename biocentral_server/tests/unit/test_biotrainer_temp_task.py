@@ -40,7 +40,7 @@ def _data():
     ]
 
 
-def _task(**kwargs):
+def _task():
     return BiotrainerTempTask(
         config_dict={
             "protocol": "sequence_to_value",
@@ -51,35 +51,14 @@ def _task(**kwargs):
             "seed": 42,
         },
         training_data_with_embeddings=_data(),
-        **kwargs,
     )
-
-
-def test_the_hook_sees_the_model_before_its_directory_is_deleted():
-    seen = {}
-
-    def hook(result, input_data):
-        seen["files"] = {path.name for path in Path(result.config["log_dir"]).iterdir()}
-        seen["n_rows"] = len(input_data)
-
-    dto = _task(after_training=hook).run_task(lambda _dto: None)
-
-    assert "hold_out_checkpoint.safetensors" in seen["files"]
-    assert seen["n_rows"] == len(_data())
-    assert dto.status == TaskStatus.FINISHED
-    assert not Path(dto.biocentral_model_result.model_result.config["log_dir"]).exists()
-
-
-def test_training_works_without_a_hook():
-    dto = _task().run_task(lambda _dto: None)
-    assert dto.status == TaskStatus.FINISHED
-    assert len(dto.biocentral_model_result.model_result.predictions) == 5
 
 
 def test_the_model_is_returned_as_its_files_after_its_directory_is_deleted():
     dto = _task().run_task(lambda _dto: None)
 
     model = dto.biocentral_model_result
+    assert dto.status == TaskStatus.FINISHED
     assert not Path(model.model_result.config["log_dir"]).exists()
     files = {
         checkpoint.name: base64.b64decode(checkpoint.checkpoint)
@@ -87,3 +66,8 @@ def test_the_model_is_returned_as_its_files_after_its_directory_is_deleted():
     }
     assert "hold_out_checkpoint.safetensors" in files
     assert not [name for name in files if name.endswith(".log")]
+
+
+def test_the_result_keeps_the_predictions_of_the_unlabelled_rows():
+    dto = _task().run_task(lambda _dto: None)
+    assert len(dto.biocentral_model_result.model_result.predictions) == 5

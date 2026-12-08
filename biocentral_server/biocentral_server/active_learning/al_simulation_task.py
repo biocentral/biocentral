@@ -1,4 +1,4 @@
-import base64
+import json
 import tempfile
 import torch
 import random
@@ -13,7 +13,14 @@ from biotrainer.shared import SimpleTorchMetricsCalculator, Bootstrapper
 
 from .delta_embeddings import with_delta_embeddings
 from .evaluation import evaluate
-from .model_bundle import ModelBundle
+from .surrogate import (
+    METADATA_FILE,
+    BiotrainerSurrogate,
+    TrainedSurrogate,
+    checkpoints_of,
+    files_of,
+    write_files,
+)
 from .al_iteration_tasks import (
     ActiveLearningEngineeringIterationTask,
     ActiveLearningScreeningIterationTask,
@@ -37,7 +44,6 @@ from ..server_management import (
     ActiveLearningIterationResult,
     ActiveLearningScreeningSimulationResult,
     BiocentralModelResult,
-    BiotrainerCheckpoint,
     PreEmbedMixin,
 )
 
@@ -137,7 +143,7 @@ class ActiveLearningSimulationTask(TaskInterface, PreEmbedMixin):
 
     def _run_iteration_task(
         self, al_iteration_task: TaskInterface, update_dto_callback: Callable
-    ) -> ActiveLearningIterationResult:
+    ) -> TaskDTO:
         al_iteration_dto: Optional[TaskDTO] = None
         for current_dto in self.run_subtask(al_iteration_task):
             al_iteration_dto = current_dto
@@ -149,7 +155,7 @@ class ActiveLearningSimulationTask(TaskInterface, PreEmbedMixin):
             update_dto_callback(TaskDTO.errored("AL iteration failed!"))
             raise Exception("No AL iteration result received!")
 
-        return al_iteration_dto.al_iteration_result
+        return al_iteration_dto
 
     @staticmethod
     def _compute_next_coefficient(coefficient: float, n_iteration_hits: int) -> float:
@@ -600,7 +606,7 @@ class ActiveLearningScreeningSimulationTask(ActiveLearningSimulationTask):
                 all_labels_in_data=self.all_discrete_labels_set,
             ),
             update_dto_callback,
-        )
+        ).al_iteration_result
 
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
         # Embed all simulation data
@@ -656,78 +662,67 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             None
         )
 
-    def _training_hook(self) -> Optional[Callable]:
-        """Hook handing each trained round model over to this task, None for the random
-        model, which has none."""
-        if self.al_campaign_config.model_type == ActiveLearningModelType.RANDOM:
-            return None
-        return self._after_training
+    def _trains_a_model(self) -> bool:
+        """The random model has none."""
+        return self.al_campaign_config.model_type != ActiveLearningModelType.RANDOM
 
-    def _after_training(
-        self, result: BiotrainerModelResult, input_data: List[SequenceData]
-    ) -> None:
-        """Evaluate the round's model and keep its files, while they exist."""
-        seen_ids = {
-            data_point.seq_id
-            for data_point in input_data
-            if data_point.get_set() in ("train", "val")
-        }
+    def _evaluate_round_model(self, model: BiocentralModelResult) -> None:
+        """Evaluate the round's model and keep its files."""
+        files = files_of(model)
+        metadata = json.loads(files[METADATA_FILE])
         campaign = self.al_campaign_config
-        files = ModelBundle.collect_files(
-            result,
+        files[METADATA_FILE] = json.dumps(
             {
+                **metadata,
                 "embedder_name": campaign.embedder_name,
                 "model_type": campaign.model_type.value,
                 "use_delta_embeddings": campaign.use_delta_embeddings,
                 "wildtype_sequence": campaign.wildtype_sequence,
                 "seed": campaign.seed,
                 "iteration": self._iteration,
-                "train_ids": sorted(seen_ids),
-            },
-        )
-        self._latest_model = (result, files)
+            }
+        ).encode()
+        self._latest_model = (model.model_result, files)
 
-        with tempfile.TemporaryDirectory() as bundle_dir:
-            ModelBundle.write_files(files, Path(bundle_dir))
-            bundle = ModelBundle.load(Path(bundle_dir))
-            self._evaluate_validation(bundle, input_data)
-            self._evaluate_landscape(bundle, seen_ids)
+        validation_ids = set(metadata["validation_ids"])
+        seen_ids = validation_ids | set(metadata["train_ids"])
+        with tempfile.TemporaryDirectory() as directory:
+            write_files(files, Path(directory))
+            surrogate = BiotrainerSurrogate.load(Path(directory))
+            self._evaluate_validation(surrogate, validation_ids)
+            self._evaluate_landscape(surrogate, seen_ids)
 
     def _evaluate_validation(
-        self, bundle: ModelBundle, input_data: List[SequenceData]
+        self, surrogate: TrainedSurrogate, validation_ids: Set[str]
     ) -> None:
-        validation = [
-            data_point for data_point in input_data if data_point.get_set() == "val"
-        ]
-        if not validation:
+        ids, labels, embeddings = self._landscape
+        validation = np.array([seq_id in validation_ids for seq_id in ids])
+        if not validation.any():
             return
+        means, _ = surrogate.predict(embeddings[torch.from_numpy(validation)])
         self.al_simulation_result.evaluations.append(
             evaluate(
                 target="validation",
                 iteration=self._iteration,
-                predictions=bundle.predict(
-                    torch.stack(
-                        [
-                            torch.as_tensor(data_point.embedding)
-                            for data_point in validation
-                        ]
-                    )
-                ),
-                labels=[float(data_point.get_target()) for data_point in validation],
+                predictions=means,
+                labels=labels[validation],
                 ranking=True,
                 higher_is_better=self._higher_is_better,
             )
         )
 
-    def _evaluate_landscape(self, bundle: ModelBundle, seen_ids: Set[str]) -> None:
+    def _evaluate_landscape(
+        self, surrogate: TrainedSurrogate, seen_ids: Set[str]
+    ) -> None:
         """Evaluate on the landscape variants the model has not seen."""
         ids, labels, embeddings = self._landscape
         unseen = np.array([seq_id not in seen_ids for seq_id in ids])
         # Predicting the few seen variants too is cheaper than copying the embeddings
+        means, _ = surrogate.predict(embeddings)
         evaluation = evaluate(
             target="landscape",
             iteration=self._iteration,
-            predictions=bundle.predict(embeddings)[unseen],
+            predictions=means[unseen],
             labels=labels[unseen],
             ranking=True,
             higher_is_better=self._higher_is_better,
@@ -786,11 +781,7 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         self.al_simulation_result.final_model = BiocentralModelResult(
             model_result=result.model_copy(update={"predictions": []}),
             logging_file="",
-            # Base64 text, as the model endpoints return checkpoints: JSON cannot carry bytes
-            checkpoints=[
-                BiotrainerCheckpoint(name=name, checkpoint=base64.b64encode(content))
-                for name, content in files.items()
-            ],
+            checkpoints=checkpoints_of(files),
         )
 
     def _run_single_iteration(
@@ -817,15 +808,17 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             n_substitutions=self.al_simulation_config.n_substitutions,
             generate_candidates=self.al_simulation_config.generate_candidates,
         )
-        return self._run_iteration_task(
+        al_iteration_dto = self._run_iteration_task(
             ActiveLearningEngineeringIterationTask(
                 al_campaign_config=self.al_campaign_config,
                 al_iteration_config=al_iteration_config,
                 candidate_pool=self.candidate_pool,
-                after_training=self._training_hook(),
             ),
             update_dto_callback,
         )
+        if al_iteration_dto.biocentral_model_result is not None:
+            self._evaluate_round_model(al_iteration_dto.biocentral_model_result)
+        return al_iteration_dto.al_iteration_result
 
     def _base_sequences(self, training_data: List[SequenceData]) -> List[str]:
         """The wildtype plus everything measured so far, for the generator to mutate.
@@ -878,7 +871,7 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
 
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
         # No pre-embedding of the candidates: each iteration embeds its own via the database
-        if self._training_hook() is not None:
+        if self._trains_a_model():
             self._load_landscape(update_dto_callback)
         self._run_simulation(update_dto_callback)
         self._finalize()
