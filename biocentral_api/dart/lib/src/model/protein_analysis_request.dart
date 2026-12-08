@@ -30,7 +30,7 @@ abstract class ProteinAnalysisRequest implements Built<ProteinAnalysisRequest, P
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProteinAnalysisRequestBuilder b) => b
-      ..plmName = 'facebook/esm2_t33_650M_UR50D';
+      ..plmName = 'facebook/esm2_t6_8M_UR50D';
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProteinAnalysisRequest> get serializer => _$ProteinAnalysisRequestSerializer();

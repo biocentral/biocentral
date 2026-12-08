@@ -12,6 +12,8 @@ Name | Type | Description | Notes
 **classes** | [**List[OutputClass]**](OutputClass.md) | List of output classes for categorical outputs | [optional] 
 **value_range** | **List[object]** | Value range of predictions for continuous outputs | [optional] 
 **unit** | **str** | Optional unit for numerical outputs | [optional] 
+**higher_is** | **str** | Interpretation of higher values for continuous outputs (e.g. &#39;ordered&#39; or &#39;disordered&#39;) | [optional] 
+**threshold** | **float** | Optional threshold separating two interpretations of a continuous output | [optional] 
 
 ## Example
 

@@ -17,8 +17,8 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr
+from typing import Any, ClassVar, Dict, List, Optional, Union
 from typing_extensions import Annotated
 from biocentral_api._generated.models.output_class import OutputClass
 from biocentral_api._generated.models.output_type import OutputType
@@ -37,7 +37,9 @@ class ModelOutputMetaData(BaseModel):
     classes: Optional[List[OutputClass]] = Field(default=None, description="List of output classes for categorical outputs")
     value_range: Optional[Annotated[List[Any], Field(min_length=2, max_length=2)]] = Field(default=None, description="Value range of predictions for continuous outputs")
     unit: Optional[StrictStr] = Field(default=None, description="Optional unit for numerical outputs")
-    __properties: ClassVar[List[str]] = ["name", "description", "output_type", "value_type", "classes", "value_range", "unit"]
+    higher_is: Optional[StrictStr] = Field(default=None, description="Interpretation of higher values for continuous outputs (e.g. 'ordered' or 'disordered')")
+    threshold: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="Optional threshold separating two interpretations of a continuous output")
+    __properties: ClassVar[List[str]] = ["name", "description", "output_type", "value_type", "classes", "value_range", "unit", "higher_is", "threshold"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -100,6 +102,16 @@ class ModelOutputMetaData(BaseModel):
         if self.unit is None and "unit" in self.model_fields_set:
             _dict['unit'] = None
 
+        # set to None if higher_is (nullable) is None
+        # and model_fields_set contains the field
+        if self.higher_is is None and "higher_is" in self.model_fields_set:
+            _dict['higher_is'] = None
+
+        # set to None if threshold (nullable) is None
+        # and model_fields_set contains the field
+        if self.threshold is None and "threshold" in self.model_fields_set:
+            _dict['threshold'] = None
+
         return _dict
 
     @classmethod
@@ -118,7 +130,9 @@ class ModelOutputMetaData(BaseModel):
             "value_type": obj.get("value_type"),
             "classes": [OutputClass.from_dict(_item) for _item in obj["classes"]] if obj.get("classes") is not None else None,
             "value_range": obj.get("value_range"),
-            "unit": obj.get("unit")
+            "unit": obj.get("unit"),
+            "higher_is": obj.get("higher_is"),
+            "threshold": obj.get("threshold")
         })
         return _obj
 

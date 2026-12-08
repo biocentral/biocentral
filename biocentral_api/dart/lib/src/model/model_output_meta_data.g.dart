@@ -21,6 +21,10 @@ class _$ModelOutputMetaData extends ModelOutputMetaData {
   final BuiltList<JsonObject?>? valueRange;
   @override
   final String? unit;
+  @override
+  final String? higherIs;
+  @override
+  final num? threshold;
 
   factory _$ModelOutputMetaData(
           [void Function(ModelOutputMetaDataBuilder)? updates]) =>
@@ -33,7 +37,9 @@ class _$ModelOutputMetaData extends ModelOutputMetaData {
       required this.valueType,
       this.classes,
       this.valueRange,
-      this.unit})
+      this.unit,
+      this.higherIs,
+      this.threshold})
       : super._();
   @override
   ModelOutputMetaData rebuild(
@@ -54,7 +60,9 @@ class _$ModelOutputMetaData extends ModelOutputMetaData {
         valueType == other.valueType &&
         classes == other.classes &&
         valueRange == other.valueRange &&
-        unit == other.unit;
+        unit == other.unit &&
+        higherIs == other.higherIs &&
+        threshold == other.threshold;
   }
 
   @override
@@ -67,6 +75,8 @@ class _$ModelOutputMetaData extends ModelOutputMetaData {
     _$hash = $jc(_$hash, classes.hashCode);
     _$hash = $jc(_$hash, valueRange.hashCode);
     _$hash = $jc(_$hash, unit.hashCode);
+    _$hash = $jc(_$hash, higherIs.hashCode);
+    _$hash = $jc(_$hash, threshold.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -80,7 +90,9 @@ class _$ModelOutputMetaData extends ModelOutputMetaData {
           ..add('valueType', valueType)
           ..add('classes', classes)
           ..add('valueRange', valueRange)
-          ..add('unit', unit))
+          ..add('unit', unit)
+          ..add('higherIs', higherIs)
+          ..add('threshold', threshold))
         .toString();
   }
 }
@@ -120,6 +132,14 @@ class ModelOutputMetaDataBuilder
   String? get unit => _$this._unit;
   set unit(String? unit) => _$this._unit = unit;
 
+  String? _higherIs;
+  String? get higherIs => _$this._higherIs;
+  set higherIs(String? higherIs) => _$this._higherIs = higherIs;
+
+  num? _threshold;
+  num? get threshold => _$this._threshold;
+  set threshold(num? threshold) => _$this._threshold = threshold;
+
   ModelOutputMetaDataBuilder() {
     ModelOutputMetaData._defaults(this);
   }
@@ -134,6 +154,8 @@ class ModelOutputMetaDataBuilder
       _classes = $v.classes?.toBuilder();
       _valueRange = $v.valueRange?.toBuilder();
       _unit = $v.unit;
+      _higherIs = $v.higherIs;
+      _threshold = $v.threshold;
       _$v = null;
     }
     return this;
@@ -168,6 +190,8 @@ class ModelOutputMetaDataBuilder
             classes: _classes?.build(),
             valueRange: _valueRange?.build(),
             unit: unit,
+            higherIs: higherIs,
+            threshold: threshold,
           );
     } catch (_) {
       late String _$failedField;

@@ -22,6 +22,8 @@ part 'model_output_meta_data.g.dart';
 /// * [classes] - List of output classes for categorical outputs
 /// * [valueRange] - Value range of predictions for continuous outputs
 /// * [unit] - Optional unit for numerical outputs
+/// * [higherIs] - Interpretation of higher values for continuous outputs (e.g. 'ordered' or 'disordered')
+/// * [threshold] - Optional threshold separating two interpretations of a continuous output
 @BuiltValue()
 abstract class ModelOutputMetaData implements Built<ModelOutputMetaData, ModelOutputMetaDataBuilder> {
   /// Name of the output
@@ -52,6 +54,14 @@ abstract class ModelOutputMetaData implements Built<ModelOutputMetaData, ModelOu
   /// Optional unit for numerical outputs
   @BuiltValueField(wireName: r'unit')
   String? get unit;
+
+  /// Interpretation of higher values for continuous outputs (e.g. 'ordered' or 'disordered')
+  @BuiltValueField(wireName: r'higher_is')
+  String? get higherIs;
+
+  /// Optional threshold separating two interpretations of a continuous output
+  @BuiltValueField(wireName: r'threshold')
+  num? get threshold;
 
   ModelOutputMetaData._();
 
@@ -115,6 +125,20 @@ class _$ModelOutputMetaDataSerializer implements PrimitiveSerializer<ModelOutput
       yield serializers.serialize(
         object.unit,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.higherIs != null) {
+      yield r'higher_is';
+      yield serializers.serialize(
+        object.higherIs,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.threshold != null) {
+      yield r'threshold';
+      yield serializers.serialize(
+        object.threshold,
+        specifiedType: const FullType.nullable(num),
       );
     }
   }
@@ -191,6 +215,22 @@ class _$ModelOutputMetaDataSerializer implements PrimitiveSerializer<ModelOutput
           ) as String?;
           if (valueDes == null) continue;
           result.unit = valueDes;
+          break;
+        case r'higher_is':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.higherIs = valueDes;
+          break;
+        case r'threshold':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.threshold = valueDes;
           break;
         default:
           unhandled.add(key);

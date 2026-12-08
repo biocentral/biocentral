@@ -28,7 +28,7 @@ class ProteinAnalysisRequest(BaseModel):
     ProteinAnalysisRequest
     """ # noqa: E501
     sequence_data: Dict[str, StrictStr] = Field(description="Dictionary mapping sequence IDs to their amino acid sequence strings")
-    plm_name: Optional[StrictStr] = Field(default='facebook/esm2_t33_650M_UR50D', description="Name of the PLM to use for the perplexity calculation (default: ESM-2 650M)")
+    plm_name: Optional[StrictStr] = Field(default='facebook/esm2_t6_8M_UR50D', description="Name of the PLM to use for the perplexity calculation (default: ESM-2 650M)")
     __properties: ClassVar[List[str]] = ["sequence_data", "plm_name"]
 
     model_config = ConfigDict(
@@ -83,7 +83,7 @@ class ProteinAnalysisRequest(BaseModel):
 
         _obj = cls.model_validate({
             "sequence_data": obj.get("sequence_data"),
-            "plm_name": obj.get("plm_name") if obj.get("plm_name") is not None else 'facebook/esm2_t33_650M_UR50D'
+            "plm_name": obj.get("plm_name") if obj.get("plm_name") is not None else 'facebook/esm2_t6_8M_UR50D'
         })
         return _obj
 

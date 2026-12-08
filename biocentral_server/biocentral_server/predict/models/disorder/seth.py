@@ -38,11 +38,13 @@ class Seth(BaseModel):
             outputs=[
                 ModelOutputMetaData(
                     name="disorder_chezod",
-                    description="Disorder scores: Below 8 - disorder, Above 8 - order,"
+                    description="Disorder scores: Below 8 - disorder, Above 8 - order, "
                     "as defined by CheZOD Z-scores: "
                     "https://doi.org/10.1007/978-1-0716-0524-0_15",
                     output_type=OutputType.PER_RESIDUE,
                     value_type="float",
+                    higher_is="ordered",
+                    threshold=8.0,
                 )
             ],
             model_size="575.1 KB",

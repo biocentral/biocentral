@@ -6,7 +6,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **sequence_data** | **Dict[str, str]** | Dictionary mapping sequence IDs to their amino acid sequence strings | 
-**plm_name** | **str** | Name of the PLM to use for the perplexity calculation (default: ESM-2 650M) | [optional] [default to 'facebook/esm2_t33_650M_UR50D']
+**plm_name** | **str** | Name of the PLM to use for the perplexity calculation (default: ESM-2 650M) | [optional] [default to 'facebook/esm2_t6_8M_UR50D']
 
 ## Example
 

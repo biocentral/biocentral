@@ -30,3 +30,11 @@ class ModelOutputMetaData(BaseModel):
     unit: Optional[str] = Field(
         default=None, description="Optional unit for numerical outputs"
     )
+    higher_is: Optional[str] = Field(
+        default=None,
+        description="Interpretation of higher values for continuous outputs (e.g. 'ordered' or 'disordered')",
+    )
+    threshold: Optional[float] = Field(
+        default=None,
+        description="Optional threshold separating two interpretations of a continuous output",
+    )
