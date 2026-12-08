@@ -681,28 +681,30 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         ).encode()
         self._latest_model = (model.model_result, files)
 
+        train_ids = set(metadata["train_ids"])
         validation_ids = set(metadata["validation_ids"])
-        seen_ids = validation_ids | set(metadata["train_ids"])
         with tempfile.TemporaryDirectory() as directory:
             write_files(files, Path(directory))
             surrogate = BiotrainerSurrogate.load(Path(directory))
-            self._evaluate_validation(surrogate, validation_ids)
-            self._evaluate_landscape(surrogate, seen_ids)
+            self._evaluate_variants("train", surrogate, train_ids)
+            self._evaluate_variants("validation", surrogate, validation_ids)
+            self._evaluate_landscape(surrogate, train_ids | validation_ids)
 
-    def _evaluate_validation(
-        self, surrogate: TrainedSurrogate, validation_ids: Set[str]
+    def _evaluate_variants(
+        self, target: str, surrogate: TrainedSurrogate, variant_ids: Set[str]
     ) -> None:
+        """Evaluate on the landscape variants with the given ids."""
         ids, labels, embeddings = self._landscape
-        validation = np.array([seq_id in validation_ids for seq_id in ids])
-        if not validation.any():
+        selected = np.array([seq_id in variant_ids for seq_id in ids])
+        if not selected.any():
             return
-        means, _ = surrogate.predict(embeddings[torch.from_numpy(validation)])
+        means, _ = surrogate.predict(embeddings[torch.from_numpy(selected)])
         self.al_simulation_result.evaluations.append(
             evaluate(
-                target="validation",
+                target=target,
                 iteration=self._iteration,
                 predictions=means,
-                labels=labels[validation],
+                labels=labels[selected],
                 ranking=True,
                 higher_is_better=self._higher_is_better,
             )

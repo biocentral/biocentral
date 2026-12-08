@@ -31,13 +31,13 @@ class ActiveLearningIterationResult(BaseModel):
 class ActiveLearningEvaluationResult(BaseModel):
     """Bootstrapped metrics of a round's model on one set of variants"""
 
-    target: Literal["validation", "landscape", "candidates", "picked"] = Field(
+    target: Literal["train", "validation", "landscape", "candidates", "picked"] = Field(
         description="Set of variants the metrics were computed on. candidates: the "
         "round's candidates; picked: the candidates the round chose, both with the "
         "predictions the round ranked them by, in every simulation that predicts values. "
-        "validation: the model's validation split; landscape: the landscape variants the "
-        "model has not seen, both predicted by the round's trained model, in engineering "
-        "simulations with a model"
+        "train: the variants the model was trained on; validation: its validation split; "
+        "landscape: the landscape variants it has not seen, all predicted by the round's "
+        "trained model, in engineering simulations with a model"
     )
     iteration: int = Field(
         description="Round (one-indexed) of the model that was evaluated"
