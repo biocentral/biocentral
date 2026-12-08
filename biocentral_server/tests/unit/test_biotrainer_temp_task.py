@@ -1,5 +1,6 @@
 """Unit tests for the temporary training task that simulated campaigns train their rounds with."""
 
+import base64
 from pathlib import Path
 
 import torch
@@ -73,3 +74,16 @@ def test_training_works_without_a_hook():
     dto = _task().run_task(lambda _dto: None)
     assert dto.status == TaskStatus.FINISHED
     assert len(dto.biocentral_model_result.model_result.predictions) == 5
+
+
+def test_the_model_is_returned_as_its_files_after_its_directory_is_deleted():
+    dto = _task().run_task(lambda _dto: None)
+
+    model = dto.biocentral_model_result
+    assert not Path(model.model_result.config["log_dir"]).exists()
+    files = {
+        checkpoint.name: base64.b64decode(checkpoint.checkpoint)
+        for checkpoint in model.checkpoints
+    }
+    assert "hold_out_checkpoint.safetensors" in files
+    assert not [name for name in files if name.endswith(".log")]
