@@ -1,5 +1,5 @@
 from typing import Dict, List, Tuple, Any, Optional
-from biocentral_api import Prediction
+from biocentral_api import PredictionOutput
 
 _COLOR_SCHEMES = {
     "secondary_structure": {
@@ -73,7 +73,7 @@ def _get_prediction_distribution(pred_value: str) -> Dict[str, int]:
 
 def highlight_prediction(
     sequence: str,
-    prediction: Prediction,
+    prediction: PredictionOutput,  # TODO Refactor to PredictionOutput
     title: Optional[str] = None,
     residues_per_line: int = 100,
 ) -> Tuple[str, Dict[str, Any]]:
