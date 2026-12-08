@@ -3,7 +3,7 @@ from pathlib import Path
 from copy import deepcopy
 from biotrainer.training import BiotrainerModel
 from typing import Any, Dict, Callable, Optional, List, Tuple
-from biotrainer_core.data_classes import BiotrainerModelResult, SequenceData, Protocol
+from biotrainer_core.data_classes import SequenceData, Protocol
 
 from ..server_management import (
     TaskInterface,
@@ -154,20 +154,16 @@ class BiotrainerTempTask(TaskInterface):
     Args:
         config_dict: Biotrainer configuration.
         training_data_with_embeddings: Input data of all sets, with embeddings.
-        after_training: Called with the training result and the input data while the
-            model's files still exist, as they are deleted with the temporary directory.
     """
 
     def __init__(
             self,
             config_dict: dict,
             training_data_with_embeddings: List[SequenceData],
-            after_training: Optional[Callable[[BiotrainerModelResult, List[SequenceData]], None]] = None,
     ):
         super().__init__()
         self.config_dict = _config_with_presets(config_dict)
         self.training_data_with_embeddings = training_data_with_embeddings
-        self.after_training = after_training
 
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
         file_context_manager = FileContextManager()
@@ -182,8 +178,6 @@ class BiotrainerTempTask(TaskInterface):
                 input_data=self.training_data_with_embeddings,
                 write_to_file=False,
             )
-            if self.after_training is not None:
-                self.after_training(biotrainer_result, self.training_data_with_embeddings)
             checkpoints = [
                 # Base64 text - JSON cannot carry bytes
                 BiotrainerCheckpoint(name=path.name, checkpoint=base64.b64encode(path.read_bytes()))
