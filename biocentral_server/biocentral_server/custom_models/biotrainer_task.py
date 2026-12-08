@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 from copy import deepcopy
 from biotrainer.training import BiotrainerModel
@@ -15,6 +16,7 @@ from ..server_management import (
     DeviceService,
     PreEmbedMixin,
     BiocentralModelResult,
+    BiotrainerCheckpoint,
     StorageFileType,
 )
 from ..utils import get_logger
@@ -182,9 +184,15 @@ class BiotrainerTempTask(TaskInterface):
             )
             if self.after_training is not None:
                 self.after_training(biotrainer_result, self.training_data_with_embeddings)
+            checkpoints = [
+                # Base64 text - JSON cannot carry bytes
+                BiotrainerCheckpoint(name=path.name, checkpoint=base64.b64encode(path.read_bytes()))
+                for path in Path(biotrainer_result.config["log_dir"]).iterdir()
+                if path.is_file() and path.suffix != ".log"
+            ]
 
         return TaskDTO(status=TaskStatus.FINISHED,
                        biocentral_model_result=BiocentralModelResult(model_result=biotrainer_result,
                                                                      logging_file="",
-                                                                     checkpoints=[],
+                                                                     checkpoints=checkpoints,
                                                                      onnx_checkpoint=None))
