@@ -39,10 +39,12 @@ class UdonPred(BaseModel):
             outputs=[
                 ModelOutputMetaData(
                     name="disorder_trizod",
-                    # TODO Improve description
-                    description="Disorder scores (TriZOD)",
+                    description="Disorder probability-like scores in [0, 1] (TriZOD): "
+                    "higher values indicate disorder",
                     output_type=OutputType.PER_RESIDUE,
                     value_type="float",
+                    value_range=(0.0, 1.0),
+                    higher_is="disordered",
                 )
             ],
             model_size="1.1 MB",
