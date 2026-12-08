@@ -267,65 +267,64 @@ class _EngineeringHubViewState extends State<EngineeringHubView> {
   );
 
   Widget _content(EngineeringHubState state) {
-    final selectedIndex = state.campaigns.indexWhere((campaign) => campaign.id == state.selectedId);
-    final index = state.section == EngineeringSection.newCampaign
-        ? state.campaigns.length
-        : state.section == EngineeringSection.settings
-        ? state.campaigns.length + 1
-        : selectedIndex < 0
-        ? state.campaigns.length + 2
-        : selectedIndex;
-    return IndexedStack(
-      index: index,
-      children: [
-        for (final campaign in state.campaigns)
-          KeyedSubtree(
-            key: ValueKey(campaign.id),
-            child: IndexedStack(
-              index: state.section.index.clamp(0, 4),
-              children: [
-                EngineeringOverviewPage(
-                  campaign: campaign,
-                  onOpenRound: (index) => _section(EngineeringSection.rounds, roundIndex: index),
-                  onOpenHistory: () => _section(EngineeringSection.history),
-                ),
-                EngineeringRoundsPage(
-                  campaign: campaign,
-                  initialRoundIndex: campaign.id == state.selectedId ? state.roundIndex : null,
-                  onRoundSelected: (index) => _section(EngineeringSection.rounds, roundIndex: index),
-                ),
-                EngineeringRoundsPage(campaign: campaign, history: true),
-                EngineeringLineagePage(
-                  campaign: campaign,
-                  onOpenRound: (index) => _section(EngineeringSection.rounds, roundIndex: index),
-                ),
-                EngineeringMutationsPage(campaign: campaign, addRuleRequest: _positionRuleRequests[campaign.id] ?? 0),
-              ],
-            ),
-          ),
-        NewEngineeringCampaignView(
-          key: ValueKey('wizard-$_wizardGeneration'),
-          source: _source,
-          onSourceSelected: _newCampaign,
-          onCreated: (campaign) {
-            context.read<EngineeringHubBloc>().add(EngineeringCampaignSelected(campaign.id));
-            _section(EngineeringSection.overview);
-          },
+    if (state.section == EngineeringSection.newCampaign) {
+      return NewEngineeringCampaignView(
+        key: ValueKey('wizard-$_wizardGeneration'),
+        source: _source,
+        onSourceSelected: _newCampaign,
+        onCreated: (campaign) {
+          context.read<EngineeringHubBloc>().add(EngineeringCampaignSelected(campaign.id));
+          _section(EngineeringSection.overview);
+        },
+      );
+    }
+    if (state.section == EngineeringSection.settings) {
+      return const Padding(
+        key: ValueKey('settings'),
+        padding: EdgeInsets.fromLTRB(40, 32, 40, 32),
+        child: BiocentralPageHeader(
+          title: 'Settings',
+          description: 'Apply to all protein engineering campaigns. No settings yet.',
         ),
-        const Padding(
-          key: ValueKey('settings'),
-          padding: EdgeInsets.fromLTRB(40, 32, 40, 32),
-          child: BiocentralPageHeader(
-            title: 'Settings',
-            description: 'Apply to all protein engineering campaigns. No settings yet.',
-          ),
-        ),
-        BiocentralEmptyState(
-          key: const ValueKey('empty'),
-          message: 'Start your first campaign',
-          action: ElevatedButton(onPressed: () => _newCampaign(), child: const Text('New campaign')),
-        ),
-      ],
-    );
+      );
+    }
+    final campaign = state.selectedCampaign;
+    if (campaign == null) {
+      return BiocentralEmptyState(
+        key: const ValueKey('empty'),
+        message: 'Start your first campaign',
+        action: ElevatedButton(onPressed: () => _newCampaign(), child: const Text('New campaign')),
+      );
+    }
+    return switch (state.section) {
+      EngineeringSection.overview => EngineeringOverviewPage(
+        key: ValueKey('${campaign.id}-overview'),
+        campaign: campaign,
+        onOpenRound: (index) => _section(EngineeringSection.rounds, roundIndex: index),
+        onOpenHistory: () => _section(EngineeringSection.history),
+      ),
+      EngineeringSection.rounds => EngineeringRoundsPage(
+        key: ValueKey('${campaign.id}-rounds'),
+        campaign: campaign,
+        initialRoundIndex: state.roundIndex,
+        onRoundSelected: (index) => _section(EngineeringSection.rounds, roundIndex: index),
+      ),
+      EngineeringSection.history => EngineeringRoundsPage(
+        key: ValueKey('${campaign.id}-history'),
+        campaign: campaign,
+        history: true,
+      ),
+      EngineeringSection.lineage => EngineeringLineagePage(
+        key: ValueKey('${campaign.id}-lineage'),
+        campaign: campaign,
+        onOpenRound: (index) => _section(EngineeringSection.rounds, roundIndex: index),
+      ),
+      EngineeringSection.mutations => EngineeringMutationsPage(
+        key: ValueKey('${campaign.id}-mutations'),
+        campaign: campaign,
+        addRuleRequest: _positionRuleRequests[campaign.id] ?? 0,
+      ),
+      EngineeringSection.newCampaign || EngineeringSection.settings => const SizedBox.shrink(),
+    };
   }
 }
