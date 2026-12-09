@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:biocentral/sdk/model/biocentral_protein.dart';
+import 'package:biocentral/sdk/presentation/plots/biocentral_bar_plot.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_entity_navigator.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:flutter/material.dart';
@@ -79,6 +82,35 @@ class _SingleProteinViewState extends State<SingleProteinView> with AutomaticKee
   bool get wantKeepAlive => true;
 }
 
+
+class _InfoCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final String? sub;
+  final String? tooltip;
+
+  const _InfoCard({required this.label, required this.value, this.sub, this.tooltip});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final card = Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.textTheme.labelSmall),
+            Text(value, style: theme.textTheme.titleMedium),
+            if (sub != null) Text(sub!, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+    return tooltip == null ? card : Tooltip(message: tooltip!, child: card);
+  }
+}
+
 /// Normal visualization mode: all protein attributes and analysis results
 class ProteinVisualization extends StatelessWidget {
   final BiocentralProtein protein;
@@ -99,33 +131,17 @@ class ProteinVisualization extends StatelessWidget {
         if (!protein.hasAnalysis)
           const Text('No analysis available. Run the "Analyze proteins" command in the Commands tab.')
         else ...[
-          Text('Per-sequence features (predicted)', style: Theme.of(context).textTheme.titleMedium),
+          Text('Per-sequence features (predicted)', style: theme.textTheme.titleMedium),
           _buildSummaryCards(context),
           const Divider(),
           const SizedBox(height: 8),
-          ResidueTrackViewer(protein: protein),
+          // Key by id, so that the viewer state (zoom, visibility) is reset for another protein
+          ResidueTrackViewer(key: ValueKey(protein.id), protein: protein),
           const Divider(),
           const SizedBox(height: 8),
           _buildProtParam(context),
         ],
       ],
-    );
-  }
-
-  Widget _card(BuildContext context, String label, String value, {String? sub}) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: theme.textTheme.labelSmall),
-            Text(value, style: theme.textTheme.titleMedium),
-            if (sub != null) Text(sub, style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
     );
   }
 
@@ -146,39 +162,94 @@ class ProteinVisualization extends StatelessWidget {
 
   Widget _buildSummaryCards(BuildContext context) {
     final ppl = protein.perplexity;
-    return Column(
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (meta, value) in protein.sequenceClassOutputs)
-              _card(context, meta.name, value, sub: meta.description),
-            if (ppl != null)
-              _card(context, 'Perplexity', ppl.toStringAsFixed(2), sub: protein.analysisResult!.perplexity.method.name),
-            for (final track in protein.valueTracks) _valueSummary(context, track),
-          ],
-        ),
+        for (final (meta, value) in protein.sequenceClassOutputs)
+          _InfoCard(label: meta.name, value: value, sub: meta.description, tooltip: meta.description),
+        if (ppl != null)
+          _InfoCard(
+            label: 'Perplexity',
+            value: ppl.toStringAsFixed(2),
+            sub: protein.analysisResult!.perplexity.method.name,
+            tooltip: 'How well the protein language model predicts this sequence. Lower values mean the sequence is '
+                'more "expected" by the model.',
+          ),
+        for (final track in protein.valueTracks) _valueSummary(track),
+        ..._consensusSummary(),
       ],
     );
   }
 
   /// Fraction of residues called disordered, using the metadata direction and threshold
-  Widget _valueSummary(BuildContext context, ValueTrack track) {
+  Widget _valueSummary(ValueTrack track) {
     final meta = track.metadata;
     final threshold = meta?.threshold;
     if (meta == null || threshold == null || meta.higherIs == null || track.values.isEmpty) {
       return const SizedBox.shrink();
     }
-    final higherIsOrdered = meta.higherIs == 'ordered';
-    final count = track.values.where((v) => higherIsOrdered ? v < threshold : v > threshold).length;
+    int count = 0;
+    for (int i = 0; i < track.length; i++) {
+      if (track.isDisordered(i) == true) {
+        count++;
+      }
+    }
     final pct = (100 * count / track.values.length).toStringAsFixed(1);
-    return _card(
-      context,
-      'Disordered (${meta.name})',
-      '$pct %',
+    return _InfoCard(
+      label: 'Disordered (${meta.name})',
+      value: '$pct %',
       sub: 'threshold $threshold, higher = ${meta.higherIs}',
+      tooltip: 'Fraction of residues this predictor calls disordered. ${meta.description}',
     );
+  }
+
+  List<Widget> _consensusSummary() {
+    final track = protein.disorderConsensusTrack;
+    if (track == null || track.values.isEmpty) {
+      return [];
+    }
+    int count(String c) => c.isEmpty ? 0 : track.values.split('').where((x) => x == c).length;
+    String pct(int n) => (100 * n / track.values.length).toStringAsFixed(1);
+    final both = count('D');
+    final none = count('O');
+    final agree = both + none;
+    return [
+      _InfoCard(
+        label: 'Disorder agreement',
+        value: '${pct(agree)} %',
+        sub: 'both disordered ${pct(both)} %, both ordered ${pct(none)} %',
+        tooltip: 'Fraction of residues where both disorder predictors give the same call (ordered or disordered).',
+      ),
+    ];
+  }
+
+  static const Map<String, String> _protParamExplanations = {
+    'Molecular weight': 'Sum of the average masses of all residues plus one water molecule, in Dalton.',
+    'Theoretical pI': 'pH at which the protein carries no net electrical charge.',
+    'Negative residues': 'Number of Asp + Glu residues (negatively charged at neutral pH).',
+    'Positive residues': 'Number of Arg + Lys residues (positively charged at neutral pH).',
+    'Formula': 'Atomic composition of the protein (elements and counts).',
+    'Extinction (cystines)': 'Molar extinction coefficient at 280 nm in water, assuming all Cys pairs form cystines. '
+        'Used to estimate protein concentration.',
+    'Extinction (reduced)': 'Molar extinction coefficient at 280 nm in water, assuming all Cys residues are reduced.',
+    'N-terminal residue': 'First residue of the sequence, which determines the half-life by the N-end rule.',
+    'Half-life (mammalian)': 'Estimated time until half of the protein is degraded (N-end rule, mammalian '
+        'reticulocytes in vitro). ">" means a lower bound.',
+    'Half-life (yeast)': 'Estimated half-life in yeast in vivo (N-end rule). ">" means a lower bound.',
+    'Half-life (E. coli)': 'Estimated half-life in E. coli in vivo (N-end rule). ">" means a lower bound.',
+    'Instability index': 'Estimate of in vitro stability based on dipeptide composition. '
+        'Values above 40 predict an unstable protein.',
+    'Aliphatic index': 'Relative volume occupied by aliphatic side chains (Ala, Val, Ile, Leu). '
+        'Higher values indicate higher thermostability.',
+    'GRAVY': 'Grand average of hydropathicity: mean hydrophobicity of all residues. '
+        'Positive values are hydrophobic, negative values are hydrophilic.',
+  };
+
+  /// Chemical notation: digits as subscripts (C5220H7993 -> C₅₂₂₀H₇₉₉₃)
+  static String _subscriptNumbers(String formula) {
+    const subs = '₀₁₂₃₄₅₆₇₈₉';
+    return formula.replaceAllMapped(RegExp(r'\d'), (m) => subs[int.parse(m[0]!)]);
   }
 
   Widget _buildProtParam(BuildContext context) {
@@ -187,62 +258,58 @@ class ProteinVisualization extends StatelessWidget {
       return const SizedBox.shrink();
     }
     String hl(HalfLife h) => h.hours == null ? 'n/a' : '${h.isLowerBound == true ? '>' : ''}${h.hours} h';
-    final rows = <(String, String)>[
-      ('Molecular weight', '${p.molecularWeight} Da'),
-      ('Theoretical pI', '${p.theoreticalPi}'),
-      ('Negative / positive residues', '${p.nNegative} / ${p.nPositive}'),
-      ('Formula', '${p.formula} (${p.nAtoms} atoms)'),
-      ('Extinction (cystines)', '${p.extinctionCystines.coefficient} (Abs 0.1% ${p.extinctionCystines.abs01Percent})'),
-      ('Extinction (reduced)', '${p.extinctionReduced.coefficient} (Abs 0.1% ${p.extinctionReduced.abs01Percent})'),
-      ('N-terminal residue', p.nTerminalResidue),
-      (
-        'Half-life mammalian / yeast / E. coli',
-        '${hl(p.halfLifeMammalian)} / ${hl(p.halfLifeYeast)} / ${hl(p.halfLifeEColi)}',
-      ),
-      ('Instability index', '${p.instabilityIndex} (${p.isStable ? 'stable' : 'unstable'})'),
-      ('Aliphatic index', '${p.aliphaticIndex}'),
-      ('GRAVY', '${p.gravy}'),
+    final cards = <(String, String, String?)>[
+      ('Molecular weight', '${p.molecularWeight} Da', null),
+      ('Theoretical pI', '${p.theoreticalPi}', null),
+      ('Negative residues', '${p.nNegative}', null),
+      ('Positive residues', '${p.nPositive}', null),
+      ('Formula', _subscriptNumbers(p.formula), '${p.nAtoms} atoms'),
+      ('Extinction (cystines)', '${p.extinctionCystines.coefficient}', 'Abs 0.1%: ${p.extinctionCystines.abs01Percent}'),
+      ('Extinction (reduced)', '${p.extinctionReduced.coefficient}', 'Abs 0.1%: ${p.extinctionReduced.abs01Percent}'),
+      ('N-terminal residue', p.nTerminalResidue, null),
+      ('Half-life (mammalian)', hl(p.halfLifeMammalian), null),
+      ('Half-life (yeast)', hl(p.halfLifeYeast), null),
+      ('Half-life (E. coli)', hl(p.halfLifeEColi), null),
+      ('Instability index', '${p.instabilityIndex}', p.isStable ? 'stable' : 'unstable'),
+      ('Aliphatic index', '${p.aliphaticIndex}', null),
+      ('GRAVY', '${p.gravy}', null),
     ];
-    final composition = p.composition.entries.where((e) => e.value.count > 0).toList()
-      ..sort((a, b) => b.value.count.compareTo(a.value.count));
+    final Map<String, double> composition = {
+      for (final e in p.composition.entries)
+        if (e.value.count > 0) e.key: e.value.percent.toDouble(),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Physico-chemical properties (ProtParam, calculated)', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        Table(
-          columnWidths: const {0: IntrinsicColumnWidth()},
-          children: rows
-              .map(
-                (r) => TableRow(
-                  children: [
-                    Padding(padding: const EdgeInsets.only(right: 16, bottom: 2), child: Text(r.$1)),
-                    Text(r.$2),
-                  ],
-                ),
-              )
-              .toList(),
-        ),
-        const SizedBox(height: 8),
-        const Text('Amino acid composition'),
         Wrap(
-          spacing: 6,
-          runSpacing: 2,
-          children: composition
-              .map(
-                (e) => Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text('${e.key}: ${e.value.count} (${e.value.percent}%)'),
-                ),
-              )
-              .toList(),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in cards) _InfoCard(label: c.$1, value: c.$2, sub: c.$3, tooltip: _protParamExplanations[c.$1]),
+          ],
         ),
+        const SizedBox(height: 12),
+        Text('Amino acid composition (%)', style: Theme.of(context).textTheme.titleSmall),
+        if (composition.isNotEmpty)
+          SizedBox(
+            height: 260,
+            child: BiocentralBarPlot(
+              data: BiocentralBarPlotData.withoutErrors(composition),
+              yAxisLabel: '%',
+              maxLabelLength: 3,
+            ),
+          ),
       ],
     );
   }
 }
 
-/// Zoomable viewer with aligned per-residue class and value tracks
+/// Legend entry: color, label and explanation
+typedef _LegendEntry = (Color, String, String);
+
+/// Zoomable viewer with aligned, collapsible per-residue class and value tracks
 class ResidueTrackViewer extends StatefulWidget {
   final BiocentralProtein protein;
 
@@ -253,7 +320,7 @@ class ResidueTrackViewer extends StatefulWidget {
 }
 
 class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
-  static const double _labelWidth = 150;
+  static const double _labelWidth = 170;
   static const List<Color> _palette = [
     Color(0xFF2563EB),
     Color(0xFF16A34A),
@@ -267,18 +334,31 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
     Color(0xFFEA580C),
   ];
 
+  static const Map<String, (Color, String, String)> _consensusClasses = {
+    'D': (Color(0xFFDC2626), 'Both disordered', 'Both predictors call the residue disordered'),
+    'O': (Color(0xFFBBF7D0), 'Both ordered', 'Both predictors call the residue ordered'),
+    'x': (Color(0xFF181817), 'Disagreement', 'Prediction methods disagree'),
+  };
+
   late RangeValues _window; // 1-based inclusive residue window
   int? _hover; // 1-based
+  String? _distributionTrack;
+  final Set<String> _hidden = {};
 
   int get _n => widget.protein.sequence.seq.length;
+
+  double get _max => _n.toDouble().clamp(2, double.infinity);
 
   @override
   void initState() {
     super.initState();
-    _window = RangeValues(1, _n.toDouble().clamp(2, double.infinity));
+    _window = RangeValues(1, _max);
   }
 
   Color _classColor(ClassTrack track, String c) {
+    if (track.name == BiocentralProtein.disorderConsensusName) {
+      return _consensusClasses[c]?.$1 ?? Colors.grey;
+    }
     final classes = track.metadata?.classes?.toList() ?? [];
     final idx = classes.indexWhere((cl) => cl.shortcut == c);
     // "none" classes (e.g. '-') are drawn transparent
@@ -288,31 +368,84 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
     return _palette[(idx < 0 ? c.codeUnitAt(0) : idx) % _palette.length];
   }
 
+  List<_LegendEntry> _legendEntries(ClassTrack t) {
+    if (t.name == BiocentralProtein.disorderConsensusName) {
+      return _consensusClasses.values.map((e) => (e.$1, e.$2, e.$3)).toList();
+    }
+    return [
+      for (final c in t.metadata?.classes?.toList() ?? <OutputClass>[])
+        (_classColor(t, c.shortcut), '${c.shortcut} ${c.label}', c.description),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final classTracks = widget.protein.classTracks;
+    final classTracks = [...widget.protein.classTracks];
+    final consensus = widget.protein.disorderConsensusTrack;
     final valueTracks = widget.protein.valueTracks;
     final start = _window.start.round();
     final end = _window.end.round();
     final span = (end - start + 1).clamp(1, _n);
+    final allNames = [
+      ...classTracks.map((t) => t.name),
+      ...valueTracks.map((t) => t.name),
+      if (consensus != null) consensus.name,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Per-residue features (predicted)', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final name in allNames)
+              FilterChip(
+                visualDensity: VisualDensity.compact,
+                label: Text(name),
+                selected: !_hidden.contains(name),
+                onSelected: (_) => _toggle(name),
+              ),
+            TextButton(onPressed: () => setState(_hidden.clear), child: const Text('Show all')),
+            TextButton(onPressed: () => setState(() => _hidden.addAll(allNames)), child: const Text('Hide all')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // Slider is aligned with the plot area of the tracks
         Row(
           children: [
-            Text('Residues $start-$end ($span aa)'),
+            SizedBox(
+              width: _labelWidth,
+              child: Text('Residues $start-$end ($span aa)', style: Theme.of(context).textTheme.bodySmall),
+            ),
             Expanded(
-              child: RangeSlider(
-                min: 1,
-                max: _n.toDouble().clamp(2, double.infinity),
-                values: _window,
-                onChanged: (v) => setState(() => _window = RangeValues(v.start.roundToDouble(), v.end.roundToDouble())),
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  rangeTrackShape: const _FullWidthRangeTrackShape(),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 0),
+                  trackHeight: 6,
+                ),
+                child: RangeSlider(
+                  min: 1,
+                  max: _max,
+                  values: _window,
+                  onChanged: (v) => setState(() => _window = RangeValues(v.start.roundToDouble(), v.end.roundToDouble())),
+                ),
               ),
             ),
-            TextButton(
-              onPressed: () => setState(() => _window = RangeValues(1, _n.toDouble().clamp(2, double.infinity))),
-              child: const Text('Reset'),
+            TextButton(onPressed: () => setState(() => _window = RangeValues(1, _max)), child: const Text('Reset')),
+          ],
+        ),
+        Row(
+          children: [
+            const SizedBox(width: _labelWidth),
+            Expanded(
+              child: CustomPaint(
+                size: const Size.fromHeight(22),
+                painter: _RulerPainter(start: start, end: end, color: Theme.of(context).colorScheme.onSurface),
+              ),
             ),
           ],
         ),
@@ -328,13 +461,33 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
                 }
                 setState(() => _hover = (start + (x / plotWidth * span).floor()).clamp(1, _n));
               },
-              onExit: (_) => setState(() => _hover = null),
-              child: Stack(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                // Click zooms to the hovered residue
+                onTapUp: (d) {
+                  final x = d.localPosition.dx - _labelWidth;
+                  if (x < 0 || x > plotWidth) {
+                    return;
+                  }
+                  final r = (start + (x / plotWidth * span).floor()).clamp(1, _n);
+                  setState(() => _window = RangeValues(r.toDouble(), r.toDouble()));
+                },
+                child: Stack(
                 children: [
                   Column(
                     children: [
-                      for (final t in classTracks) _row(t.name, t.description, 18, _classPainter(t, start, end)),
-                      for (final t in valueTracks) _row(t.name, t.description, 64, _valuePainter(t, start, end)),
+                      for (final t in classTracks)
+                        _trackBlock(t.name, t.description, 18, _classPainter(t, start, end), _legendEntries(t)),
+                      for (final t in valueTracks)
+                        _trackBlock(t.name, t.description, 64, _valuePainter(t, start, end), const [], note: _valueNote(t)),
+                      if (consensus != null)
+                        _trackBlock(
+                          consensus.name,
+                          consensus.description,
+                          18,
+                          _classPainter(consensus, start, end),
+                          _legendEntries(consensus),
+                        ),
                     ],
                   ),
                   if (_hover != null)
@@ -342,36 +495,167 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
                       left: _labelWidth + (_hover! - start + 0.5) / span * plotWidth,
                       top: 0,
                       bottom: 0,
-                      child: Container(width: 1, color: Colors.black54),
+                      child: IgnorePointer(child: Container(width: 1, color: Colors.black54)),
                     ),
                 ],
+              ),
               ),
             );
           },
         ),
         const SizedBox(height: 8),
-        if (_hover != null) _tooltip(context, _hover!) else const Text('Hover over the tracks for residue details.'),
-        const SizedBox(height: 8),
-        for (final t in classTracks) _legend(t),
+        if (_hover != null)
+          _tooltip(context, _hover!, [...classTracks, if (consensus != null) consensus])
+        else
+          const Text('Hover over the tracks for residue details, click to zoom to a residue.'),
+        const Divider(),
+        _distribution(context, [...classTracks, if (consensus != null) consensus], valueTracks),
       ],
     );
   }
 
-  Widget _row(String title, String tooltip, double height, CustomPainter painter) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _labelWidth,
-            child: Tooltip(
-              message: tooltip,
-              child: Text(title, overflow: TextOverflow.ellipsis),
+  Widget _distribution(BuildContext context, List<ClassTrack> classTracks, List<ValueTrack> valueTracks) {
+    final names = [...classTracks.map((t) => t.name), ...valueTracks.map((t) => t.name)];
+    if (names.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final selected = names.contains(_distributionTrack) ? _distributionTrack! : names.first;
+    final Map<String, double> data = {};
+    final classTrack = classTracks.where((t) => t.name == selected).firstOrNull;
+    if (classTrack != null) {
+      for (final c in classTrack.values.split('')) {
+        data[c] = (data[c] ?? 0) + 1;
+      }
+    } else {
+      final values = valueTracks.firstWhere((t) => t.name == selected).values;
+      if (values.isNotEmpty) {
+        final lo = values.reduce(math.min);
+        final hi = values.reduce(math.max);
+        const bins = 20;
+        final width = (hi - lo) <= 0 ? 1.0 : (hi - lo) / bins;
+        final counts = List<double>.filled(bins, 0);
+        for (final v in values) {
+          counts[((v - lo) / width).floor().clamp(0, bins - 1)]++;
+        }
+        for (int i = 0; i < bins; i++) {
+          data[(lo + i * width).toStringAsFixed(2)] = counts[i];
+        }
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Distribution', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        BiocentralEntityNavigator(
+          entityLabel: 'Track',
+          entityIds: names,
+          selectedId: selected,
+          onSelected: (id) => setState(() => _distributionTrack = id),
+        ),
+        if (data.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 48.0),
+            child: SizedBox(
+              height: 260,
+              child: BiocentralBarPlot(
+                data: BiocentralBarPlotData.withoutErrors(data),
+                yAxisLabel: 'Residues',
+                maxLabelLength: 6,
+              ),
             ),
           ),
-          Expanded(
-            child: CustomPaint(size: Size.fromHeight(height), painter: painter),
+      ],
+    );
+  }
+
+  void _toggle(String name) => setState(() {
+    if (!_hidden.remove(name)) {
+      _hidden.add(name);
+    }
+  });
+
+  String? _valueNote(ValueTrack t) {
+    final meta = t.metadata;
+    final parts = <String>[t.description];
+    if (meta?.threshold != null) {
+      parts.add('Red line: threshold ${meta!.threshold}${meta.higherIs != null ? ' (higher = ${meta.higherIs})' : ''}.');
+    }
+    return parts.join(' ');
+  }
+
+  /// A track with its header (collapse toggle + label), the plot and its legend directly below
+  Widget _trackBlock(
+    String title,
+    String tooltip,
+    double height,
+    CustomPainter painter,
+    List<_LegendEntry> legend, {
+    String? note,
+  }) {
+    final hidden = _hidden.contains(title);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: _labelWidth,
+                child: InkWell(
+                  onTap: () => _toggle(title),
+                  child: Row(
+                    children: [
+                      Icon(hidden ? Icons.chevron_right : Icons.expand_more, size: 18),
+                      Expanded(
+                        child: Tooltip(
+                          message: tooltip,
+                          child: Text(title, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: hidden
+                    ? Divider(height: 1, color: Colors.grey.withValues(alpha: 0.4))
+                    : CustomPaint(size: Size.fromHeight(height), painter: painter),
+              ),
+            ],
           ),
+          if (!hidden && (legend.isNotEmpty || note != null))
+            Padding(
+              padding: const EdgeInsets.only(left: _labelWidth, top: 2),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (note != null) Text(note, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  for (final (color, label, description) in legend)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: color,
+                            border: Border.all(color: Colors.grey.withValues(alpha: 0.5), width: 0.5),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: description,
+                          child: Text(label, style: const TextStyle(fontSize: 11)),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -401,49 +685,80 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
     );
   }
 
-  Widget _tooltip(BuildContext context, int residue) {
+  Widget _tooltip(BuildContext context, int residue, List<ClassTrack> classTracks) {
     final i = residue - 1;
-    final parts = <String>['Residue $residue ${widget.protein.sequence.seq[i]}'];
-    for (final t in widget.protein.classTracks) {
+    final chips = <Widget>[
+      Chip(
+        visualDensity: VisualDensity.compact,
+        label: Text('Residue $residue ${widget.protein.sequence.seq[i]}'),
+      ),
+    ];
+    Widget chip(String text, Color? color) => Chip(
+      visualDensity: VisualDensity.compact,
+      avatar: color == null ? null : CircleAvatar(backgroundColor: color),
+      label: Text(text),
+    );
+    for (final t in classTracks) {
       if (i < t.values.length) {
         final c = t.values[i];
-        final cl = t.classOf(c);
-        parts.add('${t.name}: ${cl != null ? cl.label : c}');
+        final String label = t.name == BiocentralProtein.disorderConsensusName
+            ? (_consensusClasses[c]?.$2 ?? c)
+            : (t.classOf(c)?.label ?? c);
+        chips.add(chip('${t.name}: $label', _classColor(t, c)));
       }
     }
     for (final t in widget.protein.valueTracks) {
       if (i < t.values.length) {
-        parts.add('${t.name}: ${t.values[i].toStringAsFixed(3)}');
+        chips.add(chip('${t.name}: ${t.values[i].toStringAsFixed(3)}', null));
       }
     }
-    return Text(parts.join('   |   '));
+    return Wrap(spacing: 6, runSpacing: 4, children: chips);
+  }
+}
+
+/// Range slider track spanning the full width, so that residue positions line up with the plots
+class _FullWidthRangeTrackShape extends RoundedRectRangeSliderTrackShape {
+  const _FullWidthRangeTrackShape();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final double height = sliderTheme.trackHeight ?? 4;
+    return Rect.fromLTWH(offset.dx, offset.dy + (parentBox.size.height - height) / 2, parentBox.size.width, height);
+  }
+}
+
+class _RulerPainter extends CustomPainter {
+  final int start;
+  final int end;
+  final Color color;
+
+  _RulerPainter({required this.start, required this.end, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final span = end - start + 1;
+    final step = span > 600 ? 100 : (span > 250 ? 50 : (span > 100 ? 25 : (span > 30 ? 10 : 5)));
+    final w = size.width / span;
+    final paint = Paint()..color = color.withValues(alpha: 0.5);
+    for (int t = ((start + step - 1) ~/ step) * step; t <= end; t += step) {
+      final x = (t - start + 0.5) * w;
+      canvas.drawLine(Offset(x, size.height - 5), Offset(x, size.height), paint);
+      final tp = TextPainter(
+        text: TextSpan(text: '$t', style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.7))),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(x - tp.width / 2, size.height - 6 - tp.height));
+    }
   }
 
-  Widget _legend(ClassTrack t) {
-    final classes = t.metadata?.classes?.toList() ?? [];
-    if (classes.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Wrap(
-        spacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text('${t.name}:', style: const TextStyle(fontWeight: FontWeight.bold)),
-          for (final c in classes)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(width: 12, height: 12, color: _classColor(t, c.shortcut)),
-                const SizedBox(width: 4),
-                Tooltip(message: c.description, child: Text('${c.shortcut} ${c.label}')),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(covariant _RulerPainter old) => old.start != start || old.end != end;
 }
 
 class _ClassTrackPainter extends CustomPainter {
@@ -459,17 +774,17 @@ class _ClassTrackPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = Colors.grey.withValues(alpha: 0.12));
     final span = end - start + 1;
     final w = size.width / span;
+    // Residues are 1-based; values[i - 1] is residue i. A run ends at i if residue i + 1 differs.
     int runStart = start;
     for (int i = start; i <= end && i <= values.length; i++) {
       final isLast = i == end || i == values.length;
       if (isLast || values[i] != values[i - 1]) {
-        final runEnd = isLast ? i : i - 1;
         final color = colors[values[runStart - 1]] ?? Colors.grey;
         canvas.drawRect(
-          Rect.fromLTRB((runStart - start) * w, 0, (runEnd - start + 1) * w + 0.5, size.height),
+          Rect.fromLTRB((runStart - start) * w, 0, (i - start + 1) * w + 0.5, size.height),
           Paint()..color = color,
         );
-        runStart = i;
+        runStart = i + 1;
       }
     }
   }
