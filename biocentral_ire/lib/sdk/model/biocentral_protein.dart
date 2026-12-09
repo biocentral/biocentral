@@ -1,6 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral_api/biocentral_api.dart';
-import 'package:biocentral_api/src/serializers.dart' show standardSerializers;
 
 /// A per-residue track (class string or numeric values) in a source-independent form,
 /// so it can be shown for predictions now and for ground truth data (compare mode) later.
@@ -39,6 +40,17 @@ class ValueTrack extends ResidueTrack {
 
   @override
   int get length => values.length;
+
+  /// Whether residue [i] (0-based) is called disordered, based on the metadata threshold and direction.
+  /// Null if the metadata does not allow a call.
+  bool? isDisordered(int i) {
+    final threshold = metadata?.threshold;
+    final higherIs = metadata?.higherIs;
+    if (threshold == null || higherIs == null || i < 0 || i >= values.length) {
+      return null;
+    }
+    return higherIs == 'ordered' ? values[i] < threshold : values[i] > threshold;
+  }
 }
 
 /// A protein with an optional server analysis result attached
@@ -117,6 +129,33 @@ class BiocentralProtein extends Protein {
       return [];
     }
     return [_valueTrack(r.disorderSeth), _valueTrack(r.disorderUdonpred)];
+  }
+
+  static const String disorderConsensusName = 'disorder_consensus';
+
+  /// Unified disorder track over both disorder predictors.
+  /// D = both disordered, O = both ordered, s = only the first predictor (Seth), u = only the second (UdonPred)
+  ClassTrack? get disorderConsensusTrack {
+    final tracks = valueTracks;
+    if (tracks.length < 2) {
+      return null;
+    }
+    final a = tracks[0];
+    final b = tracks[1];
+    final buffer = StringBuffer();
+    for (int i = 0; i < math.min(a.length, b.length); i++) {
+      final da = a.isDisordered(i);
+      final db = b.isDisordered(i);
+      if (da == null || db == null) {
+        return null;
+      }
+      buffer.write(da && db ? 'D' : (!da && !db ? 'O' : 'x'));
+    }
+    return ClassTrack(
+      name: disorderConsensusName,
+      description: 'Agreement of ${a.name} and ${b.name} disorder calls (using each predictor\'s threshold)',
+      values: buffer.toString(),
+    );
   }
 
   /// Per-sequence predictions as (output metadata, value)
