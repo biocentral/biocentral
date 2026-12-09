@@ -45,6 +45,7 @@ class UdonPred(BaseModel):
                     value_type="float",
                     value_range=(0.0, 1.0),
                     higher_is="disordered",
+                    threshold=0.35,
                 )
             ],
             model_size="1.1 MB",
