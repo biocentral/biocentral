@@ -60,7 +60,7 @@ class _$PerSequenceClassOutputKindEnumSerializer
 
 class _$PerSequenceClassOutput extends PerSequenceClassOutput {
   @override
-  final PerSequenceClassOutputKindEnum? kind;
+  final PerSequenceClassOutputKindEnum kind;
   @override
   final ModelOutputMetaData output;
   @override
@@ -71,7 +71,7 @@ class _$PerSequenceClassOutput extends PerSequenceClassOutput {
       (PerSequenceClassOutputBuilder()..update(updates))._build();
 
   _$PerSequenceClassOutput._(
-      {this.kind, required this.output, required this.values})
+      {required this.kind, required this.output, required this.values})
       : super._();
   @override
   PerSequenceClassOutput rebuild(
@@ -161,7 +161,8 @@ class PerSequenceClassOutputBuilder
     try {
       _$result = _$v ??
           _$PerSequenceClassOutput._(
-            kind: kind,
+            kind: BuiltValueNullFieldError.checkNotNull(
+                kind, r'PerSequenceClassOutput', 'kind'),
             output: output.build(),
             values: BuiltValueNullFieldError.checkNotNull(
                 values, r'PerSequenceClassOutput', 'values'),

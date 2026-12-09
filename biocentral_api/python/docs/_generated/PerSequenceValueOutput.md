@@ -6,7 +6,7 @@ Per-sequence continuous output.
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **str** |  | [optional] [default to 'per_sequence_value']
+**kind** | **str** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output, including value range and unit | 
 **values** | **float** | Value of the sequence | 
 

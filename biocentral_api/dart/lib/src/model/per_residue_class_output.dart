@@ -19,7 +19,7 @@ part 'per_residue_class_output.g.dart';
 @BuiltValue()
 abstract class PerResidueClassOutput implements Built<PerResidueClassOutput, PerResidueClassOutputBuilder> {
   @BuiltValueField(wireName: r'kind')
-  PerResidueClassOutputKindEnum? get kind;
+  PerResidueClassOutputKindEnum get kind;
   // enum kindEnum {  per_residue_class,  };
 
   /// Metadata of the output, including its classes
@@ -35,8 +35,7 @@ abstract class PerResidueClassOutput implements Built<PerResidueClassOutput, Per
   factory PerResidueClassOutput([void updates(PerResidueClassOutputBuilder b)]) = _$PerResidueClassOutput;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(PerResidueClassOutputBuilder b) => b
-      ..kind = PerResidueClassOutputKindEnum.valueOf('per_residue_class');
+  static void _defaults(PerResidueClassOutputBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PerResidueClassOutput> get serializer => _$PerResidueClassOutputSerializer();
@@ -54,13 +53,11 @@ class _$PerResidueClassOutputSerializer implements PrimitiveSerializer<PerResidu
     PerResidueClassOutput object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.kind != null) {
-      yield r'kind';
-      yield serializers.serialize(
-        object.kind,
-        specifiedType: const FullType(PerResidueClassOutputKindEnum),
-      );
-    }
+    yield r'kind';
+    yield serializers.serialize(
+      object.kind,
+      specifiedType: const FullType(PerResidueClassOutputKindEnum),
+    );
     yield r'output';
     yield serializers.serialize(
       object.output,
@@ -97,9 +94,8 @@ class _$PerResidueClassOutputSerializer implements PrimitiveSerializer<PerResidu
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(PerResidueClassOutputKindEnum),
-          ) as PerResidueClassOutputKindEnum?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(PerResidueClassOutputKindEnum),
+          ) as PerResidueClassOutputKindEnum;
           result.kind = valueDes;
           break;
         case r'output':

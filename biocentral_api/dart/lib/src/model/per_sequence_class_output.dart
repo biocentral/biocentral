@@ -19,7 +19,7 @@ part 'per_sequence_class_output.g.dart';
 @BuiltValue()
 abstract class PerSequenceClassOutput implements Built<PerSequenceClassOutput, PerSequenceClassOutputBuilder> {
   @BuiltValueField(wireName: r'kind')
-  PerSequenceClassOutputKindEnum? get kind;
+  PerSequenceClassOutputKindEnum get kind;
   // enum kindEnum {  per_sequence_class,  };
 
   /// Metadata of the output, including its classes
@@ -35,8 +35,7 @@ abstract class PerSequenceClassOutput implements Built<PerSequenceClassOutput, P
   factory PerSequenceClassOutput([void updates(PerSequenceClassOutputBuilder b)]) = _$PerSequenceClassOutput;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(PerSequenceClassOutputBuilder b) => b
-      ..kind = PerSequenceClassOutputKindEnum.valueOf('per_sequence_class');
+  static void _defaults(PerSequenceClassOutputBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PerSequenceClassOutput> get serializer => _$PerSequenceClassOutputSerializer();
@@ -54,13 +53,11 @@ class _$PerSequenceClassOutputSerializer implements PrimitiveSerializer<PerSeque
     PerSequenceClassOutput object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.kind != null) {
-      yield r'kind';
-      yield serializers.serialize(
-        object.kind,
-        specifiedType: const FullType(PerSequenceClassOutputKindEnum),
-      );
-    }
+    yield r'kind';
+    yield serializers.serialize(
+      object.kind,
+      specifiedType: const FullType(PerSequenceClassOutputKindEnum),
+    );
     yield r'output';
     yield serializers.serialize(
       object.output,
@@ -97,9 +94,8 @@ class _$PerSequenceClassOutputSerializer implements PrimitiveSerializer<PerSeque
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(PerSequenceClassOutputKindEnum),
-          ) as PerSequenceClassOutputKindEnum?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(PerSequenceClassOutputKindEnum),
+          ) as PerSequenceClassOutputKindEnum;
           result.kind = valueDes;
           break;
         case r'output':

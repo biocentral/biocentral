@@ -6,7 +6,7 @@ Mutation-based output (single amino acid variants).
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **str** |  | [optional] [default to 'mutation']
+**kind** | **str** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output | 
 **values** | [**List[MutationScore]**](MutationScore.md) | Mutation scores | 
 

@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Optional
+from typing import Any, ClassVar, Dict, List
 from biocentral_api._generated.models.model_output_meta_data import ModelOutputMetaData
 from typing import Optional, Set
 from typing_extensions import Self
@@ -28,7 +28,7 @@ class PerSequenceClassOutput(BaseModel):
     """
     Per-sequence categorical output.
     """ # noqa: E501
-    kind: Optional[StrictStr] = 'per_sequence_class'
+    kind: StrictStr
     output: ModelOutputMetaData = Field(description="Metadata of the output, including its classes")
     values: StrictStr = Field(description="Class shortcut")
     __properties: ClassVar[List[str]] = ["kind", "output", "values"]
@@ -36,9 +36,6 @@ class PerSequenceClassOutput(BaseModel):
     @field_validator('kind')
     def kind_validate_enum(cls, value):
         """Validates the enum"""
-        if value is None:
-            return value
-
         if value not in set(['per_sequence_class']):
             raise ValueError("must be one of enum values ('per_sequence_class')")
         return value
@@ -97,7 +94,7 @@ class PerSequenceClassOutput(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "kind": obj.get("kind") if obj.get("kind") is not None else 'per_sequence_class',
+            "kind": obj.get("kind"),
             "output": ModelOutputMetaData.from_dict(obj["output"]) if obj.get("output") is not None else None,
             "values": obj.get("values")
         })

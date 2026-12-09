@@ -4,37 +4,43 @@ import 'dart:convert';
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/domain/biocentral_database_column.dart';
+import 'package:biocentral/sdk/domain/biocentral_repository_auto_saver.dart';
 import 'package:biocentral_api/biocentral_api.dart';
+import 'package:biocentral/sdk/model/biocentral_protein.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:fpdart/fpdart.dart';
 
 class ProteinRepository extends BiocentralDatabase<Protein> {
-  final Map<String, Protein> _proteins = {};
+  final Map<String, BiocentralProtein> _proteins = {};
   final Map<String, Set<String>> _sequenceHashToIDs = {};
 
-  ProteinRepository(super.biocentralProjectRepository) : super() {
+  late final BiocentralRepositoryAutoSaver proteinAnalysisResultAutoSaver;
+
+  ProteinRepository(BiocentralProjectRepository? biocentralProjectRepository) : super(biocentralProjectRepository) {
     // EXAMPLE DATA
-    final Protein p1 = Protein(
+    final BiocentralProtein p1 = BiocentralProtein(
       'P05067',
       sequence: AminoAcidSequence(
         'MLPGLALLLLAAWTARALEVPTDGNAGLLAEPQIAMFCGRLNMHMNVQNGKWDSDPSGTKTCIDTKEGILQYCQEVYPELQITNVVEANQPVTIQNWCKRGRKQCKTHPHFVIPYRCLVGEFVSDALLVPDKCKFLHQERMDVCETHLHWHTVAKETCSEKSTNLHDYGMLLPCGIDKFRGVEFVCCPLAEESDNVDSADAEEDDSDVWWGGADTDYADGSEDKVVEVAEEEEVAEVEEEEADDDEDDEDGDEVEEEAEEPYEEATERTTSIATTTTTTTESVEEVVREVCSEQAETGPCRAMISRWYFDVTEGKCAPFFYGGCGGNRNNFDTEEYCMAVCGSAMSQSLLKTTQEPLARDPVKLPTTAASTPDAVDKYLETPGDENEHAHFQKAKERLEAKHRERMSQVMREWEEAERQAKNLPKADKKAVIQHFQEKVESLEQEAANERQQLVETHMARVEAMLNDRRRLALENYITALQAVPPRPRHVFNMLKKYVRAEQKDRQHTLKHFEHVRMVDPKKAAQIRSQVMTHLRVIYERMNQSLSLLYNVPAVAEEIQDEVDELLQKEQNYSDDVLANMISEPRISYGNDALMPSLTETKTTVELLPVNGEFSLDDLQPWHSFGADSVPANTENEVEPVDARPAADRGLTTRPGSGLTNIKTEEISEVKMDAEFRHDSGYEVHHQKLVFFAEDVGSNKGAIIGLMVGGVVIATVIVITLVMLKKKQYTSIHHGVVEVDAAVTPEERHLSKMQQNGYENPTYKFFEQMQN',
       ),
       taxonomy: const Taxonomy(id: 9606),
     );
-    final Protein p2 = Protein(
+    final BiocentralProtein p2 = BiocentralProtein(
       'P17715',
       sequence: AminoAcidSequence(
         'MAPWMHLLTVLALLALWGPNSVQAYSSQHLCGSNLVEALYMTCGRSGFYRPHDRRELEDLQVEQAELGLEAGGLQPSALEMILQKRGIVDQCCNNICTFNQLQNYCNVP',
       ),
       taxonomy: const Taxonomy(id: 10160),
     );
-    final Protein p3 = Protein(
+    final BiocentralProtein p3 = BiocentralProtein(
       'Q56H28',
       sequence: AminoAcidSequence(
         'MSGSFWLLLSFAALTAAQSTTEELAKTFLEKFNHEAEELSYQSSLASWNYNTNITDENVQKMNEAGAKWSAFYEEQSKLAKTYPLAEIHNTTVKRQLQALQQSGSSVLSADKSQRLNTILNAMSTIYSTGKACNPNNPQECLLLEPGLDDIMENSKDYNERLWAWEGWRAEVGKQLRPLYEEYVALKNEMARANNYEDYGDYWRGDYEEEWTDGYNYSRSQLIKDVEHTFTQIKPLYQHLHAYVRAKLMDTYPSRISPTGCLPAHLLGDMWGRFWTNLYPLTVPFGQKPNIDVTDAMVNQSWDARRIFKEAEKFFVSVGLPNMTQGFWENSMLTEPGDSRKVVCHPTAWDLGKGDFRIKMCTKVTMDDFLTAHHEMGHIQYDMAYAVQPFLLRNGANEGFHEAVGEIMSLSAATPNHLKTIGLLSPGFSEDSETEINFLLKQALTIVGTLPFTYMLEKWRWMVFKGEIPKEQWMQKWWEMKREIVGVVEPVPHDETYCDPASLFHVANDYSFIRYYTRTIYQFQFQEALCRIAKHEGPLHKCDISNSSEAGKKLLQMLTLGKSKPWTLALEHVVGEKKMNVTPLLKYFEPLFTWLKEQNRNSFVGWNTDWRPYADQSIKVRISLKSALGDEAYEWNDNEMYLFRSSVAYAMREYFSKVKNQTIPFVEDNVWVSNLKPRISFNFFVTASKNVSDVIPRSEVEEAIRMSRSRINDAFRLDDNSLEFLGIQPTLSPPYQPPVTIWLIVFGVVMGVVVVGIVLLIVSGIRNRRKNNQARSEENPYASVDLSKGENNPGFQHADDVQTSF',
       ),
       taxonomy: const Taxonomy(id: 9685),
     );
-    final Protein p4 = Protein(
+    final BiocentralProtein p4 = BiocentralProtein(
       'Q9SS80',
       sequence: AminoAcidSequence(
         'MNPATDPVSAAAAALAPPPQPPQPHRLSTSCNRHPEERFTGFCPSCLCERLSVLDQTNNGGSSSSSKKPPTISAAALKALFKPSGNNGVGGVNTNGNGRVKPGFFPELRRTKSFSASKNNEGFSGVFEPQRRSCDVRLRSSLWNLFSQDEQRNLPSNVTGGEIDVEPRKSSVAEPVLEVNDEGEAESDDEELEEEEEEDYVEAGDFEILNDSGELMREKSDEIVEVREEIEEAVKPTKGLSEEELKPIKDYIDLDSQTKKPSVRRSFWSAASVFSKKLQKWRQNQKMKKRRNGGDHRPGSARLPVEKPIGRQLRDTQSEIADYGYGRRSCDTDPRFSLDAGRFSLDAGRFSVDIGRISLDDPRYSFDEPRASWDGSLIGRTMFPPAARAPPPPSMLSVVEDAPPPVHRHVTRADMQFPVEEPAPPPPVVNQTNGVSDPVIIPGGSIQTRDYYTDSSSRRRKSLDRSSSSMRKTAAAVVADMDEPKLSVSSAISIDAYSGSLRDNNNYAVETADNGSFREPAMMIGDRKVNSNDNNKKSRRWGKWSILGLIYRKSVNKYEEEEEEEEDRYRRLNGGMVERSLSESWPELRNGGGGGGGPRMVRSNSNVSWRSSGGGSARKVNGLDRRNKSSRYSPKNGENGMLKFYLPHMKASRRMSGTGGAGGGGGGGWANSHGHSIARSVMRLY',
@@ -49,12 +55,22 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
     _sequenceHashToIDs.putIfAbsent(calculateSequenceHash(p2.sequence.seq), () => {p2.id});
     _sequenceHashToIDs.putIfAbsent(calculateSequenceHash(p3.sequence.seq), () => {p3.id});
     _sequenceHashToIDs.putIfAbsent(calculateSequenceHash(p4.sequence.seq), () => {p4.id});
+
+    // Analysis autosaver
+    if (biocentralProjectRepository != null) {
+      proteinAnalysisResultAutoSaver = BiocentralRepositoryAutoSaver(
+        projectRepository: biocentralProjectRepository,
+        fileName: 'protein_analyses.json',
+        fileType: ProteinAnalysisResult,
+        saveFunctionString: convertAnalysisResults,
+      );
+    }
   }
 
   ProteinRepository._virtual(Map<String, Protein> proteins, Map<String, Set<String>> sequenceHashToIDs) : super(null) {
     _proteins.clear();
     _sequenceHashToIDs.clear();
-    _proteins.addAll(proteins);
+    _proteins.addAll(proteins.map((k, v) => MapEntry(k, _wrap(v))));
     _sequenceHashToIDs.addAll(sequenceHashToIDs);
   }
 
@@ -80,7 +96,7 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
 
   @override
   void addEntity(Protein entity) {
-    _proteins[entity.id] = entity;
+    _proteins[entity.id] = _wrap(entity);
     final seqHash = calculateSequenceHash(entity.sequence.seq);
     _sequenceHashToIDs.putIfAbsent(seqHash, () => {});
     _sequenceHashToIDs[seqHash]?.add(entity.id);
@@ -88,7 +104,7 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
 
   @override
   void addAllEntities(Iterable<Protein> entities) {
-    final entityMap = Map.fromEntries(entities.map((entity) => MapEntry(entity.getID(), entity)));
+    final entityMap = Map.fromEntries(entities.map((entity) => MapEntry(entity.getID(), _wrap(entity))));
     _proteins.addAll(entityMap);
     for (final entity in entities) {
       final seqHash = calculateSequenceHash(entity.sequence.seq);
@@ -109,7 +125,7 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
   void updateEntity(String id, Protein entityUpdated) {
     if (containsEntity(id)) {
       final oldEntity = getEntityById(id)!;
-      _proteins[id] = entityUpdated;
+      _proteins[id] = _wrap(entityUpdated);
       final oldSeqHash = calculateSequenceHash(oldEntity.sequence.seq);
       final seqHash = calculateSequenceHash(entityUpdated.sequence.seq);
 
@@ -119,6 +135,29 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
       addEntity(entityUpdated);
     }
   }
+
+  /// Wraps a plain protein, keeping the analysis result of an already stored protein
+  BiocentralProtein _wrap(Protein protein) {
+    if (protein is BiocentralProtein) {
+      return protein;
+    }
+    return BiocentralProtein.fromProtein(protein, analysisResult: _proteins[protein.id]?.analysisResult);
+  }
+
+  @override
+  void autosave() {
+    autoSaver.scheduleSave();
+    proteinAnalysisResultAutoSaver.scheduleSave();
+  }
+
+  Future<String?> convertAnalysisResults() async {
+    final Map<String, BiocentralProtein> proteinsWithAnalysis = _proteins.filter((protein) => protein.hasAnalysis);
+    return jsonEncode(
+      proteinsWithAnalysis.map((proteinID, protein) => MapEntry(proteinID, protein.analysisResult?.serialize())),
+    );
+  }
+
+  ProteinAnalysisResult? getAnalysisResult(String id) => _proteins[id]?.analysisResult;
 
   @override
   void clearDatabase() {
@@ -145,8 +184,8 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
     String? getSetValue(Protein protein) => setColumn != null
         ? protein.attributes[setColumn.name]
         : protein.attributes[targetColumn.name] != null
-            ? 'train'
-            : 'pred';
+        ? 'train'
+        : 'pred';
     final result = <SequenceData>[];
     for (final protein in databaseToList()) {
       final trainingData = SequenceData(
@@ -174,12 +213,12 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
   }
 
   @override
-  Protein? getEntityById(String id) {
+  BiocentralProtein? getEntityById(String id) {
     return _proteins[id];
   }
 
   @override
-  Protein? getEntityByRow(int rowIndex) {
+  BiocentralProtein? getEntityByRow(int rowIndex) {
     if (rowIndex >= _proteins.length) {
       return null;
     }
@@ -187,12 +226,12 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
   }
 
   @override
-  List<Protein> databaseToList() {
+  List<BiocentralProtein> databaseToList() {
     return List.from(_proteins.values);
   }
 
   @override
-  Map<String, Protein> databaseToMap() {
+  Map<String, BiocentralProtein> databaseToMap() {
     return Map.from(_proteins);
   }
 
@@ -273,7 +312,9 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
       if (proteinIDs.isNotEmpty) {
         for (final proteinID in proteinIDs) {
           final protein = getEntityById(proteinID);
-          _proteins[proteinID] = protein!.copyWith(embeddings: protein.embeddings.addEmbedding(embedding: embedding));
+          _proteins[proteinID] = _wrap(
+            protein!.copyWith(embeddings: protein.embeddings.addEmbedding(embedding: embedding)),
+          );
         }
       } else {
         numberUnknownProteins++;
@@ -285,15 +326,17 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
     }
     return Map.from(_proteins);
   }
+
+  // *** CLUSTERS ****
+
   List<String> getAvailableClusterColumns() {
     final keys = getAllCustomAttributeKeys();
     return keys.where((key) {
       final lower = key.toLowerCase();
-      return key.startsWith('MMseqs2-Cluster') ||
-            lower.contains('cluster') ||
-            lower == 'repid';
+      return key.startsWith('MMseqs2-Cluster') || lower.contains('cluster') || lower == 'repid';
     }).toList()..sort();
   }
+
   // True if at least one cluster assignment column exists in the dataset
   bool get hasClusteringData => getAvailableClusterColumns().isNotEmpty;
 }
@@ -316,7 +359,7 @@ class ProteinRepository extends BiocentralDatabase<Protein> {
     void _updateProteinFromPlutoGrid(int columnIndex, int rowIndex, String value) {
     String proteinToChangeID = _proteinIDs[rowIndex];
     Protein toChange = _proteins[proteinToChangeID]!;
-    _proteins[proteinToChangeID] = _copyProteinByColumnIndex(toChange, columnIndex, value);
+    _proteins[proteinToChangeID] = _wrap(_copyProteinByColumnIndex(toChange, columnIndex, value));
   }
 
   Protein _copyProteinByColumnIndex(Protein toChange, int columnIndex, String value) {

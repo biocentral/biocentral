@@ -8,7 +8,7 @@ import 'package:biocentral_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **String** |  | [optional] [default to 'per_residue_class']
+**kind** | **String** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output, including its classes | 
 **values** | **String** | Class shortcuts, one character per residue | 
 

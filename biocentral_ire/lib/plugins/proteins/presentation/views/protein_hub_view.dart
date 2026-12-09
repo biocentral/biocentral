@@ -4,6 +4,7 @@ import 'package:biocentral/sdk/util/size_config.dart';
 import 'package:flutter/material.dart';
 
 import 'package:biocentral/plugins/proteins/presentation/views/protein_insights_view.dart';
+import 'package:biocentral/plugins/proteins/presentation/views/single_protein_view.dart';
 
 class ProteinHubView extends StatefulWidget {
   final List<Widget> commandWidgets;
@@ -21,7 +22,7 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
   Widget build(BuildContext context) {
     super.build(context);
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         body: Column(
           mainAxisSize: MainAxisSize.min,
@@ -33,6 +34,7 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
                 tabs: const [
                   Tab(icon: Icon(Icons.list_alt), text: 'Database'),
                   Tab(icon: Icon(Icons.auto_graph), text: 'Insights'),
+                  Tab(icon: Icon(Icons.biotech), text: 'Single Protein View'),
                   Tab(icon: Icon(Icons.insert_chart), text: 'Commands'),
                 ],
               ),
@@ -44,6 +46,7 @@ class _ProteinHubViewState extends State<ProteinHubView> with AutomaticKeepAlive
                 children: [
                   ProteinDatabaseView(key: _proteinDatabaseViewState, onProteinSelected: (protein) => null), // TODO
                   const ProteinInsightsView(),
+                  const SingleProteinView(),
                   BiocentralCommandView(commandWidgets: widget.commandWidgets),
                 ],
               ),

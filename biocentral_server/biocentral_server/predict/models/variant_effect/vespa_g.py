@@ -19,7 +19,7 @@ from ..base_model import (
 from ..biocentral_prediction_model import BiocentralPredictionModel
 
 from ....server_management import PredictionOutput
-from ....server_management.shared_endpoint_models import MutationOutput, MutationScore
+from ....server_management.shared_endpoint_models import MutationOutput, MutationScore, PredictionKind
 
 
 class VespaG(BaseModel):
@@ -122,6 +122,7 @@ class VespaG(BaseModel):
         return {
             seq_id: [
                 MutationOutput(
+                    kind=PredictionKind.MUTATION,
                     output=output,
                     values=[
                         MutationScore(

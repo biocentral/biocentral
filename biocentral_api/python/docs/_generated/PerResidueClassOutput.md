@@ -6,7 +6,7 @@ Per-residue categorical output. One class shortcut per residue (string aligned t
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **str** |  | [optional] [default to 'per_residue_class']
+**kind** | **str** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output, including its classes | 
 **values** | **str** | Class shortcuts, one character per residue | 
 

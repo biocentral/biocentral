@@ -313,3 +313,13 @@ extension ALIterationResultSerial on ActiveLearningIterationResult {
       ..suggestions = ListBuilder<String>(List<String>.from(jsonMap['suggestions'] as List)));
   }
 }
+
+extension ProteinAnalysisResultSerial on ProteinAnalysisResult {
+  dynamic serialize() {
+    return standardSerializers.serializeWith(ProteinAnalysisResult.serializer, this);
+  }
+
+  static ProteinAnalysisResult? deserialize(Map<String, dynamic> jsonMap) {
+    return standardSerializers.deserializeWith(ProteinAnalysisResult.serializer, jsonMap);
+  }
+}

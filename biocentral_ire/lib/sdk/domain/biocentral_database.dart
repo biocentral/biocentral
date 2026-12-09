@@ -6,6 +6,7 @@ import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/domain/biocentral_database_column.dart';
 import 'package:biocentral/sdk/domain/biocentral_repository_auto_saver.dart';
 import 'package:biocentral/sdk/domain/streamable_database.dart';
+import 'package:biocentral/sdk/model/biocentral_protein.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -289,16 +290,16 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
   Future<BiocentralDatabaseUpdate<T>> addCustomAttributes(String attributeName, Map<String, dynamic> attributeMap) {
     final Map<String, Map<String, String>> customAttributes = attributeMap
         .map((entityID, attributeValue) => MapEntry(entityID, {attributeName: attributeValue}));
-    return virtualize()._updateEntitiesFromCustomAttributes(customAttributes);
+    return virtualize().updateEntitiesFromCustomAttributes(customAttributes);
   }
 
   Future<BiocentralDatabaseUpdate<T>> importCustomAttributesFromFile(LoadedFileData fileData) async {
     final Map<String, Map<String, String>> customAttributes =
         await _loadCustomAttributesFromFile(fileData.content, fileData.extension);
-    return virtualize()._updateEntitiesFromCustomAttributes(customAttributes);
+    return virtualize().updateEntitiesFromCustomAttributes(customAttributes);
   }
 
-  Future<BiocentralDatabaseUpdate<T>> _updateEntitiesFromCustomAttributes(
+  Future<BiocentralDatabaseUpdate<T>> updateEntitiesFromCustomAttributes(
     Map<String, Map<String, String>>? customAttributes,
   ) async {
     final updateBuilder = BiocentralDatabaseUpdateBuilder<T>(DatabaseImportMode.overwrite);

@@ -183,7 +183,7 @@ class PredictionCache:
             {
                 seq_hash: [
                     {
-                        "kind": out.kind,
+                        "kind": out.kind.value,
                         "name": out.output.name,
                         "values": out.model_dump(mode="json")["values"],
                     }

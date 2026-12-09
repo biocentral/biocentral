@@ -12,6 +12,7 @@ from .al_result import (
 from .perplexity_result import PerplexityResult
 from .model_output import OutputType, OutputClass, ModelOutputMetaData
 from .prediction_output import (
+    PredictionKind,
     PerResidueClassOutput,
     PerResidueValueOutput,
     PerSequenceClassOutput,
@@ -46,6 +47,7 @@ __all__ = [
     "ResidueComposition",
     "HalfLife",
     "ExtinctionCoefficient",
+    "PredictionKind",
     "PerResidueClassOutput",
     "PerResidueValueOutput",
     "PerSequenceClassOutput",

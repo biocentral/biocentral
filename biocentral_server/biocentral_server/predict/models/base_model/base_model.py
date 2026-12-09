@@ -12,6 +12,7 @@ from ...model_utils import get_batched_data
 
 from ....server_management import PredictionOutput
 from ....server_management.shared_endpoint_models import (
+    PredictionKind,
     PerResidueClassOutput,
     PerResidueValueOutput,
     PerSequenceClassOutput,
@@ -251,14 +252,15 @@ class BaseModel(ABC):
                     prediction = list(prediction)[: self.non_padded_embedding_lengths[embedding_id]]
                     if is_class:
                         typed = PerResidueClassOutput(
+                            kind=PredictionKind.PER_RESIDUE_CLASS,
                             output=output, values="".join(label_map.get(int(y), str(y)) for y in prediction)
                         )
                     else:
-                        typed = PerResidueValueOutput(output=output, values=[float(y) for y in prediction])
+                        typed = PerResidueValueOutput(kind=PredictionKind.PER_RESIDUE_VALUE, output=output, values=[float(y) for y in prediction])
                 elif is_class:
-                    typed = PerSequenceClassOutput(output=output, values=label_map.get(int(prediction), str(prediction)))
+                    typed = PerSequenceClassOutput(kind=PredictionKind.PER_SEQUENCE_CLASS, output=output, values=label_map.get(int(prediction), str(prediction)))
                 else:
-                    typed = PerSequenceValueOutput(output=output, values=float(prediction))
+                    typed = PerSequenceValueOutput(kind=PredictionKind.PER_SEQUENCE_VALUE, output=output, values=float(prediction))
 
                 typed_predictions.setdefault(embedding_id, []).append(typed)
 

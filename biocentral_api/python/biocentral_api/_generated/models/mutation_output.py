@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Optional
+from typing import Any, ClassVar, Dict, List
 from biocentral_api._generated.models.model_output_meta_data import ModelOutputMetaData
 from biocentral_api._generated.models.mutation_score import MutationScore
 from typing import Optional, Set
@@ -30,7 +30,7 @@ class MutationOutput(BaseModel):
     """
     Mutation-based output (single amino acid variants).
     """ # noqa: E501
-    kind: Optional[StrictStr] = 'mutation'
+    kind: StrictStr
     output: ModelOutputMetaData = Field(description="Metadata of the output")
     values: List[MutationScore] = Field(description="Mutation scores")
     __properties: ClassVar[List[str]] = ["kind", "output", "values"]
@@ -38,9 +38,6 @@ class MutationOutput(BaseModel):
     @field_validator('kind')
     def kind_validate_enum(cls, value):
         """Validates the enum"""
-        if value is None:
-            return value
-
         if value not in set(['mutation']):
             raise ValueError("must be one of enum values ('mutation')")
         return value
@@ -106,7 +103,7 @@ class MutationOutput(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "kind": obj.get("kind") if obj.get("kind") is not None else 'mutation',
+            "kind": obj.get("kind"),
             "output": ModelOutputMetaData.from_dict(obj["output"]) if obj.get("output") is not None else None,
             "values": [MutationScore.from_dict(_item) for _item in obj["values"]] if obj.get("values") is not None else None
         })

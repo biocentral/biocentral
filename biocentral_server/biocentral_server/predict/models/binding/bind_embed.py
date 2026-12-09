@@ -15,7 +15,7 @@ from ..base_model import (
 from ..biocentral_prediction_model import BiocentralPredictionModel
 
 from ....server_management import PredictionOutput
-from ....server_management.shared_endpoint_models import PerResidueClassOutput
+from ....server_management.shared_endpoint_models import PerResidueClassOutput, PredictionKind
 
 
 class BindEmbed(BaseModel):
@@ -167,7 +167,7 @@ class BindEmbed(BaseModel):
                     for j in pred[: self.non_padded_embedding_lengths[embedding_id], binding_id]
                 )
                 typed_predictions.setdefault(embedding_id, []).append(
-                    PerResidueClassOutput(output=output_metadata[binding_type], values=values)
+                    PerResidueClassOutput(kind=PredictionKind.PER_RESIDUE_CLASS, output=output_metadata[binding_type], values=values)
                 )
 
         return typed_predictions
