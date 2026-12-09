@@ -16,16 +16,12 @@ final class LoadProteinsFromFileCommand extends BiocentralCommand<BiocentralData
   final DatabaseImportMode _importMode;
 
   LoadProteinsFromFileCommand({
-    required BiocentralProjectRepository biocentralProjectRepository,
-    required ProteinRepository proteinRepository,
-    required XFile? xFile,
-    required BiocentralAssetDataset? assetDataset,
-    required DatabaseImportMode importMode,
-  })  : _biocentralProjectRepository = biocentralProjectRepository,
-        _proteinRepository = proteinRepository,
-        _xFile = xFile,
-        _assetDataset = assetDataset,
-        _importMode = importMode;
+    required this._biocentralProjectRepository,
+    required this._proteinRepository,
+    required this._xFile,
+    required this._assetDataset,
+    required this._importMode,
+  });
 
   String _getFileContentFromAssetDataset(ByteData dataset) {
     final buffer = dataset.buffer;
@@ -102,12 +98,9 @@ final class ExportProteinsCommand extends BiocentralCommand<String> {
   final String? _filePath;
 
   ExportProteinsCommand(
-      {required BiocentralProjectRepository biocentralProjectRepository,
-      required ProteinRepository proteinRepository,
-      required String filePath})
-      : _biocentralProjectRepository = biocentralProjectRepository,
-        _proteinRepository = proteinRepository,
-        _filePath = filePath;
+      {required this._biocentralProjectRepository,
+      required this._proteinRepository,
+      required String this._filePath});
 
   @override
   Stream<BiocentralCommandLog<String>> execute() async* {
@@ -157,16 +150,12 @@ final class LoadCustomAttributesFromFileCommand extends BiocentralCommand<Biocen
   final DatabaseImportMode _importMode;
 
   LoadCustomAttributesFromFileCommand({
-    required BiocentralProjectRepository biocentralProjectRepository,
-    required ProteinRepository proteinRepository,
-    required XFile? xFile,
-    required LoadedFileData? fileData,
-    required DatabaseImportMode importMode,
-  })  : _biocentralProjectRepository = biocentralProjectRepository,
-        _proteinRepository = proteinRepository,
-        _xFile = xFile,
-        _fileData = fileData,
-        _importMode = importMode;
+    required this._biocentralProjectRepository,
+    required this._proteinRepository,
+    required this._xFile,
+    required this._fileData,
+    required this._importMode,
+  });
 
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<Protein>>> execute() async* {
@@ -225,14 +214,11 @@ final class RetrieveTaxonomyCommand extends BiocentralCommand<BiocentralDatabase
   final DatabaseImportMode _importMode;
 
   RetrieveTaxonomyCommand({
-    required BiocentralProjectRepository biocentralProjectRepository,
-    required BiocentralAPIRepository apiRepository,
-    required ProteinRepository proteinRepository,
-    required DatabaseImportMode importMode,
-  })  : _biocentralProjectRepository = biocentralProjectRepository,
-        _apiRepository = apiRepository,
-        _proteinRepository = proteinRepository,
-        _importMode = importMode;
+    required this._biocentralProjectRepository,
+    required this._apiRepository,
+    required this._proteinRepository,
+    required this._importMode,
+  });
 
   static int checkNumberOfIDsAvailable(Map<String, Protein> proteinMap) {
     final Set<int> taxonomyIDs = ProteinRepository.getTaxonomyIDs(proteinMap);
@@ -301,16 +287,12 @@ final class ProteinPredictCommand extends BiocentralCommand<BiocentralDatabaseUp
   final DatabaseImportMode _importMode;
 
   ProteinPredictCommand({
-    required BiocentralProjectRepository biocentralProjectRepository,
-    required BiocentralAPIRepository apiRepository,
-    required ProteinRepository proteinRepository,
-    required Set<String> selectedModels,
-    required DatabaseImportMode importMode,
-  })  : _biocentralProjectRepository = biocentralProjectRepository,
-        _apiRepository = apiRepository,
-        _proteinRepository = proteinRepository,
-        _selectedModels = selectedModels,
-        _importMode = importMode;
+    required this._biocentralProjectRepository,
+    required this._apiRepository,
+    required this._proteinRepository,
+    required this._selectedModels,
+    required this._importMode,
+  });
 
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<Protein>>> execute() async* {
@@ -328,7 +310,7 @@ final class ProteinPredictCommand extends BiocentralCommand<BiocentralDatabaseUp
     final biocentralAPI = _apiRepository.getBiocentralAPI();
     final biocentralTask =
         await biocentralAPI.predict(modelNames: _selectedModels.toList(), sequenceData: sequenceData);
-    Map<String, List<Prediction>> currentPredictions = {};
+    Map<String, List<PredictionOutput>> currentPredictions = {};
     await for (final (dto, predictions) in biocentralTask.run()) {
       if (predictions == null) {
         continue;
@@ -341,23 +323,22 @@ final class ProteinPredictCommand extends BiocentralCommand<BiocentralDatabaseUp
       yield log.errored(error: 'Did not receive any predictions!');
       return;
     }
-    final Map<String, Map<String, Prediction>> predictionsByNames = {};
+    final Map<String, Map<String, PredictionOutput>> predictionsByNames = {};
     for (final (entityID, predictions) in currentPredictions.entriesRecord) {
       for (final prediction in predictions) {
-        final combinedName = '${prediction.modelName}-${prediction.predictionName}-predicted';
+        final combinedName = '${prediction.outputName}-predicted';
         predictionsByNames.putIfAbsent(combinedName, () => {});
         predictionsByNames[combinedName]![entityID] = prediction;
       }
     }
 
     // TODO Improve handling and generation of Database Update
-    Map<String, Protein> updatedProteins = {};
+    final Map<String, Protein> updatedProteins = {};
     BiocentralDatabaseUpdate<Protein> update = BiocentralDatabaseUpdate.empty(_importMode);
     for (final (combinedName, predictionMap) in predictionsByNames.entriesRecord) {
       update = await _proteinRepository.addCustomAttributes(
         combinedName,
-        // TODO Improve prediction class support
-        predictionMap.map((k, v) => MapEntry(k, v.value.toString())),
+        predictionMap.map((k, v) => MapEntry(k, v.valueAsString)),
       );
     }
 
@@ -418,16 +399,12 @@ final class ClusterProteinsCommand extends BiocentralCommand<BiocentralDatabaseU
   final DatabaseImportMode _importMode;
 
   ClusterProteinsCommand({
-    required BiocentralProjectRepository biocentralProjectRepository,
-    required BiocentralAPIRepository apiRepository,
-    required ProteinRepository proteinRepository,
-    double sequenceIdentityThreshold = 0.3,
-    required DatabaseImportMode importMode,
-  })  : _biocentralProjectRepository = biocentralProjectRepository,
-        _apiRepository = apiRepository,
-        _proteinRepository = proteinRepository,
-        _sequenceIdentityThreshold = sequenceIdentityThreshold,
-        _importMode = importMode;
+    required this._biocentralProjectRepository,
+    required this._apiRepository,
+    required this._proteinRepository,
+    this._sequenceIdentityThreshold = 0.3,
+    required this._importMode,
+  });
 
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<Protein>>> execute() async* {
