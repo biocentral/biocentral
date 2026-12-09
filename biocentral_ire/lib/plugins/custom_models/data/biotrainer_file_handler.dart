@@ -24,9 +24,8 @@ class BiotrainerFileHandler {
                   (key, value) => MapEntry(
                     key,
                     (value as Protein).copyWith(
-                      attributes: CustomAttributes(
+                      attributes: <String, String>
                         {'TARGET': value.toMap()[targetColumn] ?? 'None', 'SET': value.toMap()[setColumn] ?? 'None'},
-                      ),
                     ),
                   ),
                 ),
@@ -42,9 +41,9 @@ class BiotrainerFileHandler {
                   (key, value) => MapEntry(
                     key,
                     (value as ProteinProteinInteraction).copyWith(
-                      attributes: CustomAttributes(
-                        {'TARGET': value.toMap()[targetColumn] ?? 'None', 'SET': value.toMap()[setColumn] ?? 'None'},
-                      ),
+                      attributes: <String,String>
+                        {'TARGET': value.toMap()[targetColumn] ?? 'None',
+                        'SET': value.toMap()[setColumn] ?? 'None'},
                     ),
                   ),
                 ),

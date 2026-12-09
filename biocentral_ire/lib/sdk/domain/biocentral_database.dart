@@ -245,8 +245,8 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
       for (var entity in currentDatabase.values) {
         final entityID = entity.getID();
         if (newValues.containsKey(entityID)) {
-          final updatedEntity = entity.updateFromCustomAttributes(
-            CustomAttributes({newColumnName: newValues[entityID].toString()}),
+          final updatedEntity = entity.updateFromMap(
+            <String, String>{newColumnName: newValues[entityID].toString()},
           ) as T;
           updateEntity(entityID, updatedEntity);
           updateBuilder.addUpdate(entityID);
@@ -287,19 +287,19 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
   // *** ATTRIBUTES ***
 
   Future<BiocentralDatabaseUpdate<T>> addCustomAttributes(String attributeName, Map<String, dynamic> attributeMap) {
-    final Map<String, CustomAttributes> customAttributes = attributeMap
-        .map((entityID, attributeValue) => MapEntry(entityID, CustomAttributes({attributeName: attributeValue})));
+    final Map<String, Map<String, String>> customAttributes = attributeMap
+        .map((entityID, attributeValue) => MapEntry(entityID, {attributeName: attributeValue}));
     return virtualize()._updateEntitiesFromCustomAttributes(customAttributes);
   }
 
   Future<BiocentralDatabaseUpdate<T>> importCustomAttributesFromFile(LoadedFileData fileData) async {
-    final Map<String, CustomAttributes> customAttributes =
+    final Map<String, Map<String, String>> customAttributes =
         await _loadCustomAttributesFromFile(fileData.content, fileData.extension);
     return virtualize()._updateEntitiesFromCustomAttributes(customAttributes);
   }
 
   Future<BiocentralDatabaseUpdate<T>> _updateEntitiesFromCustomAttributes(
-    Map<String, CustomAttributes>? customAttributes,
+    Map<String, Map<String, String>>? customAttributes,
   ) async {
     final updateBuilder = BiocentralDatabaseUpdateBuilder<T>(DatabaseImportMode.overwrite);
     if (customAttributes == null) {
@@ -308,10 +308,10 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
     }
 
     int numberUnknownEntities = 0;
-    for (MapEntry<String, CustomAttributes> entityIDToAttributes in customAttributes.entries) {
+    for (MapEntry<String, Map<String, String>> entityIDToAttributes in customAttributes.entries) {
       final T? entityToUpdate = getEntityById(entityIDToAttributes.key);
       if (entityToUpdate != null) {
-        final T entityUpdated = entityToUpdate.updateFromCustomAttributes(entityIDToAttributes.value);
+        final T entityUpdated = entityToUpdate.updateFromMap(entityIDToAttributes.value);
         if (entityUpdated.getID() != entityToUpdate.getID()) {
           logger.e('Changing IDs via custom attributes is not allowed for biological entities!');
           continue;
@@ -329,13 +329,13 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
     return updateBuilder.collect();
   }
 
-  static Future<Map<String, CustomAttributes>> _loadCustomAttributesFromFile(
+  static Future<Map<String, Map<String, String>>> _loadCustomAttributesFromFile(
     String? fileContent,
     String fileType,
   ) async {
     try {
-      final handler = BioFileHandler<CustomAttributes>().create(fileType);
-      final Map<String, CustomAttributes>? customAttributesFromFile = await handler.readFromString(fileContent);
+      final handler = BioFileHandler<Map<String, String>>().create(fileType);
+      final Map<String, Map<String, String>>? customAttributesFromFile = await handler.readFromString(fileContent);
       if (customAttributesFromFile == null) {
         logger.e('Error loading custom attributes from file: no values returned!');
         return {};
@@ -348,7 +348,7 @@ abstract class BiocentralDatabase<T extends BioEntity> with AutoSaving, Streamab
   }
 
   Set<String> getAllCustomAttributeKeys() {
-    return databaseToList().expand((entity) => entity.getCustomAttributes().keys()).toSet();
+    return databaseToList().expand((entity) => entity.attributes.keys).toSet();
   }
 
   Set<String> getAvailableAttributesForAllEntities() {

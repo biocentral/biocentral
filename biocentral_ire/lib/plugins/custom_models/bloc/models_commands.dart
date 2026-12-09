@@ -23,14 +23,11 @@ final class LoadModelDatabaseCommand extends BiocentralCommand<List<PredictionMo
   final DatabaseImportMode _importMode;
 
   LoadModelDatabaseCommand({
-    required BiocentralProjectRepository projectRepository,
-    required CustomModelRepository modelRepository,
-    required XFile modelDBFile,
-    required DatabaseImportMode importMode,
-  })  : _projectRepository = projectRepository,
-        _modelRepository = modelRepository,
-        _modelDBFile = modelDBFile,
-        _importMode = importMode;
+    required this._projectRepository,
+    required this._modelRepository,
+    required this._modelDBFile,
+    required this._importMode,
+  });
 
   @override
   Stream<BiocentralCommandLog<List<PredictionModel>>> execute() async* {
@@ -91,20 +88,14 @@ final class LoadModelCommand extends BiocentralCommand<PredictionModel> {
   final DatabaseImportMode _importMode;
 
   LoadModelCommand({
-    required BiocentralProjectRepository projectRepository,
-    required CustomModelRepository modelRepository,
-    required XFile? configFile,
-    required XFile? outputFile,
-    required XFile? loggingFile,
-    required XFile? checkpointFile,
-    required DatabaseImportMode importMode,
-  })  : _projectRepository = projectRepository,
-        _modelRepository = modelRepository,
-        _configFile = configFile,
-        _outputFile = outputFile,
-        _loggingFile = loggingFile,
-        _checkpointFile = checkpointFile,
-        _importMode = importMode;
+    required this._projectRepository,
+    required this._modelRepository,
+    required this._configFile,
+    required this._outputFile,
+    required this._loggingFile,
+    required this._checkpointFile,
+    required this._importMode,
+  });
 
   @override
   Stream<BiocentralCommandLog<PredictionModel>> execute() async* {
@@ -192,28 +183,18 @@ final class SplitDataCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
   final double? _clusteringThreshold;
 
   SplitDataCommand({
-    required BiocentralDatabase database,
-    BiocentralAPIRepository? apiRepository,
-    required SplitSetGenerationMode mode,
-    required SplitSetGenerationMethod method,
-    required SplitRatio splitRatio,
-    int? seed,
-    BiocentralDatabaseColumn? selectedSetColumn,
-    SplitSet? subsplitSource,
-    SplitSet? subsplitTarget,
-    String? selectedClusterColumn,
-    double? clusteringThreshold, 
-  })  : _database = database,
-        _apiRepository = apiRepository,
-        _mode = mode,
-        _method = method,
-        _splitRatio = splitRatio,
-        _seed = seed,
-        _selectedSetColumn = selectedSetColumn,
-        _subsplitSource = subsplitSource,
-        _subsplitTarget = subsplitTarget,
-        _selectedClusterColumn = selectedClusterColumn, 
-        _clusteringThreshold = clusteringThreshold;
+    required this._database,
+    this._apiRepository,
+    required this._mode,
+    required this._method,
+    required this._splitRatio,
+    this._seed,
+    this._selectedSetColumn,
+    this._subsplitSource,
+    this._subsplitTarget,
+    this._selectedClusterColumn,
+    this._clusteringThreshold,
+  });
 
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<BioEntity>>> execute() async* {
@@ -393,18 +374,13 @@ final class TrainModelCommand extends BiocentralCommand<PredictionModel> {
   final Map<String, String> _trainingConfiguration;
 
   TrainModelCommand({
-    required BiocentralAPIRepository apiRepository,
-    required BiocentralDatabase biocentralDatabase,
-    required CustomModelRepository modelRepository,
-    required BiocentralDatabaseColumn targetColumn,
-    required BiocentralDatabaseColumn setColumn,
-    required Map<String, String> trainingConfiguration,
-  })  : _apiRepository = apiRepository,
-        _biocentralDatabase = biocentralDatabase,
-        _modelRepository = modelRepository,
-        _targetColumn = targetColumn,
-        _setColumn = setColumn,
-        _trainingConfiguration = trainingConfiguration;
+    required this._apiRepository,
+    required this._biocentralDatabase,
+    required this._modelRepository,
+    required this._targetColumn,
+    required this._setColumn,
+    required this._trainingConfiguration,
+  });
 
   @override
   Stream<BiocentralCommandLog<PredictionModel>> execute() async* {
@@ -528,16 +504,11 @@ final class InferenceCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
   final Set<String> _selectedEntityIDs;
 
   InferenceCommand(
-      {required BiocentralDatabase biocentralDatabase,
-      required BiocentralAPIRepository apiRepository,
-      required String predictionColumnName,
-      required PredictionModel predictionModel,
-      required Set<String> selectedEntityIDs})
-      : _biocentralDatabase = biocentralDatabase,
-        _apiRepository = apiRepository,
-        _predictionColumnName = predictionColumnName,
-        _predictionModel = predictionModel,
-        _selectedEntityIDs = selectedEntityIDs;
+      {required this._biocentralDatabase,
+      required this._apiRepository,
+      required this._predictionColumnName,
+      required this._predictionModel,
+      required this._selectedEntityIDs});
 
   @override
   Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<BioEntity>>> execute() async* {
@@ -584,8 +555,7 @@ final class InferenceCommand extends BiocentralCommand<BiocentralDatabaseUpdate<
           }
         }
       } else if (predictions != null) {
-        // TODO Can be simplified
-        final allPredictions = predictions.map((k, v) => MapEntry(k, v.firstOrNull?.value?.toString() ?? 'N/A'));
+        final allPredictions = predictions.map((k, v) => MapEntry(k, v.firstOrNull?.valueAsString ?? 'N/A'));
         yield log = log.logProgress(
           progress: BiocentralCommandProgress(
             information: 'Finished inference, updating database..',
