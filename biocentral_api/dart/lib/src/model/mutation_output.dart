@@ -20,7 +20,7 @@ part 'mutation_output.g.dart';
 @BuiltValue()
 abstract class MutationOutput implements Built<MutationOutput, MutationOutputBuilder> {
   @BuiltValueField(wireName: r'kind')
-  MutationOutputKindEnum? get kind;
+  MutationOutputKindEnum get kind;
   // enum kindEnum {  mutation,  };
 
   /// Metadata of the output
@@ -36,8 +36,7 @@ abstract class MutationOutput implements Built<MutationOutput, MutationOutputBui
   factory MutationOutput([void updates(MutationOutputBuilder b)]) = _$MutationOutput;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(MutationOutputBuilder b) => b
-      ..kind = MutationOutputKindEnum.valueOf('mutation');
+  static void _defaults(MutationOutputBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<MutationOutput> get serializer => _$MutationOutputSerializer();
@@ -55,13 +54,11 @@ class _$MutationOutputSerializer implements PrimitiveSerializer<MutationOutput> 
     MutationOutput object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.kind != null) {
-      yield r'kind';
-      yield serializers.serialize(
-        object.kind,
-        specifiedType: const FullType(MutationOutputKindEnum),
-      );
-    }
+    yield r'kind';
+    yield serializers.serialize(
+      object.kind,
+      specifiedType: const FullType(MutationOutputKindEnum),
+    );
     yield r'output';
     yield serializers.serialize(
       object.output,
@@ -98,9 +95,8 @@ class _$MutationOutputSerializer implements PrimitiveSerializer<MutationOutput> 
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(MutationOutputKindEnum),
-          ) as MutationOutputKindEnum?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(MutationOutputKindEnum),
+          ) as MutationOutputKindEnum;
           result.kind = valueDes;
           break;
         case r'output':

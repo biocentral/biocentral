@@ -6,7 +6,7 @@ Per-sequence categorical output.
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **str** |  | [optional] [default to 'per_sequence_class']
+**kind** | **str** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output, including its classes | 
 **values** | **str** | Class shortcut | 
 

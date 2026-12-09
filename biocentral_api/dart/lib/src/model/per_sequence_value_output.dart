@@ -19,7 +19,7 @@ part 'per_sequence_value_output.g.dart';
 @BuiltValue()
 abstract class PerSequenceValueOutput implements Built<PerSequenceValueOutput, PerSequenceValueOutputBuilder> {
   @BuiltValueField(wireName: r'kind')
-  PerSequenceValueOutputKindEnum? get kind;
+  PerSequenceValueOutputKindEnum get kind;
   // enum kindEnum {  per_sequence_value,  };
 
   /// Metadata of the output, including value range and unit
@@ -35,8 +35,7 @@ abstract class PerSequenceValueOutput implements Built<PerSequenceValueOutput, P
   factory PerSequenceValueOutput([void updates(PerSequenceValueOutputBuilder b)]) = _$PerSequenceValueOutput;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(PerSequenceValueOutputBuilder b) => b
-      ..kind = PerSequenceValueOutputKindEnum.valueOf('per_sequence_value');
+  static void _defaults(PerSequenceValueOutputBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PerSequenceValueOutput> get serializer => _$PerSequenceValueOutputSerializer();
@@ -54,13 +53,11 @@ class _$PerSequenceValueOutputSerializer implements PrimitiveSerializer<PerSeque
     PerSequenceValueOutput object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.kind != null) {
-      yield r'kind';
-      yield serializers.serialize(
-        object.kind,
-        specifiedType: const FullType(PerSequenceValueOutputKindEnum),
-      );
-    }
+    yield r'kind';
+    yield serializers.serialize(
+      object.kind,
+      specifiedType: const FullType(PerSequenceValueOutputKindEnum),
+    );
     yield r'output';
     yield serializers.serialize(
       object.output,
@@ -97,9 +94,8 @@ class _$PerSequenceValueOutputSerializer implements PrimitiveSerializer<PerSeque
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(PerSequenceValueOutputKindEnum),
-          ) as PerSequenceValueOutputKindEnum?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(PerSequenceValueOutputKindEnum),
+          ) as PerSequenceValueOutputKindEnum;
           result.kind = valueDes;
           break;
         case r'output':

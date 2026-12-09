@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Optional, Union
+from typing import Any, ClassVar, Dict, List, Union
 from biocentral_api._generated.models.model_output_meta_data import ModelOutputMetaData
 from typing import Optional, Set
 from typing_extensions import Self
@@ -28,7 +28,7 @@ class PerResidueValueOutput(BaseModel):
     """
     Per-residue continuous output. One value per residue.
     """ # noqa: E501
-    kind: Optional[StrictStr] = 'per_residue_value'
+    kind: StrictStr
     output: ModelOutputMetaData = Field(description="Metadata of the output, including value range and unit")
     values: List[Union[StrictFloat, StrictInt]] = Field(description="One value per residue")
     __properties: ClassVar[List[str]] = ["kind", "output", "values"]
@@ -36,9 +36,6 @@ class PerResidueValueOutput(BaseModel):
     @field_validator('kind')
     def kind_validate_enum(cls, value):
         """Validates the enum"""
-        if value is None:
-            return value
-
         if value not in set(['per_residue_value']):
             raise ValueError("must be one of enum values ('per_residue_value')")
         return value
@@ -97,7 +94,7 @@ class PerResidueValueOutput(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "kind": obj.get("kind") if obj.get("kind") is not None else 'per_residue_value',
+            "kind": obj.get("kind"),
             "output": ModelOutputMetaData.from_dict(obj["output"]) if obj.get("output") is not None else None,
             "values": obj.get("values")
         })

@@ -17,16 +17,12 @@ class BiocentralRepositoryAutoSaver {
   bool _saveScheduled = false;
 
   BiocentralRepositoryAutoSaver({
-    required BiocentralProjectRepository projectRepository,
-    required String fileName,
-    required Type fileType,
-    Future<String?> Function()? saveFunctionString,
-    Future<Uint8List?> Function()? saveFunctionBytes,
-  })  : _projectRepository = projectRepository,
-        _fileName = fileName,
-        _fileType = fileType,
-        _saveFunctionString = saveFunctionString,
-        _saveFunctionBytes = saveFunctionBytes;
+    required this._projectRepository,
+    required this._fileName,
+    required this._fileType,
+    this._saveFunctionString,
+    this._saveFunctionBytes,
+  });
 
   void scheduleSave() {
     _saveScheduled = true;

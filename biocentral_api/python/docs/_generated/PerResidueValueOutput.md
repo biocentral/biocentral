@@ -6,7 +6,7 @@ Per-residue continuous output. One value per residue.
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **str** |  | [optional] [default to 'per_residue_value']
+**kind** | **str** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output, including value range and unit | 
 **values** | **List[float]** | One value per residue | 
 

@@ -8,7 +8,7 @@ import 'package:biocentral_api/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**kind** | **String** |  | [optional] [default to 'mutation']
+**kind** | **String** |  | 
 **output** | [**ModelOutputMetaData**](ModelOutputMetaData.md) | Metadata of the output | 
 **values** | [**BuiltList&lt;MutationScore&gt;**](MutationScore.md) | Mutation scores | 
 

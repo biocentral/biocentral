@@ -25,7 +25,7 @@ logger = get_logger(__name__)
 
 T = TypeVar("T")
 
-DEFAULT_PERPLEXITY_PLM = "facebook/esm2_t33_650M_UR50D"
+DEFAULT_PERPLEXITY_PLM = "facebook/esm2_t6_8M_UR50D"  # TODO 650M
 
 
 class ProteinAnalysisTask(TaskInterface):

@@ -54,7 +54,7 @@ class _$MutationOutputKindEnumSerializer
 
 class _$MutationOutput extends MutationOutput {
   @override
-  final MutationOutputKindEnum? kind;
+  final MutationOutputKindEnum kind;
   @override
   final ModelOutputMetaData output;
   @override
@@ -63,7 +63,8 @@ class _$MutationOutput extends MutationOutput {
   factory _$MutationOutput([void Function(MutationOutputBuilder)? updates]) =>
       (MutationOutputBuilder()..update(updates))._build();
 
-  _$MutationOutput._({this.kind, required this.output, required this.values})
+  _$MutationOutput._(
+      {required this.kind, required this.output, required this.values})
       : super._();
   @override
   MutationOutput rebuild(void Function(MutationOutputBuilder) updates) =>
@@ -152,7 +153,8 @@ class MutationOutputBuilder
     try {
       _$result = _$v ??
           _$MutationOutput._(
-            kind: kind,
+            kind: BuiltValueNullFieldError.checkNotNull(
+                kind, r'MutationOutput', 'kind'),
             output: output.build(),
             values: values.build(),
           );

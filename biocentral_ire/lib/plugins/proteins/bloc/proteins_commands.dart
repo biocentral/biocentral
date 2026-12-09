@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:biocentral/sdk/model/biocentral_protein.dart';
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
@@ -5,7 +8,6 @@ import 'package:biocentral_api/biocentral_api.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:fpdart/fpdart.dart';
 
 final class LoadProteinsFromFileCommand extends BiocentralCommand<BiocentralDatabaseUpdate<Protein>> {
   final BiocentralProjectRepository _biocentralProjectRepository;
@@ -332,22 +334,23 @@ final class ProteinPredictCommand extends BiocentralCommand<BiocentralDatabaseUp
       }
     }
 
-    // TODO Improve handling and generation of Database Update
-    final Map<String, Protein> updatedProteins = {};
-    BiocentralDatabaseUpdate<Protein> update = BiocentralDatabaseUpdate.empty(_importMode);
+    // Collect all predicted columns per protein, so that a single database update contains all of them
+    final Map<String, Map<String, String>> attributesByEntity = {};
     for (final (combinedName, predictionMap) in predictionsByNames.entriesRecord) {
-      update = await _proteinRepository.addCustomAttributes(
-        combinedName,
-        predictionMap.map((k, v) => MapEntry(k, v.valueAsString)),
-      );
+      for (final (entityID, prediction) in predictionMap.entriesRecord) {
+        attributesByEntity.putIfAbsent(entityID, () => {})[combinedName] = prediction.valueAsString;
+      }
     }
+    final BiocentralDatabaseUpdate<Protein> update =
+        await _proteinRepository.virtualize().updateEntitiesFromCustomAttributes(attributesByEntity);
+    final int updatedCount = attributesByEntity.length;
 
     yield log.finish(
       result: BiocentralCommandResult(update, update.serialize()),
       finalProgress: BiocentralCommandProgress(
         information: 'Finished predicting protein properties!',
-        current: updatedProteins.length, // TODO IMPROVE
-        total: updatedProteins.length,
+        current: updatedCount,
+        total: updatedCount,
       ),
     );
   }
@@ -367,6 +370,179 @@ final class ProteinPredictCommand extends BiocentralCommand<BiocentralDatabaseUp
 
   @override
   String get typeName => 'ProteinPredictCommand';
+}
+
+/// Runs the unified protein analysis on the server for one protein or the whole database.
+final class ProteinAnalysisCommand extends BiocentralCommand<BiocentralDatabaseUpdate<BiocentralProtein>> {
+  static const String defaultPlm = 'facebook/esm2_t33_650M_UR50D';
+
+  final BiocentralAPIRepository _apiRepository;
+  final ProteinRepository _proteinRepository;
+
+  /// Null analyzes all proteins
+  final String? _proteinId;
+  final String _plmName;
+  final DatabaseImportMode _importMode;
+
+  ProteinAnalysisCommand({
+    required this._apiRepository,
+    required this._proteinRepository,
+    required this._proteinId,
+    this._plmName = defaultPlm,
+    this._importMode = DatabaseImportMode.overwrite,
+  });
+
+  static BiocentralDatabaseUpdate<BiocentralProtein> buildBiocentralProteinDatabaseUpdate(Map<String, BiocentralProtein> proteinMap, List<ProteinAnalysisResult> results, DatabaseImportMode importMode) {
+    final resultsById = {for (final r in results) r.seqId: r};
+    final updateBuilder = BiocentralDatabaseUpdateBuilder<BiocentralProtein>(importMode);
+    for (final entry in proteinMap.entries) {
+      final protein = entry.value;
+      final analysis = resultsById[entry.key];
+      if (analysis != null) {
+        updateBuilder.addResult(entry.key, protein.addAnalysisResult(analysis));
+        updateBuilder.addUpdate(entry.key);
+      } else {
+        updateBuilder.addResult(entry.key, protein);
+      }
+    }
+    final update = updateBuilder.collect();
+    return update;
+  }
+
+  @override
+  Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<BiocentralProtein>>> execute() async* {
+    BiocentralCommandLog<BiocentralDatabaseUpdate<BiocentralProtein>> log = initLog();
+    yield log = log.logInfo(information: 'Analyzing proteins..');
+
+    final proteinMap = _proteinRepository.databaseToMap();
+    if (_proteinId != null && !proteinMap.containsKey(_proteinId)) {
+      yield log.errored(error: 'Protein $_proteinId not found in database!');
+      return;
+    }
+    final sequenceData = Map<String, String>.fromEntries(
+      proteinMap.entries
+          .where((e) => (_proteinId == null || e.key == _proteinId) && e.value.sequence.seq.isNotEmpty)
+          .map((e) => MapEntry(e.key, e.value.sequence.seq)),
+    );
+    if (sequenceData.isEmpty) {
+      yield log.errored(error: 'No protein sequences available!');
+      return;
+    }
+
+    final biocentralAPI = _apiRepository.getBiocentralAPI();
+    final biocentralTask = await biocentralAPI.analyzeProteins(sequenceData: sequenceData, plmName: _plmName);
+
+    List<ProteinAnalysisResult> results = [];
+    await for (final (dto, analysisResults) in biocentralTask.run()) {
+      if (analysisResults != null) {
+        results = analysisResults;
+      }
+    }
+
+    if (results.isEmpty) {
+      yield log.errored(error: 'Did not receive any analysis results!');
+      return;
+    }
+
+    final update = buildBiocentralProteinDatabaseUpdate(proteinMap, results, _importMode);
+
+    yield log.finish(
+      result: BiocentralCommandResult(update, {'analyzedProteins': update.toUpdate.toList()}),
+      finalProgress: BiocentralCommandProgress(
+        information: 'Finished protein analysis!',
+        current: results.length,
+        total: sequenceData.length,
+      ),
+    );
+  }
+
+  @override
+  void acceptResult(BiocentralCommandLog? resultLog) {
+    final commandResult = resultLog?.result?.result;
+    if (commandResult != null && commandResult is BiocentralDatabaseUpdate) {
+      _proteinRepository.acceptDatabaseUpdate(commandResult as BiocentralDatabaseUpdate<BiocentralProtein>);
+    }
+  }
+
+  @override
+  Map<String, dynamic> getConfigMap() {
+    return {'proteinId': _proteinId, 'plmName': _plmName, 'importMode': _importMode.name};
+  }
+
+  @override
+  String get typeName => 'ProteinAnalysisCommand';
+}
+
+final class LoadProteinAnalysesFromFileCommand extends BiocentralCommand<BiocentralDatabaseUpdate<Protein>> {
+  final BiocentralProjectRepository _biocentralProjectRepository;
+  final ProteinRepository _proteinRepository;
+
+  final XFile? _xFile;
+  final DatabaseImportMode _importMode;
+
+  LoadProteinAnalysesFromFileCommand({
+    required this._biocentralProjectRepository,
+    required this._proteinRepository,
+    required this._xFile,
+    required this._importMode,
+  });
+
+  @override
+  Stream<BiocentralCommandLog<BiocentralDatabaseUpdate<Protein>>> execute() async* {
+    BiocentralCommandLog<BiocentralDatabaseUpdate<Protein>> log = initLog();
+    yield log = log.logInfo(information: 'Loading protein analyses from file..');
+
+    if (_xFile == null) {
+      yield log.errored(error: 'Did not receive any data to load!');
+      return;
+    }
+
+    final LoadedFileData? fileData = (await _biocentralProjectRepository.handleLoad(xFile: _xFile)).getOrElse((l) => null);
+    if (fileData == null) {
+      yield log.errored(error: 'Could not retrieve file data!');
+      return;
+    }
+    final decodedMap = jsonDecode(fileData.content) as Map<String, dynamic>;
+    final List<ProteinAnalysisResult> analysisResults = [];
+    for(final value in decodedMap.values) {
+      final maybeDeserializedAnalysis = ProteinAnalysisResultSerial.deserialize(value);
+      if(maybeDeserializedAnalysis != null) {
+        analysisResults.add(maybeDeserializedAnalysis);
+      }
+    }
+
+    final existingProteins = _proteinRepository.databaseToMap();
+    final update = ProteinAnalysisCommand.buildBiocentralProteinDatabaseUpdate(existingProteins, analysisResults, _importMode);
+
+    yield log.finish(
+      result: BiocentralCommandResult(update, {'analyzedProteins': update.toUpdate.toList()}),
+      finalProgress: BiocentralCommandProgress(
+        information: 'Finished loading protein analyses!',
+        current: analysisResults.length,
+        total: analysisResults.length,
+      ),
+    );
+  }
+
+  @override
+  void acceptResult(BiocentralCommandLog? resultLog) {
+    final commandResult = resultLog?.result?.result;
+    if (commandResult != null && commandResult is BiocentralDatabaseUpdate) {
+      _proteinRepository.acceptDatabaseUpdate(commandResult as BiocentralDatabaseUpdate<BiocentralProtein>);
+    }
+  }
+
+  @override
+  Map<String, dynamic> getConfigMap() {
+    return {
+      'fileName': _xFile?.name,
+      'fileExtension':  _xFile?.extension,
+      'importMode': _importMode.name,
+    };
+  }
+
+  @override
+  String get typeName => 'LoadProteinAnalysesFromFileCommand';
 }
 
 /*
