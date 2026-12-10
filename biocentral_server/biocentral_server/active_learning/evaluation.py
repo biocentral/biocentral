@@ -167,6 +167,26 @@ def _is_finite(metric: BootstrappedMetric) -> bool:
     )
 
 
+def _bootstrap(
+    iterations: int,
+    predicted: torch.Tensor,
+    actual: torch.Tensor,
+    metrics_calculator: SimpleCustomMetricsCalculator,
+) -> list[BootstrappedMetric]:
+    """Bootstrapped metrics of the predictions, those that are finite."""
+    indices = list(range(len(predicted)))
+    metrics = Bootstrapper._do_bootstrapping(
+        iterations=iterations,
+        sample_size=-1,
+        confidence_level=CONFIDENCE_LEVEL,
+        seq_ids=indices,
+        all_predictions_dict=dict(zip(indices, predicted.unbind())),
+        all_targets_dict=dict(zip(indices, actual.unbind())),
+        metrics_calculator=metrics_calculator,
+    )
+    return [metric for metric in metrics if _is_finite(metric)]
+
+
 def evaluate(
     target: str,
     iteration: int,
@@ -190,19 +210,12 @@ def evaluate(
     # Rankings are meaningless, but would be reported as 0, if nothing varies
     ranking = ranking and _varies(predicted) and _varies(actual)
 
-    indices = list(range(n_samples))
-    metrics = Bootstrapper._do_bootstrapping(
-        iterations=BOOTSTRAP_ITERATIONS[target],
-        sample_size=-1,
-        confidence_level=CONFIDENCE_LEVEL,
-        seq_ids=indices,
-        all_predictions_dict=dict(zip(indices, predicted.unbind())),
-        all_targets_dict=dict(zip(indices, actual.unbind())),
-        metrics_calculator=build_metrics_calculator(
-            n_samples, ranking, higher_is_better, best_variants
-        ),
+    metrics = _bootstrap(
+        BOOTSTRAP_ITERATIONS[target],
+        predicted,
+        actual,
+        build_metrics_calculator(n_samples, ranking, higher_is_better, best_variants),
     )
-    metrics = [metric for metric in metrics if _is_finite(metric)]
     computed = {metric.name for metric in metrics}
     return ActiveLearningEvaluationResult(
         target=target,
