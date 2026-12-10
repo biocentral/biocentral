@@ -15,7 +15,7 @@ class InferenceStep(PipelineStep[ALContext]):
     def _check_entry_assumptions(self, context: ALContext) -> bool:
         assert len(context.inference_data) > 0
         if context.uses_biotrainer():
-            assert context.biotrainer_result is not None
+            assert context.biocentral_model is not None
         return True
 
     def _check_exit_assumptions(self, context: ALContext) -> bool:
@@ -243,7 +243,7 @@ class InferenceStep(PipelineStep[ALContext]):
         self, context: ALContext
     ) -> Tuple[List, torch.Tensor, torch.Tensor]:
         # Extract predictions and uncertainties
-        result = context.biotrainer_result
+        result = context.biocentral_model.model_result
         predictions_dict = {pred.seq_id: pred for pred in result.predictions}
         ordered_predictions = [
             predictions_dict[key] for key in context.inference_data.keys()

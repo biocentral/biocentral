@@ -4,6 +4,7 @@ doc/ActiveLearningEngineeringIterationConfig.md
 doc/ActiveLearningEngineeringIterationRequest.md
 doc/ActiveLearningEngineeringSimulationConfig.md
 doc/ActiveLearningEngineeringSimulationRequest.md
+doc/ActiveLearningEvaluationResult.md
 doc/ActiveLearningIterationResult.md
 doc/ActiveLearningModelType.md
 doc/ActiveLearningOptimizationMode.md
@@ -113,6 +114,7 @@ lib/src/model/active_learning_engineering_iteration_config.dart
 lib/src/model/active_learning_engineering_iteration_request.dart
 lib/src/model/active_learning_engineering_simulation_config.dart
 lib/src/model/active_learning_engineering_simulation_request.dart
+lib/src/model/active_learning_evaluation_result.dart
 lib/src/model/active_learning_iteration_result.dart
 lib/src/model/active_learning_model_type.dart
 lib/src/model/active_learning_optimization_mode.dart

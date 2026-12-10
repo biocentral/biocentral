@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 from copy import deepcopy
 from biotrainer.training import BiotrainerModel
@@ -15,6 +16,7 @@ from ..server_management import (
     DeviceService,
     PreEmbedMixin,
     BiocentralModelResult,
+    BiotrainerCheckpoint,
     StorageFileType,
 )
 from ..utils import get_logger
@@ -147,7 +149,12 @@ class BiotrainerTask(TaskInterface, PreEmbedMixin):
 
 
 class BiotrainerTempTask(TaskInterface):
-    """Task for training a model as a subtask in a temporary directory without saving the model"""
+    """Task for training a model as a subtask in a temporary directory without saving the model
+
+    Args:
+        config_dict: Biotrainer configuration.
+        training_data_with_embeddings: Input data of all sets, with embeddings.
+    """
 
     def __init__(
             self,
@@ -171,9 +178,15 @@ class BiotrainerTempTask(TaskInterface):
                 input_data=self.training_data_with_embeddings,
                 write_to_file=False,
             )
+            checkpoints = [
+                # Base64 text - JSON cannot carry bytes
+                BiotrainerCheckpoint(name=path.name, checkpoint=base64.b64encode(path.read_bytes()))
+                for path in Path(biotrainer_result.config["log_dir"]).iterdir()
+                if path.is_file() and path.suffix != ".log"
+            ]
 
         return TaskDTO(status=TaskStatus.FINISHED,
                        biocentral_model_result=BiocentralModelResult(model_result=biotrainer_result,
                                                                      logging_file="",
-                                                                     checkpoints=[],
+                                                                     checkpoints=checkpoints,
                                                                      onnx_checkpoint=None))

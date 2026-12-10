@@ -53,7 +53,8 @@ class TaskDTO(BaseModel):
     projection_result: Optional[ProjectionResult] = None
     al_iteration_result: Optional[ActiveLearningIterationResult] = None
     al_simulation_result: Optional[ActiveLearningScreeningSimulationResult] = None
-    __properties: ClassVar[List[str]] = ["status", "error", "perplexity_result", "predictions", "biotrainer_update", "biocentral_model_result", "biotrainer_inference_result", "embedding_progress", "embedded_sequences", "embeddings", "embeddings_file", "clustered_data", "projection_result", "al_iteration_result", "al_simulation_result"]
+    al_validation_ids: Optional[List[StrictStr]] = None
+    __properties: ClassVar[List[str]] = ["status", "error", "perplexity_result", "predictions", "biotrainer_update", "biocentral_model_result", "biotrainer_inference_result", "embedding_progress", "embedded_sequences", "embeddings", "embeddings_file", "clustered_data", "projection_result", "al_iteration_result", "al_simulation_result", "al_validation_ids"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -204,6 +205,11 @@ class TaskDTO(BaseModel):
         if self.al_simulation_result is None and "al_simulation_result" in self.model_fields_set:
             _dict['al_simulation_result'] = None
 
+        # set to None if al_validation_ids (nullable) is None
+        # and model_fields_set contains the field
+        if self.al_validation_ids is None and "al_validation_ids" in self.model_fields_set:
+            _dict['al_validation_ids'] = None
+
         return _dict
 
     @classmethod
@@ -235,7 +241,8 @@ class TaskDTO(BaseModel):
             "clustered_data": obj.get("clustered_data"),
             "projection_result": ProjectionResult.from_dict(obj["projection_result"]) if obj.get("projection_result") is not None else None,
             "al_iteration_result": ActiveLearningIterationResult.from_dict(obj["al_iteration_result"]) if obj.get("al_iteration_result") is not None else None,
-            "al_simulation_result": ActiveLearningScreeningSimulationResult.from_dict(obj["al_simulation_result"]) if obj.get("al_simulation_result") is not None else None
+            "al_simulation_result": ActiveLearningScreeningSimulationResult.from_dict(obj["al_simulation_result"]) if obj.get("al_simulation_result") is not None else None,
+            "al_validation_ids": obj.get("al_validation_ids")
         })
         return _obj
 

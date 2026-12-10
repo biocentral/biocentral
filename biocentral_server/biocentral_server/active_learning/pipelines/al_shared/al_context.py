@@ -1,12 +1,14 @@
 from junban import PipelineContext
 from typing import List, Callable, Optional, Set
-from biotrainer_core.data_classes import BiotrainerModelResult
 
 from ...al_config import (
     ActiveLearningOptimizationMode,
     ActiveLearningModelType,
 )
-from ....server_management import ActiveLearningIterationResult
+from ....server_management import (
+    ActiveLearningIterationResult,
+    BiocentralModelResult,
+)
 
 
 class ALContext(PipelineContext):
@@ -55,7 +57,8 @@ class ALContext(PipelineContext):
         self.inference_data = None
 
         # Training step
-        self.biotrainer_result: Optional[BiotrainerModelResult] = None
+        self.biocentral_model: Optional[BiocentralModelResult] = None
+        self.validation_ids: Optional[Set[str]] = None
 
         # Inference step
         self.predictions = None

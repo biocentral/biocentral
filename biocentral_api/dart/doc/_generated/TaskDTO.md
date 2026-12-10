@@ -23,6 +23,7 @@ Name | Type | Description | Notes
 **projectionResult** | [**ProjectionResult**](ProjectionResult.md) |  | [optional] 
 **alIterationResult** | [**ActiveLearningIterationResult**](ActiveLearningIterationResult.md) |  | [optional] 
 **alSimulationResult** | [**ActiveLearningScreeningSimulationResult**](ActiveLearningScreeningSimulationResult.md) |  | [optional] 
+**alValidationIds** | **BuiltSet&lt;String&gt;** |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 
