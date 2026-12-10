@@ -71,9 +71,16 @@ def _train(model_choice, output_dir, **config):
     )
 
 
-def _pred_embeddings():
-    return torch.stack(
-        [row.embedding for row in _input_data() if row.seq_id.startswith("pred")]
+def _pred_rows():
+    return [row for row in _input_data() if row.seq_id.startswith("pred")]
+
+
+def _predict(surrogate, rows=None):
+    """Means and standard deviations of the pred rows, in their order."""
+    rows = rows or _pred_rows()
+    predictions = surrogate.predict(rows)
+    return tuple(
+        np.array([predictions[row.seq_id][field] for row in rows]) for field in (0, 1)
     )
 
 
@@ -112,7 +119,7 @@ class TestRoundTrip:
         with tempfile.TemporaryDirectory() as output, tempfile.TemporaryDirectory() as kept:
             result = _train(model_choice, output)
             surrogate = _surrogate_of(result, kept)
-        means, stds = surrogate.predict(_pred_embeddings())
+        means, stds = _predict(surrogate)
         # An FNN's are over 30 stochastic MC-dropout passes, so they only agree roughly
         expected = _expected(result)
         assert np.corrcoef(means, expected)[0, 1] > 0.99
@@ -128,8 +135,16 @@ class TestRoundTrip:
             surrogate = _surrogate_of(result, kept)
             assert any(Path(kept).glob("pca_*_transform.pkl"))
             # The transform is read from the model's directory when predicting
-            means, _ = surrogate.predict(_pred_embeddings())
+            means, _ = _predict(surrogate)
         np.testing.assert_allclose(means, _expected(result), atol=1e-3)
+
+    def test_predictions_follow_the_ids_not_the_order_of_the_variants(self):
+        with tempfile.TemporaryDirectory() as output, tempfile.TemporaryDirectory() as kept:
+            surrogate = _surrogate_of(_train("GP", output), kept)
+        rows = _pred_rows()
+        means, _ = _predict(surrogate, rows)
+        reversed_means, _ = _predict(surrogate, rows[::-1])
+        np.testing.assert_allclose(reversed_means[::-1], means, atol=1e-5)
 
 
 class TestOutdatedCheckpoints:

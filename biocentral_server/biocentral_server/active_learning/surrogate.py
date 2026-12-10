@@ -3,9 +3,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-import numpy as np
-import torch
-from biotrainer_core.data_classes import Protocol
+from biotrainer_core.data_classes import Protocol, SequenceData
 from safetensors import safe_open
 
 from biotrainer.training import BiotrainerModel
@@ -53,9 +51,9 @@ class TrainedSurrogate(ABC):
         """Load the model from its files, which have to outlive it."""
 
     @abstractmethod
-    def predict(self, embeddings: torch.Tensor) -> Tuple[np.ndarray, np.ndarray]:
-        """Predicted means and standard deviations for the rows of an embedding matrix, as
-        the embedder produced them.
+    def predict(self, variants: List[SequenceData]) -> Dict[str, Tuple[float, float]]:
+        """Predicted mean and standard deviation by seq_id, for variants with the
+        embeddings the embedder produced.
 
         Notes:
             The standard deviation is the model's own uncertainty estimate, so it is not
@@ -103,21 +101,21 @@ class BiotrainerSurrogate(TrainedSurrogate):
                         "so it can't be used for prediction!"
                     )
 
-    def predict(self, embeddings: torch.Tensor) -> Tuple[np.ndarray, np.ndarray]:
-        """Predictions for the rows of an embedding matrix.
+    def predict(self, variants: List[SequenceData]) -> Dict[str, Tuple[float, float]]:
+        """Predictions for variants with embeddings.
 
         Returns:
-            Mean and standard deviation: over MC dropout passes for an FNN, the predictive
-            one for a GP, which includes the noise of its likelihood.
+            Mean and standard deviation by seq_id: over MC dropout passes for an FNN, the
+            predictive one for a GP, which includes the noise of its likelihood.
         """
-        means = np.empty(len(embeddings))
-        stds = np.empty(len(embeddings))
-        for start in range(0, len(embeddings), self._CHUNK_SIZE):
-            chunk = embeddings[start : start + self._CHUNK_SIZE]
-            predictions = self._inferencer.from_embeddings_with_monte_carlo_dropout(
-                {str(start + row): embedding for row, embedding in enumerate(chunk)}
-            )
-            for prediction in predictions:
-                means[int(prediction.seq_id)] = float(prediction.prediction)
-                stds[int(prediction.seq_id)] = float(prediction.mcd_std)
-        return means, stds
+        predictions = {}
+        for start in range(0, len(variants), self._CHUNK_SIZE):
+            chunk = variants[start : start + self._CHUNK_SIZE]
+            for prediction in self._inferencer.from_embeddings_with_monte_carlo_dropout(
+                {variant.seq_id: variant.embedding for variant in chunk}
+            ):
+                predictions[prediction.seq_id] = (
+                    float(prediction.prediction),
+                    float(prediction.mcd_std),
+                )
+        return predictions

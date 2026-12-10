@@ -654,8 +654,8 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             == ActiveLearningOptimizationMode.MAXIMIZE
         )
         self._iteration = 0
-        # Landscape labels and embeddings, row-aligned, once embedded
-        self._landscape: Optional[Tuple[List[str], np.ndarray, torch.Tensor]] = None
+        # Landscape variants with their labels and embeddings, once embedded
+        self._landscape: Optional[List[SequenceData]] = None
         # Result and files of the last trained model
         self._latest_model: Optional[Tuple[BiotrainerModelResult, Dict[str, bytes]]] = (
             None
@@ -688,46 +688,31 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         ).encode()
         self._latest_model = (model.model_result, files)
 
+        seen_ids = train_ids | validation_ids
         with tempfile.TemporaryDirectory() as directory:
             write_files(files, Path(directory))
             surrogate = BiotrainerSurrogate.load(Path(directory))
-            self._evaluate_variants("train", surrogate, train_ids)
-            self._evaluate_variants("validation", surrogate, validation_ids)
-            self._evaluate_landscape(surrogate, train_ids | validation_ids)
+            for target, variants in (
+                ("train", [v for v in self._landscape if v.seq_id in train_ids]),
+                (
+                    "validation",
+                    [v for v in self._landscape if v.seq_id in validation_ids],
+                ),
+                # The model has not seen these
+                ("landscape", [v for v in self._landscape if v.seq_id not in seen_ids]),
+            ):
+                self._evaluate_variants(target, surrogate, variants)
 
     def _evaluate_variants(
-        self, target: str, surrogate: TrainedSurrogate, variant_ids: Set[str]
+        self, target: str, surrogate: TrainedSurrogate, variants: List[SequenceData]
     ) -> None:
-        """Evaluate on the landscape variants with the given ids."""
-        ids, labels, embeddings = self._landscape
-        selected = np.array([seq_id in variant_ids for seq_id in ids])
-        if not selected.any():
-            return
-        means, _ = surrogate.predict(embeddings[torch.from_numpy(selected)])
-        self.al_simulation_result.evaluations.append(
-            evaluate(
-                target=target,
-                iteration=self._iteration,
-                predictions=means,
-                labels=labels[selected],
-                ranking=True,
-                higher_is_better=self._higher_is_better,
-            )
-        )
-
-    def _evaluate_landscape(
-        self, surrogate: TrainedSurrogate, seen_ids: Set[str]
-    ) -> None:
-        """Evaluate on the landscape variants the model has not seen."""
-        ids, labels, embeddings = self._landscape
-        unseen = np.array([seq_id not in seen_ids for seq_id in ids])
-        # Predicting the few seen variants too is cheaper than copying the embeddings
-        means, _ = surrogate.predict(embeddings)
+        """Evaluate on the given landscape variants."""
+        predictions = surrogate.predict(variants)
         evaluation = evaluate(
-            target="landscape",
+            target=target,
             iteration=self._iteration,
-            predictions=means[unseen],
-            labels=labels[unseen],
+            predictions=[predictions[variant.seq_id][0] for variant in variants],
+            labels=[float(variant.label) for variant in variants],
             ranking=True,
             higher_is_better=self._higher_is_better,
         )
@@ -771,11 +756,11 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             for offset, data_point in enumerate(chunk):
                 embeddings[start + offset] = embedding_by_hash[data_point.get_hash()]
 
-        self._landscape = (
-            [data_point.seq_id for data_point in landscape],
-            np.array([float(self.all_labels_dict[d.seq_id]) for d in landscape]),
-            embeddings,
-        )
+        # The embeddings stay views of one matrix, not copies per variant
+        self._landscape = [
+            data_point.model_copy(update={"embedding": embedding})
+            for data_point, embedding in zip(landscape, embeddings)
+        ]
 
     def _finalize(self) -> None:
         """Free the landscape and return the last round's model with the result."""
