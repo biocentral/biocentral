@@ -45,11 +45,20 @@ class BiocentralServerTask(Generic[T]):
         self.api_client = api_client
         self.dto_handler = dto_handler
         self.timing = TaskTiming()
+        # The server counts updates as it hands them out, so after a failed poll it may
+        # have counted updates that never arrived
+        self._resume = False
 
     def _fetch_task_status(
             self, api_instance: BiocentralServiceApi
     ) -> TaskStatusResponse:
-        """Fetch task status from the API."""
+        """Fetch task status from the API, re-reading from the start after a failed poll."""
+        if self._resume:
+            response = api_instance.task_status_resumed_api_v1_biocentral_service_task_status_resumed_task_id_get(
+                self.task_id
+            )
+            self._resume = False
+            return response
         return (
             api_instance.task_status_api_v1_biocentral_service_task_status_task_id_get(
                 self.task_id
@@ -119,9 +128,11 @@ class BiocentralServerTask(Generic[T]):
                     if result is not None:
                         self.timing.total = time.perf_counter() - self.timing._started
                         return result
+                    consecutive_failures = 0
 
                 except Exception as e:
                     print(f"Error fetching task status for task {self.task_id}: {e}")
+                    self._resume = True
                     consecutive_failures += 1
                     if consecutive_failures >= self.MAX_CONSECUTIVE_FAILURES:
                         error_message = (
