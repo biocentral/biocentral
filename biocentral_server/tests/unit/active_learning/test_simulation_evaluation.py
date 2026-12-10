@@ -24,7 +24,6 @@ from biocentral_server.active_learning.al_config import (
 from biocentral_server.active_learning.al_simulation_task import (
     ActiveLearningEngineeringSimulationTask,
 )
-from biocentral_server.active_learning.pipelines.al_shared.al_context import ALContext
 from biocentral_server.active_learning.surrogate import (
     BiotrainerSurrogate,
     checkpoints_of,
@@ -116,7 +115,7 @@ def _evaluating_task():
 
 @contextlib.contextmanager
 def _trained():
-    """A round's model, with the input data the round trained on and the ids it has seen."""
+    """A round's model, with the ids of the variants it was trained and validated on."""
     embeddings, landscape = _embeddings(), _landscape()
 
     def row(index, set_name, seq_id=None, labelled=True):
@@ -157,41 +156,29 @@ def _trained():
             input_data=input_data,
             write_to_file=False,
         )
-        context = ALContext(
-            al_optimization_mode=ActiveLearningOptimizationMode.MAXIMIZE,
-            al_model_type=ActiveLearningModelType.GAUSSIAN_PROCESS,
-            embedder_name="one_hot_encoding",
-            biotrainer_subtask_wrapper=None,
-            iteration=1,
-            coefficient=0.5,
-            n_suggestions=1,
-            seed=42,
-        )
-        context.training_data = {row.seq_id: row for row in [*train, *val]}
-        context.validation_ids = {row.seq_id for row in val}
-        context.biotrainer_model = BiocentralModelResult(
-            model_result=result,
-            logging_file="",
-            checkpoints=checkpoints_of(
-                {
-                    path.name: path.read_bytes()
-                    for path in Path(result.config["log_dir"]).iterdir()
-                    if path.suffix != ".log"
-                }
-            ),
-        )
         yield (
             result,
-            context.collect_trained_model(),
-            {row.seq_id for row in [*train, *val]},
+            BiocentralModelResult(
+                model_result=result,
+                logging_file="",
+                checkpoints=checkpoints_of(
+                    {
+                        path.name: path.read_bytes()
+                        for path in Path(result.config["log_dir"]).iterdir()
+                        if path.suffix != ".log"
+                    }
+                ),
+            ),
+            {row.seq_id for row in train},
+            {row.seq_id for row in val},
         )
 
 
 def _train_round(task, iteration):
-    with _trained() as (result, model, seen):
+    with _trained() as (result, model, train_ids, validation_ids):
         task._iteration = iteration
-        task._evaluate_round_model(model)
-    return result, seen
+        task._evaluate_round_model(model, train_ids, validation_ids)
+    return result, train_ids | validation_ids
 
 
 def _by_target(task):
@@ -210,14 +197,10 @@ class TestModels:
         assert not task._trains_a_model()
 
     def test_a_round_model_knows_the_variants_it_was_trained_and_validated_on(self):
-        with _trained() as (_, model, seen):
-            metadata = json.loads(
-                base64.b64decode(
-                    next(
-                        c for c in model.checkpoints if c.name == "al_bundle.json"
-                    ).checkpoint
-                )
-            )
+        task = _evaluating_task()
+        _, seen = _train_round(task, iteration=1)
+        _, files = task._latest_model
+        metadata = json.loads(files["al_bundle.json"])
         assert set(metadata["train_ids"]) | set(metadata["validation_ids"]) == seen
         assert len(metadata["validation_ids"]) == N_VAL
 
@@ -300,7 +283,7 @@ class TestIterationHandOver:
     def test_the_model_stays_with_the_simulation_and_is_not_an_update_for_clients(self):
         task = _evaluating_task()
         updates = []
-        with _trained() as (_, model, _seen):
+        with _trained() as (_, model, _, validation_ids):
             iteration_result = ActiveLearningIterationResult(
                 iteration=1, results=[], suggestions=[]
             )
@@ -310,6 +293,7 @@ class TestIterationHandOver:
                         status=TaskStatus.FINISHED,
                         al_iteration_result=iteration_result,
                         biocentral_model_result=model,
+                        al_validation_ids=validation_ids,
                     )
                 ]
             )
@@ -329,4 +313,7 @@ class TestIterationHandOver:
             "validation",
             "landscape",
         }
-        assert [update.biocentral_model_result for update in updates] == [None]
+        assert [
+            (update.biocentral_model_result, update.al_validation_ids)
+            for update in updates
+        ] == [(None, None)]

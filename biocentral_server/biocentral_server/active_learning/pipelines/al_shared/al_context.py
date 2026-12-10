@@ -1,13 +1,10 @@
-import json
 from junban import PipelineContext
 from typing import List, Callable, Optional, Set
-from biotrainer_core.data_classes import BiotrainerModelResult
 
 from ...al_config import (
     ActiveLearningOptimizationMode,
     ActiveLearningModelType,
 )
-from ...surrogate import METADATA_FILE, checkpoints_of, files_of
 from ....server_management import (
     ActiveLearningIterationResult,
     BiocentralModelResult,
@@ -60,8 +57,7 @@ class ALContext(PipelineContext):
         self.inference_data = None
 
         # Training step
-        self.biotrainer_model: Optional[BiocentralModelResult] = None
-        self.biotrainer_result: Optional[BiotrainerModelResult] = None
+        self.biocentral_model: Optional[BiocentralModelResult] = None
         self.validation_ids: Optional[Set[str]] = None
 
         # Inference step
@@ -91,19 +87,3 @@ class ALContext(PipelineContext):
             suggestions=self.suggestions,
         )
         return al_iteration_result
-
-    def collect_trained_model(self) -> Optional[BiocentralModelResult]:
-        """The model this iteration trained, which knows the variants it was trained and
-        validated on. None if there is none."""
-        if self.biotrainer_model is None:
-            return None
-        files = files_of(self.biotrainer_model)
-        files[METADATA_FILE] = json.dumps(
-            {
-                "train_ids": sorted(set(self.training_data) - self.validation_ids),
-                "validation_ids": sorted(self.validation_ids),
-            }
-        ).encode()
-        return self.biotrainer_model.model_copy(
-            update={"checkpoints": checkpoints_of(files)}
-        )

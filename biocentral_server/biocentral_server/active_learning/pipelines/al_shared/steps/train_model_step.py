@@ -21,7 +21,7 @@ class TrainModelStep(PipelineStep[ALContext]):
 
     def _check_exit_assumptions(self, context: ALContext) -> bool:
         if context.uses_biotrainer():
-            assert context.biotrainer_result is not None
+            assert context.biocentral_model is not None
         return True
 
     def get_start_message(self) -> str:
@@ -170,8 +170,7 @@ class TrainModelStep(PipelineStep[ALContext]):
                     context=context,
                     task_type=context.al_task_type,
                 )
-                context.biotrainer_model = model
-                context.biotrainer_result = model.model_result
+                context.biocentral_model = model
             case ActiveLearningModelType.RANDOM:
                 pass
 
