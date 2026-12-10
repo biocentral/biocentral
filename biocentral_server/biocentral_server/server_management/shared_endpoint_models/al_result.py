@@ -48,7 +48,11 @@ class ActiveLearningEvaluationResult(BaseModel):
         "spearman and ndcg_k, and for the landscape precision_top_k (share of the k "
         "variants predicted best that are among the k best) and bias_top_k and mae_top_k "
         "(error on the k best). k is a number of variants or a percentage of the set, "
-        "e.g. 10 or 10pct"
+        "e.g. 10 or 10pct. The landscape also has mae_<to>_<group> and bias_<to>_<group>, "
+        "the error on the variants within a range of mutational distances to the closest "
+        "variant the model has seen (to is nearest_seen) or to the wildtype (to is "
+        "wildtype), e.g. bias_nearest_seen_6-7 or mae_wildtype_10+. Ranges without a "
+        "variant in them are left out"
     )
     omitted: List[str] = Field(
         default_factory=list,

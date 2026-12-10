@@ -6,7 +6,7 @@ here.
 """
 
 import math
-from typing import Callable, Optional, Sequence, Union
+from typing import Callable, Mapping, Optional, Sequence, Union
 
 import numpy as np
 import torch
@@ -36,8 +36,24 @@ CONFIDENCE_LEVEL = 0.05
 TOP_K = (10, 96)
 TOP_PERCENT = (1, 10)
 MIN_SAMPLES_SPEARMAN = 3
+DISTANCE_GROUPS = (
+    (1, 1),
+    (2, 2),
+    (3, 3),
+    (4, 4),
+    (5, 5),
+    (6, 7),
+    (8, 9),
+    (10, math.inf),
+)
 
 MetricFunction = Callable[[torch.Tensor, torch.Tensor], torch.Tensor]
+
+# Bias is the mean of prediction minus label
+STRATUM_METRICS: dict[str, MetricFunction] = {
+    "mae": mean_absolute_error,
+    "bias": lambda predicted, labels: (predicted - labels).mean(),
+}
 
 
 def _cut_offs(n_samples: int) -> dict[str, int]:
@@ -187,6 +203,38 @@ def _bootstrap(
     return [metric for metric in metrics if _is_finite(metric)]
 
 
+def _group_name(first: int, last: float) -> str:
+    if math.isinf(last):
+        return f"{first}+"
+    return str(first) if first == last else f"{first}-{last}"
+
+
+def _strata(
+    iterations: int,
+    distance_to: str,
+    distances: torch.Tensor,
+    predicted: torch.Tensor,
+    actual: torch.Tensor,
+) -> list[BootstrappedMetric]:
+    """Bootstrapped error by group of mutational distance, for the groups with variants."""
+    metrics = []
+    for first, last in DISTANCE_GROUPS:
+        in_group = (distances >= first) & (distances <= last)
+        if not in_group.any():
+            continue
+        group = _group_name(first, last)
+        metrics += [
+            metric.model_copy(update={"name": f"{metric.name}_{distance_to}_{group}"})
+            for metric in _bootstrap(
+                iterations,
+                predicted[in_group],
+                actual[in_group],
+                SimpleCustomMetricsCalculator(torch.device("cpu"), STRATUM_METRICS),
+            )
+        ]
+    return metrics
+
+
 def evaluate(
     target: str,
     iteration: int,
@@ -194,10 +242,16 @@ def evaluate(
     labels: Union[Sequence[float], np.ndarray, torch.Tensor],
     ranking: bool,
     higher_is_better: bool = True,
+    distances: Optional[Mapping[str, np.ndarray]] = None,
 ) -> Optional[ActiveLearningEvaluationResult]:
     """Bootstrapped metrics of predictions against labels, None for an empty set.
 
     The landscape's metrics also cover its best variants.
+
+    Args:
+        distances: Mutational distance of each variant, by what it is measured to:
+            "nearest_seen" or "wildtype". The error by distance is bootstrapped within
+            each range of distances.
     """
     predicted = torch.as_tensor(np.asarray(predictions), dtype=torch.float32)
     actual = torch.as_tensor(np.asarray(labels), dtype=torch.float32)
@@ -210,13 +264,18 @@ def evaluate(
     # Rankings are meaningless, but would be reported as 0, if nothing varies
     ranking = ranking and _varies(predicted) and _varies(actual)
 
+    iterations = BOOTSTRAP_ITERATIONS[target]
     metrics = _bootstrap(
-        BOOTSTRAP_ITERATIONS[target],
+        iterations,
         predicted,
         actual,
         build_metrics_calculator(n_samples, ranking, higher_is_better, best_variants),
     )
     computed = {metric.name for metric in metrics}
+    for distance_to, distance in (distances or {}).items():
+        metrics += _strata(
+            iterations, distance_to, torch.as_tensor(distance), predicted, actual
+        )
     return ActiveLearningEvaluationResult(
         target=target,
         iteration=iteration,
