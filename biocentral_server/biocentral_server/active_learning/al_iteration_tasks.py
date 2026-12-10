@@ -130,7 +130,7 @@ class ActiveLearningEngineeringIterationTask(TaskInterface, PreEmbedMixin):
                 embedding_subtask_wrapper, self.al_campaign_config.wildtype_sequence
             )
 
-        al_iteration_result, trained_model = al_engineering_pipeline(
+        al_iteration_result, trained_model, validation_ids = al_engineering_pipeline(
             al_campaign_config=self.al_campaign_config,
             al_iteration_config=self.al_iteration_config,
             embedding_subtask_wrapper=embedding_subtask_wrapper,
@@ -150,4 +150,5 @@ class ActiveLearningEngineeringIterationTask(TaskInterface, PreEmbedMixin):
             status=TaskStatus.FINISHED,
             al_iteration_result=al_iteration_result,
             biocentral_model_result=trained_model,
+            al_validation_ids=validation_ids,
         )

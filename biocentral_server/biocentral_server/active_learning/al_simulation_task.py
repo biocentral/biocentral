@@ -145,7 +145,9 @@ class ActiveLearningSimulationTask(TaskInterface, PreEmbedMixin):
         for current_dto in self.run_subtask(al_iteration_task):
             al_iteration_dto = current_dto
             update_dto_callback(
-                current_dto.model_copy(update={"biocentral_model_result": None})
+                current_dto.model_copy(
+                    update={"biocentral_model_result": None, "al_validation_ids": None}
+                )
             )
 
         if not al_iteration_dto or al_iteration_dto.al_iteration_result is None:
@@ -663,14 +665,19 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         """The random model has none."""
         return self.al_campaign_config.model_type != ActiveLearningModelType.RANDOM
 
-    def _evaluate_round_model(self, model: BiocentralModelResult) -> None:
+    def _evaluate_round_model(
+        self,
+        model: BiocentralModelResult,
+        train_ids: Set[str],
+        validation_ids: Set[str],
+    ) -> None:
         """Evaluate the round's model and keep its files."""
         files = files_of(model)
-        metadata = json.loads(files[METADATA_FILE])
         campaign = self.al_campaign_config
         files[METADATA_FILE] = json.dumps(
             {
-                **metadata,
+                "train_ids": sorted(train_ids),
+                "validation_ids": sorted(validation_ids),
                 "embedder_name": campaign.embedder_name,
                 "model_type": campaign.model_type.value,
                 "use_delta_embeddings": campaign.use_delta_embeddings,
@@ -681,8 +688,6 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         ).encode()
         self._latest_model = (model.model_result, files)
 
-        train_ids = set(metadata["train_ids"])
-        validation_ids = set(metadata["validation_ids"])
         with tempfile.TemporaryDirectory() as directory:
             write_files(files, Path(directory))
             surrogate = BiotrainerSurrogate.load(Path(directory))
@@ -817,7 +822,13 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             update_dto_callback,
         )
         if al_iteration_dto.biocentral_model_result is not None:
-            self._evaluate_round_model(al_iteration_dto.biocentral_model_result)
+            validation_ids = al_iteration_dto.al_validation_ids
+            self._evaluate_round_model(
+                al_iteration_dto.biocentral_model_result,
+                train_ids={data_point.seq_id for data_point in training_data}
+                - validation_ids,
+                validation_ids=validation_ids,
+            )
         return al_iteration_dto.al_iteration_result
 
     def _base_sequences(self, training_data: List[SequenceData]) -> List[str]:

@@ -11,7 +11,7 @@ from biotrainer_core.data_classes import (
     BiotrainerInferenceResult,
 )
 
-from typing import Any, Dict, Callable, Generator, Optional, List, Tuple
+from typing import Any, Dict, Callable, Generator, Optional, List, Set, Tuple
 
 from .task_utils import run_subtask_util
 
@@ -79,6 +79,7 @@ class TaskDTO(BaseModel):
     # active_learning
     al_iteration_result: Optional[ActiveLearningIterationResult] = None
     al_simulation_result: Optional[ActiveLearningScreeningSimulationResult] = None
+    al_validation_ids: Optional[Set[str]] = None
 
 
 class TaskInterface(ABC):
