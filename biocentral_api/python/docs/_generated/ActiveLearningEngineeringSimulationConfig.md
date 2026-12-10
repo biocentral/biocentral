@@ -1,6 +1,6 @@
 # ActiveLearningEngineeringSimulationConfig
 
-Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta.
+Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta. A campaign with a model is evaluated each round on the landscape variants it has not seen, so the embeddings of the whole landscape stay in memory for the whole simulation.
 
 ## Properties
 

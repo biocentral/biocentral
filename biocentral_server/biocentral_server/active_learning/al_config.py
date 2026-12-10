@@ -378,7 +378,9 @@ class ActiveLearningEngineeringSimulationConfig(_ActiveLearningSimulationConfig)
 
     Each round scores candidates drawn from simulation_data, so every suggestion has a
     label to reveal. Engineering campaigns only maximize or minimize, so there is no
-    hit_target_delta.
+    hit_target_delta. A campaign with a model is evaluated each round on the landscape
+    variants it has not seen, so the embeddings of the whole landscape stay in memory for
+    the whole simulation.
     """
 
     n_candidates_per_iteration: int = Field(
