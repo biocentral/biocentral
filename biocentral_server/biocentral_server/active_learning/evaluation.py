@@ -28,7 +28,7 @@ BOOTSTRAP_ITERATIONS = {
     "validation": 1000,
     "candidates": 1000,
     "picked": 1000,
-    "landscape": 30,
+    "landscape": 100,
 }
 CONFIDENCE_LEVEL = 0.05
 # NDCG cut-offs: absolute numbers of variants, and percentages of the evaluated set
