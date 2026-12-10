@@ -40,15 +40,6 @@ from biotrainer.training import BiotrainerModel
 N_VARIANTS = 150
 N_TRAIN, N_VAL = 30, 6
 WEIGHTS = torch.tensor([1.0, -2.0, 0.5, 3.0, -1.0])
-LANDSCAPE_METRICS = {
-    "mae",
-    "rmse",
-    "spearman",
-    "ndcg_10",
-    "ndcg_96",
-    "ndcg_1pct",
-    "ndcg_10pct",
-}
 
 
 def _embeddings():
@@ -224,11 +215,11 @@ class TestEveryRound:
         # Only variants the model has not seen are evaluated
         assert landscape.n_evaluated == N_VARIANTS - len(seen)
         metrics = {metric.name: metric.mean for metric in landscape.metrics}
-        assert set(metrics) == LANDSCAPE_METRICS
         # A GP on a linear landscape ranks it well; a bundle conditioned on the wrong
         # data would not, nor would embeddings that do not line up with the labels
         # (the stub returns them reversed)
         assert metrics["spearman"] > 0.9
+        assert metrics["precision_top_10pct"] > 0.5
 
     def test_each_round_adds_its_own_evaluations(self):
         task = _evaluating_task()
