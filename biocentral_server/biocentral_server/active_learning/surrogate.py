@@ -97,7 +97,7 @@ class BiotrainerSurrogate(TrainedSurrogate):
             with safe_open(checkpoint, framework="pt") as file:
                 if "train_x" not in file.keys():
                     raise RuntimeError(
-                        f"The GP checkpoint {checkpoint.name} was written by an old biotrainer and holds no training, "
+                        f"The GP checkpoint {checkpoint.name} was written by an old biotrainer and holds no training data "
                         "so it can't be used for prediction!"
                     )
 
