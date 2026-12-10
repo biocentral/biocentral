@@ -159,11 +159,13 @@ class TestEvaluate:
 
     def test_nothing_is_omitted_when_every_metric_is_defined(self):
         labels = np.arange(1.0, 201.0)
-        assert evaluate("landscape", 1, labels + 1, labels, True, True).omitted == []
+        assert evaluate("validation", 1, labels + 1, labels, True, True).omitted == []
 
     def test_omitted_lists_the_rankings_skipped_for_constant_labels(self):
         labels = np.full(200, 3.0)
-        result = evaluate("landscape", 1, labels + np.arange(200.0), labels, True, True)
+        result = evaluate(
+            "validation", 1, labels + np.arange(200.0), labels, True, True
+        )
         assert result.omitted == [
             "spearman",
             "ndcg_10",

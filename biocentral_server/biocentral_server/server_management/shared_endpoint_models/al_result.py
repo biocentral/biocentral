@@ -44,14 +44,18 @@ class ActiveLearningEvaluationResult(BaseModel):
     )
     n_evaluated: int = Field(description="Number of variants evaluated")
     metrics: List[BootstrappedMetric] = Field(
-        description="Metrics defined for the size of the evaluated set"
+        description="Metrics defined for the size of the evaluated set: mae, rmse, "
+        "spearman and ndcg_k, and for the landscape precision_top_k (share of the k "
+        "variants predicted best that are among the k best) and bias_top_k and mae_top_k "
+        "(error on the k best). k is a number of variants or a percentage of the set, "
+        "e.g. 10 or 10pct"
     )
     omitted: List[str] = Field(
         default_factory=list,
-        description="Metrics that were asked for but are not in metrics: NDCG@k needs at "
-        "least k variants (a percentage cut-off at least one variant in the cut-off), "
-        "Spearman at least 3, rankings need labels and predictions that vary, and results "
-        "that are not finite are dropped",
+        description="Metrics that were asked for but are not in metrics: a cut-off at k "
+        "needs at least k variants (a percentage cut-off at least one variant in the "
+        "cut-off), Spearman at least 3, rankings need labels and predictions that vary, "
+        "and results that are not finite are dropped",
     )
 
 
