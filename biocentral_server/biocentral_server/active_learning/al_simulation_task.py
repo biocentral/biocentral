@@ -8,8 +8,9 @@ import torchmetrics
 from pathlib import Path
 from biotrainer_core.functions.seeding import seed_all
 from biotrainer_core.data_classes import BiotrainerModelResult, SequenceData, Variant
-from typing import Callable, Tuple, List, Optional, Set, Dict, Union
+from typing import Callable, Mapping, Tuple, List, Optional, Set, Dict, Union
 from biotrainer.shared import SimpleTorchMetricsCalculator, Bootstrapper
+from sklearn.metrics import pairwise_distances_argmin_min
 
 from .delta_embeddings import with_delta_embeddings
 from .evaluation import evaluate
@@ -656,6 +657,10 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         self._iteration = 0
         # Landscape variants with their labels and embeddings, once embedded
         self._landscape: Optional[List[SequenceData]] = None
+        # Residues of the landscape's variants at the positions some variant mutates, and
+        # their distances to the wildtype, row-aligned with the landscape
+        self._residues: Optional[np.ndarray] = None
+        self._distances_to_wildtype: Optional[np.ndarray] = None
         # Result and files of the last trained model
         self._latest_model: Optional[Tuple[BiotrainerModelResult, Dict[str, bytes]]] = (
             None
@@ -689,6 +694,13 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
         self._latest_model = (model.model_result, files)
 
         seen_ids = train_ids | validation_ids
+        seen = np.array([v.seq_id in seen_ids for v in self._landscape])
+        nearest_seen = (
+            pairwise_distances_argmin_min(
+                self._residues[~seen], self._residues[seen], metric="hamming"
+            )[1]
+            * self._residues.shape[1]
+        )
         with tempfile.TemporaryDirectory() as directory:
             write_files(files, Path(directory))
             surrogate = BiotrainerSurrogate.load(Path(directory))
@@ -698,15 +710,27 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
                     "validation",
                     [v for v in self._landscape if v.seq_id in validation_ids],
                 ),
-                # The model has not seen these
-                ("landscape", [v for v in self._landscape if v.seq_id not in seen_ids]),
             ):
                 self._evaluate_variants(target, surrogate, variants)
+            # The model has not seen these
+            self._evaluate_variants(
+                "landscape",
+                surrogate,
+                [v for v, is_seen in zip(self._landscape, seen) if not is_seen],
+                distances={
+                    "nearest_seen": np.rint(nearest_seen),
+                    "wildtype": self._distances_to_wildtype[~seen],
+                },
+            )
 
     def _evaluate_variants(
-        self, target: str, surrogate: TrainedSurrogate, variants: List[SequenceData]
+        self,
+        target: str,
+        surrogate: TrainedSurrogate,
+        variants: List[SequenceData],
+        distances: Optional[Mapping[str, np.ndarray]] = None,
     ) -> None:
-        """Evaluate on the given landscape variants."""
+        """Evaluate on the given landscape variants, with their mutational distances if any."""
         predictions = surrogate.predict(variants)
         evaluation = evaluate(
             target=target,
@@ -715,6 +739,7 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             labels=[float(variant.label) for variant in variants],
             ranking=True,
             higher_is_better=self._higher_is_better,
+            distances=distances,
         )
         if evaluation is not None:
             self.al_simulation_result.evaluations.append(evaluation)
@@ -761,10 +786,19 @@ class ActiveLearningEngineeringSimulationTask(ActiveLearningSimulationTask):
             data_point.model_copy(update={"embedding": embedding})
             for data_point, embedding in zip(landscape, embeddings)
         ]
+        residues = np.frombuffer(
+            "".join(data_point.seq for data_point in landscape).encode(), dtype=np.uint8
+        ).reshape(len(landscape), -1)
+        wildtype = np.frombuffer(campaign.wildtype_sequence.encode(), dtype=np.uint8)
+        mutated = (residues != wildtype).any(axis=0)
+        self._residues = residues[:, mutated]
+        self._distances_to_wildtype = (self._residues != wildtype[mutated]).sum(axis=1)
 
     def _finalize(self) -> None:
         """Free the landscape and return the last round's model with the result."""
         self._landscape = None
+        self._residues = None
+        self._distances_to_wildtype = None
         if self._latest_model is None:
             return
         result, files = self._latest_model
