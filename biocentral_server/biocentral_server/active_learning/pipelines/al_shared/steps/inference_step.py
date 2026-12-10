@@ -14,8 +14,7 @@ from ..al_context import ALContext
 class InferenceStep(PipelineStep[ALContext]):
     def _check_entry_assumptions(self, context: ALContext) -> bool:
         assert len(context.inference_data) > 0
-        if context.uses_biotrainer():
-            assert context.biotrainer_result is not None
+        assert context.biocentral_model is not None
         return True
 
     def _check_exit_assumptions(self, context: ALContext) -> bool:
@@ -243,7 +242,7 @@ class InferenceStep(PipelineStep[ALContext]):
         self, context: ALContext
     ) -> Tuple[List, torch.Tensor, torch.Tensor]:
         # Extract predictions and uncertainties
-        result = context.biotrainer_result
+        result = context.biocentral_model.model_result
         predictions_dict = {pred.seq_id: pred for pred in result.predictions}
         ordered_predictions = [
             predictions_dict[key] for key in context.inference_data.keys()
@@ -355,14 +354,25 @@ class InferenceStep(PipelineStep[ALContext]):
             case _:
                 raise ValueError(f"Invalid optimization mode: {al_optimization_mode}")
 
+    def _predict(self, context: ALContext) -> Tuple[List, torch.Tensor, torch.Tensor]:
+        return self._handle_biotrainer_result(context)
+
     def _execute(self, context: ALContext) -> ALContext:
-        if context.uses_biotrainer():
-            preds, uncertainty, desirability = self._handle_biotrainer_result(context)
-        else:
-            preds, uncertainty, desirability = self._random_baseline_inference(
-                context, context.al_task_type, uncertainty_strategy="constant"
-            )
+        preds, uncertainty, desirability = self._predict(context)
         context.predictions = preds
         context.uncertainty = uncertainty
         context.desirability = desirability
         return context
+
+
+class RandomInferenceStep(InferenceStep):
+    """Inference of the random baseline, which has no model to infer with."""
+
+    def _check_entry_assumptions(self, context: ALContext) -> bool:
+        assert len(context.inference_data) > 0
+        return True
+
+    def _predict(self, context: ALContext) -> Tuple[List, torch.Tensor, torch.Tensor]:
+        return self._random_baseline_inference(
+            context, context.al_task_type, uncertainty_strategy="constant"
+        )

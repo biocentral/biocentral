@@ -1,6 +1,7 @@
 """Unit tests for the campaign seed reaching the active learning pipelines."""
 
 from typing import List
+from unittest.mock import MagicMock
 
 import pytest
 import torch
@@ -83,6 +84,7 @@ def test_training_config_carries_the_campaign_seed(model_type):
 
     def record_biotrainer_call(config, input_data):
         configs.append(config)
+        return MagicMock()
 
     context = ALContext(
         al_optimization_mode=ActiveLearningOptimizationMode.MAXIMIZE,
