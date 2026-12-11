@@ -16,6 +16,10 @@ MeasuredVariant? bestMeasuredVariant(EngineeringCampaign campaign) {
   return measured.first;
 }
 
+/// The number of measured variants, not counting the wildtype.
+int measuredVariantCount(EngineeringCampaign campaign) =>
+    campaign.measurements.keys.where((sequence) => sequence != campaign.wildtypeSequence).length;
+
 /// The best variant's improvement over the wildtype, or null if either is unknown.
 double? bestOverWildtype(EngineeringCampaign campaign) {
   final best = bestMeasuredVariant(campaign);

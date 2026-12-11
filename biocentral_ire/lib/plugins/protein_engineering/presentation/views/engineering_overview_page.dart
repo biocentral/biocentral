@@ -88,7 +88,7 @@ class EngineeringOverviewPage extends StatelessWidget {
                     'baseline ${campaign.wildtypeFitness?.toStringAsFixed(2) ?? '—'}',
                   ),
                   ('Rounds completed', '${campaign.rounds.length}', null),
-                  ('Variants measured', '${campaign.measurements.length}', null),
+                  ('Variants measured', '${measuredVariantCount(campaign)}', null),
                 ])
                   SizedBox(
                     width: metricWidth,
