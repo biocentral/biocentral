@@ -28,7 +28,7 @@ class BiocentralWorkspace extends StatelessWidget {
   );
 }
 
-/// A labeled group of navigation entries; the parent owns scrolling.
+/// A labeled group of navigation entries below a divider; the parent owns scrolling.
 class BiocentralNavigationSection extends StatelessWidget {
   final String title;
   final List<Widget> children;
@@ -39,12 +39,13 @@ class BiocentralNavigationSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const Divider(),
       Padding(
-        padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
         child: Text(
           title,
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
       ),
       ...children,
