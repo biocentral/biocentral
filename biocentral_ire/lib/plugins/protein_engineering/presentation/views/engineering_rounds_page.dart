@@ -32,7 +32,8 @@ class EngineeringRoundsPage extends StatefulWidget {
 
 class _EngineeringRoundsPageState extends State<EngineeringRoundsPage> with AutomaticKeepAliveClientMixin {
   String? _selected;
-  String _filter = 'All';
+
+  late String _filter = widget.history ? 'All' : 'Suggested';
   final Map<String, MeasuredVariant> _pending = {};
   final Map<String, MeasuredVariant?> _baselines = {};
   String? _draftWildtype;
@@ -137,9 +138,12 @@ class _EngineeringRoundsPageState extends State<EngineeringRoundsPage> with Auto
     final candidates = engineeringCandidates(campaign, round: widget.history ? null : round);
     final rows = candidates.where((candidate) {
       final measurement = campaign.measurements[candidate.variant.sequence];
-      return _filter == 'All' ||
-          (_filter == 'Measured' && measurement?.fitness != null) ||
-          (_filter == 'Did not express' && measurement?.didNotExpress == true);
+      return switch (_filter) {
+        'Suggested' => candidate.suggested,
+        'Measured' => measurement?.fitness != null,
+        'Did not express' => measurement?.didNotExpress == true,
+        _ => true,
+      };
     }).toList();
     final grid = BiocentralSectionCard(
       child: SizedBox(
@@ -210,7 +214,7 @@ class _EngineeringRoundsPageState extends State<EngineeringRoundsPage> with Auto
         Wrap(
           spacing: 8,
           children: [
-            for (final filter in ['All', 'Measured', 'Did not express'])
+            for (final filter in ['Suggested', 'All', 'Measured', 'Did not express'])
               ChoiceChip(
                 label: Text(filter),
                 selected: _filter == filter,
