@@ -254,8 +254,8 @@ extension EngineeringIterationConfigSerial on ActiveLearningEngineeringIteration
       'coefficient': coefficient,
       'nSuggestions': nSuggestions,
       'nMutations': nMutations,
-      'nSubstitutions': nSubstitutions,
-      'generateCandidates': generateCandidates,
+      'mutationGenerationStrategy':
+          standardSerializers.serializeWith(MutationGenerationStrategy.serializer, mutationGenerationStrategy),
     };
   }
 
@@ -270,8 +270,11 @@ extension EngineeringIterationConfigSerial on ActiveLearningEngineeringIteration
       ..coefficient = jsonMap['coefficient'] as num
       ..nSuggestions = jsonMap['nSuggestions'] as int
       ..nMutations = jsonMap['nMutations'] as int?
-      ..nSubstitutions = jsonMap['nSubstitutions'] as int?
-      ..generateCandidates = jsonMap['generateCandidates'] as bool?);
+      ..mutationGenerationStrategy = jsonMap['mutationGenerationStrategy'] != null
+          ? standardSerializers
+              .deserializeWith(MutationGenerationStrategy.serializer, jsonMap['mutationGenerationStrategy'])!
+              .toBuilder()
+          : null);
   }
 }
 

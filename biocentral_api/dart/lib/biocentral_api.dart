@@ -36,6 +36,14 @@ export 'src/model/active_learning_screening_iteration_config.dart' show ActiveLe
 export 'src/model/active_learning_engineering_campaign_config.dart' show ActiveLearningEngineeringCampaignConfig;
 export 'src/model/mutation.dart' show Mutation;
 export 'src/model/active_learning_engineering_iteration_config.dart' show ActiveLearningEngineeringIterationConfig;
+export 'src/model/mutation_generation_strategy.dart' show MutationGenerationStrategy;
+export 'src/model/draw_from_pool.dart' show DrawFromPool;
+export 'src/model/mutate_base_sequences.dart' show MutateBaseSequences;
+export 'src/model/mutate_best_measured.dart' show MutateBestMeasured;
+export 'src/model/substitution_depth.dart' show SubstitutionDepth;
+export 'src/model/fixed_depth.dart' show FixedDepth;
+export 'src/model/uniform_depth.dart' show UniformDepth;
+export 'src/model/poisson_depth.dart' show PoissonDepth;
 export 'src/model/active_learning_model_type.dart' show ActiveLearningModelType;
 export 'src/model/active_learning_optimization_mode.dart' show ActiveLearningOptimizationMode;
 export 'src/model/active_learning_iteration_result.dart' show ActiveLearningIterationResult;

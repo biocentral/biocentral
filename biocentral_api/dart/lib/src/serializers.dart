@@ -50,10 +50,12 @@ import 'package:biocentral_api/src/model/config_options_response.dart';
 import 'package:biocentral_api/src/model/config_verification_request.dart';
 import 'package:biocentral_api/src/model/config_verification_response.dart';
 import 'package:biocentral_api/src/model/derived_values.dart';
+import 'package:biocentral_api/src/model/draw_from_pool.dart';
 import 'package:biocentral_api/src/model/embed_request.dart';
 import 'package:biocentral_api/src/model/embedding_progress.dart';
 import 'package:biocentral_api/src/model/embedding_stats.dart';
 import 'package:biocentral_api/src/model/epoch_metrics.dart';
+import 'package:biocentral_api/src/model/fixed_depth.dart';
 import 'package:biocentral_api/src/model/get_missing_embeddings_request.dart';
 import 'package:biocentral_api/src/model/get_missing_embeddings_response.dart';
 import 'package:biocentral_api/src/model/get_projection_config_response.dart';
@@ -66,12 +68,16 @@ import 'package:biocentral_api/src/model/mcd_upper_bound.dart';
 import 'package:biocentral_api/src/model/model_metadata.dart';
 import 'package:biocentral_api/src/model/model_metadata_response.dart';
 import 'package:biocentral_api/src/model/model_output.dart';
+import 'package:biocentral_api/src/model/mutate_base_sequences.dart';
+import 'package:biocentral_api/src/model/mutate_best_measured.dart';
 import 'package:biocentral_api/src/model/mutation.dart';
+import 'package:biocentral_api/src/model/mutation_generation_strategy.dart';
 import 'package:biocentral_api/src/model/not_found_error_response.dart';
 import 'package:biocentral_api/src/model/output_class.dart';
 import 'package:biocentral_api/src/model/output_type.dart';
 import 'package:biocentral_api/src/model/perplexity_request.dart';
 import 'package:biocentral_api/src/model/perplexity_result.dart';
+import 'package:biocentral_api/src/model/poisson_depth.dart';
 import 'package:biocentral_api/src/model/prediction.dart';
 import 'package:biocentral_api/src/model/prediction1.dart';
 import 'package:biocentral_api/src/model/prediction_request.dart';
@@ -84,6 +90,7 @@ import 'package:biocentral_api/src/model/protocol.dart';
 import 'package:biocentral_api/src/model/raw_prediction.dart';
 import 'package:biocentral_api/src/model/research_stats.dart';
 import 'package:biocentral_api/src/model/research_stats_response.dart';
+import 'package:biocentral_api/src/model/scheduled_strategy.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
 import 'package:biocentral_api/src/model/service_stats_response.dart';
 import 'package:biocentral_api/src/model/split_hbi_request.dart';
@@ -91,6 +98,8 @@ import 'package:biocentral_api/src/model/split_hbi_response.dart';
 import 'package:biocentral_api/src/model/start_inference_request.dart';
 import 'package:biocentral_api/src/model/start_task_response.dart';
 import 'package:biocentral_api/src/model/start_training_request.dart';
+import 'package:biocentral_api/src/model/strategy.dart';
+import 'package:biocentral_api/src/model/substitution_depth.dart';
 import 'package:biocentral_api/src/model/task_dto.dart';
 import 'package:biocentral_api/src/model/task_status.dart';
 import 'package:biocentral_api/src/model/task_status_response.dart';
@@ -99,6 +108,7 @@ import 'package:biocentral_api/src/model/taxonomy_request.dart';
 import 'package:biocentral_api/src/model/taxonomy_response.dart';
 import 'package:biocentral_api/src/model/test_result.dart';
 import 'package:biocentral_api/src/model/training_result.dart';
+import 'package:biocentral_api/src/model/uniform_depth.dart';
 import 'package:biocentral_api/src/model/validation_error.dart';
 import 'package:biocentral_api/src/model/zero_shot_method.dart';
 
@@ -141,10 +151,12 @@ part 'serializers.g.dart';
   ConfigVerificationRequest,
   ConfigVerificationResponse,
   DerivedValues,
+  DrawFromPool,
   EmbedRequest,
   EmbeddingProgress,
   EmbeddingStats,
   EpochMetrics,
+  FixedDepth,
   GetMissingEmbeddingsRequest,
   GetMissingEmbeddingsResponse,
   GetProjectionConfigResponse,
@@ -157,12 +169,16 @@ part 'serializers.g.dart';
   ModelMetadata,
   ModelMetadataResponse,
   ModelOutput,
+  MutateBaseSequences,
+  MutateBestMeasured,
   Mutation,
+  MutationGenerationStrategy,
   NotFoundErrorResponse,
   OutputClass,
   OutputType,
   PerplexityRequest,
   PerplexityResult,
+  PoissonDepth,
   Prediction,
   Prediction1,
   PredictionRequest,
@@ -175,6 +191,7 @@ part 'serializers.g.dart';
   RawPrediction,
   ResearchStats,
   ResearchStatsResponse,
+  ScheduledStrategy,
   SequenceData,
   ServiceStatsResponse,
   SplitHBIRequest,
@@ -182,6 +199,8 @@ part 'serializers.g.dart';
   StartInferenceRequest,
   StartTaskResponse,
   StartTrainingRequest,
+  Strategy,
+  SubstitutionDepth,
   TaskDTO,
   TaskStatus,
   TaskStatusResponse,
@@ -190,6 +209,7 @@ part 'serializers.g.dart';
   TaxonomyResponse,
   TestResult,
   TrainingResult,
+  UniformDepth,
   ValidationError,
   ZeroShotMethod,
 ])
@@ -287,8 +307,16 @@ Serializers serializers = (_$serializers.toBuilder()
         () => MapBuilder<String, BuiltList<Prediction>>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltSet, [FullType(String)]),
+        () => SetBuilder<String>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(BootstrappedMetric)])]),
         () => MapBuilder<String, BuiltList<BootstrappedMetric>>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ScheduledStrategy)]),
+        () => ListBuilder<ScheduledStrategy>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType.nullable(JsonObject)]),

@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:biocentral_api/src/model/mutation_generation_strategy.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -19,8 +20,7 @@ part 'active_learning_engineering_iteration_config.g.dart';
 /// * [coefficient] - Exploitation-Exploration coefficient value (must be between 0 and 1, 1 is maximum exploration)
 /// * [nSuggestions] - Number of suggestions to propose from this iteration
 /// * [nMutations] - Number of mutations to generate and score in this iteration
-/// * [nSubstitutions] - Substitutions each generated candidate carries against its base sequence
-/// * [generateCandidates] - Generate candidates even when a candidate pool is supplied, keeping only the generated sequences the pool contains
+/// * [mutationGenerationStrategy] 
 @BuiltValue()
 abstract class ActiveLearningEngineeringIterationConfig implements Built<ActiveLearningEngineeringIterationConfig, ActiveLearningEngineeringIterationConfigBuilder> {
   /// Iteration number
@@ -47,13 +47,8 @@ abstract class ActiveLearningEngineeringIterationConfig implements Built<ActiveL
   @BuiltValueField(wireName: r'n_mutations')
   int? get nMutations;
 
-  /// Substitutions each generated candidate carries against its base sequence
-  @BuiltValueField(wireName: r'n_substitutions')
-  int? get nSubstitutions;
-
-  /// Generate candidates even when a candidate pool is supplied, keeping only the generated sequences the pool contains
-  @BuiltValueField(wireName: r'generate_candidates')
-  bool? get generateCandidates;
+  @BuiltValueField(wireName: r'mutation_generation_strategy')
+  MutationGenerationStrategy? get mutationGenerationStrategy;
 
   ActiveLearningEngineeringIterationConfig._();
 
@@ -61,9 +56,7 @@ abstract class ActiveLearningEngineeringIterationConfig implements Built<ActiveL
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActiveLearningEngineeringIterationConfigBuilder b) => b
-      ..nMutations = 1000
-      ..nSubstitutions = 1
-      ..generateCandidates = false;
+      ..nMutations = 1000;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActiveLearningEngineeringIterationConfig> get serializer => _$ActiveLearningEngineeringIterationConfigSerializer();
@@ -115,18 +108,11 @@ class _$ActiveLearningEngineeringIterationConfigSerializer implements PrimitiveS
         specifiedType: const FullType(int),
       );
     }
-    if (object.nSubstitutions != null) {
-      yield r'n_substitutions';
+    if (object.mutationGenerationStrategy != null) {
+      yield r'mutation_generation_strategy';
       yield serializers.serialize(
-        object.nSubstitutions,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.generateCandidates != null) {
-      yield r'generate_candidates';
-      yield serializers.serialize(
-        object.generateCandidates,
-        specifiedType: const FullType(bool),
+        object.mutationGenerationStrategy,
+        specifiedType: const FullType(MutationGenerationStrategy),
       );
     }
   }
@@ -196,21 +182,13 @@ class _$ActiveLearningEngineeringIterationConfigSerializer implements PrimitiveS
           if (valueDes == null) continue;
           result.nMutations = valueDes;
           break;
-        case r'n_substitutions':
+        case r'mutation_generation_strategy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+            specifiedType: const FullType.nullable(MutationGenerationStrategy),
+          ) as MutationGenerationStrategy?;
           if (valueDes == null) continue;
-          result.nSubstitutions = valueDes;
-          break;
-        case r'generate_candidates':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
-          if (valueDes == null) continue;
-          result.generateCandidates = valueDes;
+          result.mutationGenerationStrategy.replace(valueDes);
           break;
         default:
           unhandled.add(key);
