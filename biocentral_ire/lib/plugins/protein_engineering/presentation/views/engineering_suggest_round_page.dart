@@ -10,7 +10,10 @@ import 'package:flutter/services.dart';
 /// Collects round parameters and hands validated request to [onSubmit].
 class EngineeringSuggestRoundPage extends StatefulWidget {
   final EngineeringCampaign campaign;
-  final ValueChanged<({ActiveLearningEngineeringCampaignConfig campaignConfig, ActiveLearningEngineeringIterationConfig iteration})> onSubmit;
+  final ValueChanged<
+    ({ActiveLearningEngineeringCampaignConfig campaignConfig, ActiveLearningEngineeringIterationConfig iteration})
+  >
+  onSubmit;
   final VoidCallback onCancel;
 
   const EngineeringSuggestRoundPage({
@@ -29,8 +32,7 @@ class _EngineeringSuggestRoundPageState extends State<EngineeringSuggestRoundPag
   final _nSubstitutions = TextEditingController(text: '$engineeringDefaultNSubstitutions');
   int _suggestions = 8;
   double _coefficient = 0.5;
-  bool _wildtype = true;
-  final Set<String> _variants = {};
+  late String _base = widget.campaign.wildtypeSequence;
   String? _error;
 
   @override
@@ -48,20 +50,12 @@ class _EngineeringSuggestRoundPageState extends State<EngineeringSuggestRoundPag
       ..sort((a, b) => maximize ? b.fitness!.compareTo(a.fitness!) : a.fitness!.compareTo(b.fitness!));
   }
 
-  List<String> get _baseSequences => {
-    if (_wildtype) widget.campaign.wildtypeSequence,
-    for (final variant in _measuredVariants)
-      if (_variants.contains(variant.sequence)) variant.sequence,
-  }.toList();
-
   void _submit() {
-    final bases = _baseSequences;
-    if (bases.isEmpty) return;
     try {
       final campaignConfig = prepareRoundCampaignConfig(widget.campaign);
       final iteration = prepareRoundIterationConfig(
         campaign: widget.campaign,
-        baseSequences: bases,
+        baseSequences: [_base],
         nSuggestions: _suggestions,
         coefficient: _coefficient,
         nMutations:
@@ -82,7 +76,6 @@ class _EngineeringSuggestRoundPageState extends State<EngineeringSuggestRoundPag
   Widget build(BuildContext context) {
     final measured = widget.campaign.measurements.values.where((variant) => variant.fitness != null).toList();
     final variants = _measuredVariants;
-    final bases = _baseSequences;
     return ListView(
       padding: const EdgeInsets.fromLTRB(40, 32, 40, 32),
       children: [
@@ -93,46 +86,43 @@ class _EngineeringSuggestRoundPageState extends State<EngineeringSuggestRoundPag
         const SizedBox(height: 24),
         BiocentralSectionCard(
           title: 'Build variants from',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CheckboxListTile(
-                value: _wildtype,
-                title: const Text('Wildtype'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                onChanged: (value) => setState(() {
-                  _wildtype = value!;
-                  _error = null;
-                }),
-              ),
-              if (variants.isNotEmpty) ...[
-                const Text('Measured variants (best first)'),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 240),
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final variant in variants)
-                        CheckboxListTile(
-                          value: _variants.contains(variant.sequence),
-                          title: Text('${variant.seqId} (${variant.fitness!.toStringAsFixed(2)})'),
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          onChanged: (value) => setState(() {
-                            value! ? _variants.add(variant.sequence) : _variants.remove(variant.sequence);
-                            _error = null;
-                          }),
-                        ),
-                    ],
-                  ),
+          child: RadioGroup<String>(
+            groupValue: _base,
+            onChanged: (value) => setState(() {
+              _base = value ?? widget.campaign.wildtypeSequence;
+              _error = null;
+            }),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RadioListTile<String>(
+                  value: widget.campaign.wildtypeSequence,
+                  title: const Text('Wildtype'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
                 ),
+                if (variants.isNotEmpty) ...[
+                  const Text('Measured variants (best first)'),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final variant in variants)
+                          RadioListTile<String>(
+                            value: variant.sequence,
+                            title: Text('${variant.seqId} (${variant.fitness!.toStringAsFixed(2)})'),
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-              const SizedBox(height: 8),
-              Text('${bases.length} starting ${bases.length == 1 ? 'sequence' : 'sequences'} selected'),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -201,10 +191,7 @@ class _EngineeringSuggestRoundPageState extends State<EngineeringSuggestRoundPag
           children: [
             OutlinedButton(onPressed: widget.onCancel, child: const Text('Cancel')),
             const Spacer(),
-            ElevatedButton(
-              onPressed: measured.isEmpty || bases.isEmpty ? null : _submit,
-              child: const Text('Suggest variants'),
-            ),
+            ElevatedButton(onPressed: measured.isEmpty ? null : _submit, child: const Text('Suggest variants')),
           ],
         ),
       ],
