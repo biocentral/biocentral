@@ -1,7 +1,6 @@
 import 'package:biocentral/plugins/protein_engineering/domain/campaign_insights.dart';
 import 'package:biocentral/plugins/protein_engineering/domain/mutation_descriptor.dart';
 import 'package:biocentral/plugins/protein_engineering/model/engineering_campaign.dart';
-import 'package:biocentral/plugins/protein_engineering/presentation/engineering_actions.dart';
 import 'package:biocentral/plugins/protein_engineering/presentation/widgets/round_box_plot.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral_api/biocentral_api.dart';
@@ -14,11 +13,13 @@ class EngineeringOverviewPage extends StatelessWidget {
   final EngineeringCampaign campaign;
   final ValueChanged<int> onOpenRound;
   final VoidCallback onOpenHistory;
+  final VoidCallback onSuggestRound;
 
   const EngineeringOverviewPage({
     required this.campaign,
     required this.onOpenRound,
     required this.onOpenHistory,
+    required this.onSuggestRound,
     super.key,
   });
 
@@ -57,12 +58,7 @@ class EngineeringOverviewPage extends StatelessWidget {
                   'Goal: ${campaign.measurementName}$measurementUnitDescriptor, '
                   '${campaign.config.optimizationMode == ActiveLearningOptimizationMode.MAXIMIZE ? 'higher' : 'lower'} is better',
               actions: [
-                ElevatedButton(
-                  onPressed: busy
-                      ? null
-                      : () => performEngineeringAction(context, () => showEngineeringRoundDialog(context, campaign)),
-                  child: const Text('Suggest next round →'),
-                ),
+                ElevatedButton(onPressed: busy ? null : onSuggestRound, child: const Text('Suggest next round →')),
               ],
             ),
             const SizedBox(height: 28),

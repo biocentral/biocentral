@@ -6,7 +6,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 /// Sections available in the engineering workspace.
-enum EngineeringSection { overview, rounds, history, lineage, mutations, newCampaign, settings }
+enum EngineeringSection { overview, rounds, history, lineage, mutations, suggestRound, newCampaign, settings }
 
 sealed class EngineeringHubEvent {}
 

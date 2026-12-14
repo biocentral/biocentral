@@ -10,6 +10,7 @@ import 'package:biocentral/plugins/protein_engineering/presentation/views/engine
 import 'package:biocentral/plugins/protein_engineering/presentation/views/engineering_mutations_page.dart';
 import 'package:biocentral/plugins/protein_engineering/presentation/views/engineering_overview_page.dart';
 import 'package:biocentral/plugins/protein_engineering/presentation/views/engineering_rounds_page.dart';
+import 'package:biocentral/plugins/protein_engineering/presentation/views/engineering_suggest_round_page.dart';
 import 'package:biocentral/plugins/protein_engineering/presentation/views/new_engineering_campaign_view.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:file_picker/file_picker.dart';
@@ -104,8 +105,8 @@ class _EngineeringHubViewState extends State<EngineeringHubView> {
 
   Future<void> _perform(Future<void> Function() operation) => performEngineeringAction(context, operation);
 
-  void _activity() => context.read<BiocentralSideBarBloc>().add(
-    BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.commandLog),
+  void _activity({bool force = false}) => context.read<BiocentralSideBarBloc>().add(
+    BiocentralSideBarChangeVisibilityEvent(displayMode: BiocentralSideBarDisplayMode.commandLog, force: force),
   );
 
   @override
@@ -179,9 +180,7 @@ class _EngineeringHubViewState extends State<EngineeringHubView> {
                             children: [
                               BiocentralNavigationItem(
                                 label: 'Suggest next round',
-                                onTap: busy
-                                    ? null
-                                    : () => _perform(() => showEngineeringRoundDialog(context, campaign)),
+                                onTap: busy ? null : () => _section(EngineeringSection.suggestRound),
                               ),
                               BiocentralNavigationItem(
                                 label: 'Import measurements',
@@ -296,12 +295,35 @@ class _EngineeringHubViewState extends State<EngineeringHubView> {
         action: ElevatedButton(onPressed: () => _newCampaign(), child: const Text('New campaign')),
       );
     }
+    if (state.section == EngineeringSection.suggestRound) {
+      return EngineeringSuggestRoundPage(
+        key: ValueKey('${campaign.id}-suggest-round'),
+        campaign: campaign,
+        onCancel: () => _section(EngineeringSection.overview),
+        onSubmit: (request) {
+          submitEngineeringCommand(
+            context,
+            RunEngineeringRoundCommand(
+              apiRepository: context.read<BiocentralAPIRepository>(),
+              repository: context.read<EngineeringRepository>(),
+              campaign: campaign,
+              campaignConfig: request.campaignConfig,
+              iteration: request.iteration,
+            ),
+          );
+          // open sidebar and return to overview section
+          _activity(force: true);
+          _section(EngineeringSection.overview);
+        },
+      );
+    }
     return switch (state.section) {
       EngineeringSection.overview => EngineeringOverviewPage(
         key: ValueKey('${campaign.id}-overview'),
         campaign: campaign,
         onOpenRound: (index) => _section(EngineeringSection.rounds, roundIndex: index),
         onOpenHistory: () => _section(EngineeringSection.history),
+        onSuggestRound: () => _section(EngineeringSection.suggestRound),
       ),
       EngineeringSection.rounds => EngineeringRoundsPage(
         key: ValueKey('${campaign.id}-rounds'),
@@ -324,7 +346,9 @@ class _EngineeringHubViewState extends State<EngineeringHubView> {
         campaign: campaign,
         addRuleRequest: _positionRuleRequests[campaign.id] ?? 0,
       ),
-      EngineeringSection.newCampaign || EngineeringSection.settings => const SizedBox.shrink(),
+      EngineeringSection.suggestRound ||
+      EngineeringSection.newCampaign ||
+      EngineeringSection.settings => const SizedBox.shrink(),
     };
   }
 }
