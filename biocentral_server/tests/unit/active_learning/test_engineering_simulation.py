@@ -6,6 +6,7 @@ revealing labels and honouring the budget.
 """
 
 import random
+import types
 
 import pytest
 from pydantic import ValidationError
@@ -21,8 +22,10 @@ from biocentral_server.active_learning.al_config import (
 from biocentral_server.active_learning.al_simulation_task import (
     ActiveLearningEngineeringSimulationTask,
 )
-from biocentral_server.active_learning.pipelines.protein_engineering.steps.mutation_generation_step import (
-    MutationGenerationStep,
+from biocentral_server.active_learning.mutation_generation_strategies import (
+    DrawFromPool,
+    MutateBaseSequences,
+    ScheduledStrategy,
 )
 from biocentral_server.server_management import (
     ActiveLearningIterationResult,
@@ -30,6 +33,11 @@ from biocentral_server.server_management import (
 )
 
 WILDTYPE = "SEQV"
+
+
+def _sample_candidates(pool, excluded, n_candidates, rng):
+    context = types.SimpleNamespace(candidate_pool=pool, n_mutations=n_candidates)
+    return DrawFromPool().generate(context, excluded, rng)
 
 
 def _landscape():
@@ -131,26 +139,30 @@ class TestConfig:
         assert campaign.allowed_substitutions == _substitutions("S1V")
 
 
-class TestBaseSequences:
-    def test_the_wildtype_and_everything_measured_are_bases(self):
-        task = _task()
-        measured = [
-            SequenceData(seq_id="S1W", seq="WEQV", label="1"),
-            SequenceData(seq_id="E2W", seq="SWQV", label="2"),
+class TestCandidateSchedule:
+    def test_a_round_uses_the_last_strategy_that_has_started(self):
+        mutate = MutateBaseSequences()
+        simulation = _simulation(
+            mutation_generation_strategies=[
+                ScheduledStrategy(from_round=1, strategy=DrawFromPool()),
+                ScheduledStrategy(from_round=3, strategy=mutate),
+            ]
+        )
+        assert [simulation.strategy_for(r) for r in (1, 2, 3, 4)] == [
+            DrawFromPool(),
+            DrawFromPool(),
+            mutate,
+            mutate,
         ]
-        assert task._base_sequences(measured) == [WILDTYPE, "WEQV", "SWQV"]
 
-    def test_the_wildtype_is_a_base_even_when_the_landscape_omits_it(self):
-        # NucB has no wildtype row; without this the generator could only ever propose
-        # substitutions at positions it had already measured
-        task = _task()
-        measured = [SequenceData(seq_id="S1W", seq="WEQV", label="1")]
-        assert task._base_sequences(measured)[0] == WILDTYPE
-
-    def test_a_measured_wildtype_is_not_duplicated(self):
-        task = _task()
-        measured = [SequenceData(seq_id="WT", seq=WILDTYPE, label="0")]
-        assert task._base_sequences(measured) == [WILDTYPE]
+    @pytest.mark.parametrize("from_rounds", [[2], [1, 1], [1, 3, 2]])
+    def test_a_schedule_starts_at_round_one_and_increases(self, from_rounds):
+        schedule = [
+            ScheduledStrategy(from_round=r, strategy=DrawFromPool())
+            for r in from_rounds
+        ]
+        with pytest.raises(ValidationError, match="start at round 1"):
+            _simulation(mutation_generation_strategies=schedule)
 
 
 class TestOracle:
@@ -193,28 +205,20 @@ class TestOracle:
 class TestCandidateSampling:
     def test_sample_excludes_and_respects_budget(self):
         pool = ["AAA", "BBB", "CCC", "DDD"]
-        sampled = MutationGenerationStep._sample_candidates(
-            pool, {"BBB"}, 2, random.Random(0)
-        )
+        sampled = _sample_candidates(pool, {"BBB"}, 2, random.Random(0))
         assert len(sampled) == 2
         assert "BBB" not in sampled
         assert set(sampled) <= set(pool)
 
     def test_sample_returns_what_it_can_when_the_pool_runs_out(self):
         pool = ["AAA", "BBB"]
-        sampled = MutationGenerationStep._sample_candidates(
-            pool, {"AAA"}, 5, random.Random(0)
-        )
+        sampled = _sample_candidates(pool, {"AAA"}, 5, random.Random(0))
         assert sampled == ["BBB"]
 
     def test_sampling_is_deterministic_for_a_given_stream(self):
         pool = [f"SEQ{i}" for i in range(20)]
-        first = MutationGenerationStep._sample_candidates(
-            pool, set(), 5, random.Random(7)
-        )
-        second = MutationGenerationStep._sample_candidates(
-            pool, set(), 5, random.Random(7)
-        )
+        first = _sample_candidates(pool, set(), 5, random.Random(7))
+        second = _sample_candidates(pool, set(), 5, random.Random(7))
         assert first == second
 
     # A large pool is drawn from by rejection, a scarce one filtered first
@@ -224,9 +228,7 @@ class TestCandidateSampling:
         excluded = set(pool[:n_excluded])
 
         def sample(seed):
-            return MutationGenerationStep._sample_candidates(
-                pool, excluded, 40, random.Random(seed)
-            )
+            return _sample_candidates(pool, excluded, 40, random.Random(seed))
 
         sampled = sample(0)
         assert len(sampled) == 40
@@ -237,21 +239,16 @@ class TestCandidateSampling:
 
     def test_a_scarce_pool_returns_every_unexcluded_member(self):
         pool = [f"SEQ{i}" for i in range(100)]
-        sampled = MutationGenerationStep._sample_candidates(
-            pool, set(pool[:95]), 10, random.Random(0)
-        )
+        sampled = _sample_candidates(pool, set(pool[:95]), 10, random.Random(0))
         assert sorted(sampled) == sorted(pool[95:])
 
     def test_a_pool_of_duplicates_stops_drawing(self, monkeypatch):
         monkeypatch.setattr(
-            "biocentral_server.active_learning.pipelines.protein_engineering.steps"
-            ".mutation_generation_step.MAX_DRAWS",
+            "biocentral_server.active_learning.mutation_generation_strategies.MAX_DRAWS",
             50,
         )
         # Rejection sees 100 members but only one is distinct, so it cannot fill 10
-        sampled = MutationGenerationStep._sample_candidates(
-            ["AAA"] * 100, set(), 10, random.Random(0)
-        )
+        sampled = _sample_candidates(["AAA"] * 100, set(), 10, random.Random(0))
         assert sampled == ["AAA"]
 
     def test_a_large_pool_is_not_permuted(self):
@@ -266,7 +263,7 @@ class TestCandidateSampling:
 
         pool = [f"SEQ{i}" for i in range(100_000)]
         rng = RecordingRandom(0)
-        MutationGenerationStep._sample_candidates(pool, set(pool[:100]), 1000, rng)
+        _sample_candidates(pool, set(pool[:100]), 1000, rng)
         # Permuting the pool would sample all of it, to keep a small part
         assert all(size <= 1000 for size in rng.sample_sizes)
 

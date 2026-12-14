@@ -3,6 +3,8 @@ from biotrainer_core.data_classes import Mutation, SequenceData
 
 from ..al_shared import ALContext
 
+from ...mutation_generation_strategies import MutationGenerationStrategy
+
 from ...al_config import (
     ActiveLearningOptimizationMode,
     ActiveLearningModelType,
@@ -31,8 +33,7 @@ class EngineeringPipelineContext(ALContext):
         n_suggestions: int,
         seed: int,
         n_mutations: int,
-        n_substitutions: int = 1,
-        generate_candidates: bool = False,
+        mutation_generation_strategy: MutationGenerationStrategy,
         allowed_substitutions: Optional[List[Mutation]] = None,
         candidate_pool: Optional[List[str]] = None,
         al_target_value: Optional[float] = None,
@@ -66,12 +67,10 @@ class EngineeringPipelineContext(ALContext):
         self.base_sequences = base_sequences
         self.wildtype_sequence = wildtype_sequence
         self.n_mutations = n_mutations
-        self.n_substitutions = n_substitutions
+        self.mutation_generation_strategy = mutation_generation_strategy
         # Substitutions the generator may draw from, as wildtype-relative descriptors.
         # None allows any standard amino acid at any position.
         self.allowed_substitutions = allowed_substitutions
         # Sequences to score instead of generating mutations, e.g. a labelled landscape
         self.candidate_pool = candidate_pool
-        # Generate candidates even with a pool, keeping only those the pool contains
-        self.generate_candidates = generate_candidates
         self.mutations: Optional[List[str]] = None
