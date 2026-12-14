@@ -83,7 +83,7 @@ class EngineeringOverviewPage extends StatelessWidget {
                     best?.fitness?.toStringAsFixed(2),
                   ),
                   (
-                    'Over wildtype',
+                    '${campaign.measurementName} improvement',
                     bestOverWildtype(campaign)?.toStringAsFixed(2) ?? '—',
                     'baseline ${campaign.wildtypeFitness?.toStringAsFixed(2) ?? '—'}',
                   ),
