@@ -71,6 +71,7 @@ class MutationGenerationStep(PipelineStep[EngineeringPipelineContext]):
                 counts[degree] += counts[degree - 1] * alternative_count
         return counts[n_substitutions]
 
+    # TODO: Move candidate sampling to biotrainer.bioengineer
     @staticmethod
     def _sample_candidates(
         pool: List[str], excluded: Set[str], n_candidates: int, rng: random.Random
