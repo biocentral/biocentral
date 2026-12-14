@@ -22,6 +22,8 @@ final class EngineeringCampaignSelected extends EngineeringHubEvent {
 
 final class EngineeringSectionSelected extends EngineeringHubEvent {
   final EngineeringSection section;
+
+  /// The round to open; without one the rounds section opens the latest round.
   final int? roundIndex;
   EngineeringSectionSelected(this.section, {this.roundIndex});
 }
@@ -84,7 +86,7 @@ class EngineeringHubBloc extends Bloc<EngineeringHubEvent, EngineeringHubState> 
           campaigns: state.campaigns,
           selectedId: state.selectedId,
           section: event.section,
-          roundIndex: count == 0 ? null : (event.roundIndex ?? state.roundIndex)?.clamp(0, count - 1),
+          roundIndex: count == 0 ? null : (event.roundIndex ?? count - 1).clamp(0, count - 1),
         ),
       );
     });
