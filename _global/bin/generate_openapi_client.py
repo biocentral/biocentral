@@ -442,7 +442,7 @@ def post_process_imports(output_dir: Path, import_mappings: dict[str, str]):
         for m in normalized_mappings:
             type_name = m["type_name"]
             import_stmt = m["import_statement"]
-            if not any(f"import {type_name}" in line for line in filtered_lines):
+            if not any(re.search(rf"import {type_name}\b", line) for line in filtered_lines):
                 insert_idx = 0
                 for i, line in enumerate(filtered_lines):
                     if line.startswith("from ") or line.startswith("import "):

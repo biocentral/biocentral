@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:biocentral_api/src/model/scheduled_strategy.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:biocentral_api/src/model/active_learning_stopping_config.dart';
 import 'package:biocentral_api/src/model/sequence_data.dart';
@@ -21,8 +22,8 @@ part 'active_learning_engineering_simulation_config.g.dart';
 /// * [stoppingConfig] - Stopping criteria for the simulation
 /// * [hitPercentile] - Percentile of all labels that counts as a hit (modes: MAXIMIZE, MINIMIZE). 1.0 means the top/bottom 1% of the labels.
 /// * [nCandidatesPerIteration] - Number of unlabelled landscape variants to score per iteration
-/// * [generateCandidates] - Build each round's candidates by mutating the variants measured so far, keeping only those the landscape contains, instead of drawing them from the landscape uniformly
-/// * [nSubstitutions] - Substitutions each generated candidate carries against its base sequence (generate_candidates only)
+/// * [baseSequences] - Sequences the strategy mutate_base_sequences starts from, in every round (defaults to the wildtype sequence of the campaign)
+/// * [mutationGenerationStrategies] - How each round's candidates are picked, from the round each entry names until the next entry takes over. Mutating strategies keep only the sequences the landscape contains.
 @BuiltValue()
 abstract class ActiveLearningEngineeringSimulationConfig implements Built<ActiveLearningEngineeringSimulationConfig, ActiveLearningEngineeringSimulationConfigBuilder> {
   /// List of all sequence data for the simulation
@@ -53,13 +54,13 @@ abstract class ActiveLearningEngineeringSimulationConfig implements Built<Active
   @BuiltValueField(wireName: r'n_candidates_per_iteration')
   int? get nCandidatesPerIteration;
 
-  /// Build each round's candidates by mutating the variants measured so far, keeping only those the landscape contains, instead of drawing them from the landscape uniformly
-  @BuiltValueField(wireName: r'generate_candidates')
-  bool? get generateCandidates;
+  /// Sequences the strategy mutate_base_sequences starts from, in every round (defaults to the wildtype sequence of the campaign)
+  @BuiltValueField(wireName: r'base_sequences')
+  BuiltList<String>? get baseSequences;
 
-  /// Substitutions each generated candidate carries against its base sequence (generate_candidates only)
-  @BuiltValueField(wireName: r'n_substitutions')
-  int? get nSubstitutions;
+  /// How each round's candidates are picked, from the round each entry names until the next entry takes over. Mutating strategies keep only the sequences the landscape contains.
+  @BuiltValueField(wireName: r'mutation_generation_strategies')
+  BuiltList<ScheduledStrategy>? get mutationGenerationStrategies;
 
   ActiveLearningEngineeringSimulationConfig._();
 
@@ -68,9 +69,7 @@ abstract class ActiveLearningEngineeringSimulationConfig implements Built<Active
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActiveLearningEngineeringSimulationConfigBuilder b) => b
       ..hitPercentile = 1.0
-      ..nCandidatesPerIteration = 1000
-      ..generateCandidates = false
-      ..nSubstitutions = 1;
+      ..nCandidatesPerIteration = 1000;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActiveLearningEngineeringSimulationConfig> get serializer => _$ActiveLearningEngineeringSimulationConfigSerializer();
@@ -131,18 +130,18 @@ class _$ActiveLearningEngineeringSimulationConfigSerializer implements Primitive
         specifiedType: const FullType(int),
       );
     }
-    if (object.generateCandidates != null) {
-      yield r'generate_candidates';
+    if (object.baseSequences != null) {
+      yield r'base_sequences';
       yield serializers.serialize(
-        object.generateCandidates,
-        specifiedType: const FullType(bool),
+        object.baseSequences,
+        specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
       );
     }
-    if (object.nSubstitutions != null) {
-      yield r'n_substitutions';
+    if (object.mutationGenerationStrategies != null) {
+      yield r'mutation_generation_strategies';
       yield serializers.serialize(
-        object.nSubstitutions,
-        specifiedType: const FullType(int),
+        object.mutationGenerationStrategies,
+        specifiedType: const FullType(BuiltList, [FullType(ScheduledStrategy)]),
       );
     }
   }
@@ -221,21 +220,21 @@ class _$ActiveLearningEngineeringSimulationConfigSerializer implements Primitive
           if (valueDes == null) continue;
           result.nCandidatesPerIteration = valueDes;
           break;
-        case r'generate_candidates':
+        case r'base_sequences':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>?;
           if (valueDes == null) continue;
-          result.generateCandidates = valueDes;
+          result.baseSequences.replace(valueDes);
           break;
-        case r'n_substitutions':
+        case r'mutation_generation_strategies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(ScheduledStrategy)]),
+          ) as BuiltList<ScheduledStrategy>?;
           if (valueDes == null) continue;
-          result.nSubstitutions = valueDes;
+          result.mutationGenerationStrategies.replace(valueDes);
           break;
         default:
           unhandled.add(key);

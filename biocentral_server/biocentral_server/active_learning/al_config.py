@@ -6,6 +6,12 @@ from biotrainer_core.data_classes import Mutation, SequenceData
 from pydantic import BaseModel, Field, model_validator, field_validator
 
 from .delta_embeddings import DELTA_INCOMPATIBLE_EMBEDDERS
+from .mutation_generation_strategies import (
+    DrawFromPool,
+    MutateBaseSequences,
+    MutationGenerationStrategy,
+    ScheduledStrategy,
+)
 from ..server_management.shared_endpoint_models.embedder_base_model import (
     EmbedderModelBase,
 )
@@ -218,16 +224,10 @@ class ActiveLearningEngineeringIterationConfig(BaseModel):
         description="Number of mutations to generate and score in this iteration",
         ge=1,
     )
-    n_substitutions: int = Field(
-        default=1,
-        description="Substitutions each generated candidate carries against its base "
-        "sequence",
-        ge=1,
-    )
-    generate_candidates: bool = Field(
-        default=False,
-        description="Generate candidates even when a candidate pool is supplied, keeping "
-        "only the generated sequences the pool contains",
+    mutation_generation_strategy: MutationGenerationStrategy = Field(
+        default_factory=MutateBaseSequences,
+        description="How the candidates to score are picked. Mutating strategies draw "
+        "their substitutions within the design space of the campaign.",
     )
 
     @field_validator("training_data")
@@ -388,17 +388,20 @@ class ActiveLearningEngineeringSimulationConfig(_ActiveLearningSimulationConfig)
         description="Number of unlabelled landscape variants to score per iteration",
         ge=1,
     )
-    generate_candidates: bool = Field(
-        default=False,
-        description="Build each round's candidates by mutating the variants measured so "
-        "far, keeping only those the landscape contains, instead of drawing them from the "
-        "landscape uniformly",
+    base_sequences: Optional[List[str]] = Field(
+        default=None,
+        description="Sequences the strategy mutate_base_sequences starts from, in every round "
+        "(defaults to the wildtype sequence of the campaign)",
+        min_length=1,
     )
-    n_substitutions: int = Field(
-        default=1,
-        description="Substitutions each generated candidate carries against its base "
-        "sequence (generate_candidates only)",
-        ge=1,
+    mutation_generation_strategies: List[ScheduledStrategy] = Field(
+        default_factory=lambda: [
+            ScheduledStrategy(from_round=1, strategy=DrawFromPool())
+        ],
+        description="How each round's candidates are picked, from the round each entry "
+        "names until the next entry takes over. Mutating strategies keep only the "
+        "sequences the landscape contains.",
+        min_length=1,
     )
 
     @field_validator("simulation_data")
@@ -416,4 +419,22 @@ class ActiveLearningEngineeringSimulationConfig(_ActiveLearningSimulationConfig)
             raise ValueError(
                 "n_candidates_per_iteration must be at least n_suggestions_per_iteration"
             )
+        base_sequences = self.base_sequences or []
+        if len(base_sequences) != len(set(base_sequences)):
+            raise ValueError("base_sequences contains duplicate entries!")
+        from_rounds = [
+            entry.from_round for entry in self.mutation_generation_strategies
+        ]
+        if from_rounds[0] != 1 or from_rounds != sorted(set(from_rounds)):
+            raise ValueError(
+                "mutation_generation_strategies must start at round 1 and name increasing rounds!"
+            )
         return self
+
+    def strategy_for(self, iteration: int) -> MutationGenerationStrategy:
+        """The strategy of the last entry that starts at or before the iteration."""
+        return [
+            entry
+            for entry in self.mutation_generation_strategies
+            if entry.from_round <= iteration
+        ][-1].strategy

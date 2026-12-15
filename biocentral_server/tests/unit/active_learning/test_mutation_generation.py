@@ -2,7 +2,8 @@
 
 The generator has to stay inside a landscape's design space, mutate every base it is
 given rather than only the first, and -- in a simulation -- never propose a variant the
-landscape has no label for.
+landscape has no label for. The golden values below were recorded from the generator
+before the mutation generation strategies replaced it, to keep seeded results comparable.
 """
 
 import json
@@ -12,11 +13,22 @@ import subprocess
 import sys
 import types
 
-from biotrainer_core.data_classes import Mutation
+import pytest
+from biotrainer_core.data_classes import Mutation, SequenceData
 from biotrainer_core.utils.constants import STANDARD_AAS
+from pydantic import ValidationError
 
-from biocentral_server.active_learning.pipelines.protein_engineering.steps import (
-    mutation_generation_step,
+from biocentral_server.active_learning import mutation_generation_strategies
+from biocentral_server.active_learning.al_config import ActiveLearningOptimizationMode
+from biocentral_server.active_learning.mutation_generation_strategies import (
+    DrawFromPool,
+    FixedDepth,
+    MutateBaseSequences,
+    MutateBestMeasured,
+    PoissonDepth,
+    UniformDepth,
+    _design_space,
+    _num_reachable_sequences,
 )
 from biocentral_server.active_learning.pipelines.protein_engineering.steps.mutation_generation_step import (
     MutationGenerationStep,
@@ -30,45 +42,62 @@ SINGLES = {"MCDEFG", "ACKEFG", "ACWEFG"}
 DOUBLES = {"MCKEFG", "MCWEFG"}
 
 
-def _generate(bases, n_substitutions=1, excluded=frozenset(), pool=None, n=100, seed=0):
-    return MutationGenerationStep._randomly_generate_candidates(
+def _generate(
+    bases,
+    depth=None,
+    excluded=frozenset(),
+    pool=None,
+    n=100,
+    seed=0,
+    wildtype=WILDTYPE,
+    allowed=ALLOWED,
+):
+    context = types.SimpleNamespace(
         base_sequences=list(bases),
-        design_space=MutationGenerationStep._design_space(WILDTYPE, ALLOWED),
-        n_substitutions=n_substitutions,
-        excluded=set(excluded),
-        pool=pool,
-        n_candidates=n,
-        rng=random.Random(seed),
+        wildtype_sequence=wildtype,
+        allowed_substitutions=allowed,
+        candidate_pool=pool,
+        n_mutations=n,
+        iteration=1,
     )
+    strategy = MutateBaseSequences(substitution_depth=depth or FixedDepth())
+    return strategy.generate(context, set(excluded), random.Random(seed))
 
 
 class TestDesignSpace:
     def test_alphabet_includes_the_wildtype_residue(self):
         # Reverting to the wildtype is part of a design space, so it must be drawable
-        assert MutationGenerationStep._design_space(WILDTYPE, ALLOWED) == {
+        assert _design_space(WILDTYPE, ALLOWED) == {
             0: ["A", "M"],
             2: ["D", "K", "W"],
         }
 
     def test_without_a_design_space_every_position_takes_any_residue(self):
-        space = MutationGenerationStep._design_space("AC", None)
+        space = _design_space("AC", None)
         assert space == {0: sorted(STANDARD_AAS), 1: sorted(STANDARD_AAS)}
 
     def test_num_reachable_sequences_sums_over_position_subsets(self):
         # Alternatives [1, 2]: three singles, and one double of 1 * 2
-        assert MutationGenerationStep._num_reachable_sequences([1, 2], 1) == 3
-        assert MutationGenerationStep._num_reachable_sequences([1, 2], 2) == 2
+        assert _num_reachable_sequences([1, 2], [1]) == 3
+        assert _num_reachable_sequences([1, 2], [2]) == 2
+        assert _num_reachable_sequences([1, 2], [1, 2]) == 5
 
 
 class TestGeneration:
     def test_candidates_stay_inside_the_design_space(self):
         assert set(_generate([WILDTYPE])) == SINGLES
 
-    def test_candidates_differ_from_their_base_at_exactly_n_substitutions(self):
-        for candidate in _generate([WILDTYPE], n_substitutions=2):
+    def test_candidates_differ_from_their_base_at_exactly_the_depth(self):
+        for candidate in _generate([WILDTYPE], depth=FixedDepth(depth=2)):
             differing = sum(a != b for a, b in zip(WILDTYPE, candidate))
             assert differing == 2
-        assert set(_generate([WILDTYPE], n_substitutions=2)) == DOUBLES
+        assert set(_generate([WILDTYPE], depth=FixedDepth(depth=2))) == DOUBLES
+
+    def test_a_mix_of_depths_draws_from_each(self):
+        assert (
+            set(_generate([WILDTYPE], depth=UniformDepth(min_depth=1, max_depth=2)))
+            == SINGLES | DOUBLES
+        )
 
     def test_every_base_is_mutated_not_just_the_first(self):
         # MCKEFG is only one substitution away from the second base
@@ -88,10 +117,10 @@ class TestGeneration:
         assert len(_generate([WILDTYPE], n=100)) == 3
 
     def test_more_substitutions_than_positions_yields_nothing(self):
-        assert _generate([WILDTYPE], n_substitutions=3) == []
+        assert _generate([WILDTYPE], depth=FixedDepth(depth=3)) == []
 
     def test_drawing_stops_at_the_work_bound(self, monkeypatch):
-        monkeypatch.setattr(mutation_generation_step, "MAX_DRAWS", 50)
+        monkeypatch.setattr(mutation_generation_strategies, "MAX_DRAWS", 50)
         # Nothing is reachable, so only the work bound can end the loop
         assert _generate([WILDTYPE], pool=set()) == []
 
@@ -103,10 +132,10 @@ class TestExecute:
             wildtype_sequence=WILDTYPE,
             base_sequences=[WILDTYPE],
             candidate_pool=None,
-            generate_candidates=True,
+            mutation_generation_strategy=MutateBaseSequences(),
+            al_optimization_mode=ActiveLearningOptimizationMode.MAXIMIZE,
             allowed_substitutions=None,
             n_mutations=5,
-            n_substitutions=1,
             n_suggestions=1,
             iteration=iteration,
             mutations=None,
@@ -132,10 +161,10 @@ class TestExecute:
         candidates = self._run(1, allowed_substitutions=ALLOWED, n_mutations=100)
         assert WILDTYPE not in candidates
 
-    def test_a_pool_alone_still_samples_rather_than_generates(self):
+    def test_drawing_from_a_pool_samples_rather_than_generates(self):
         candidates = self._run(
             1,
-            generate_candidates=False,
+            mutation_generation_strategy=DrawFromPool(),
             candidate_pool=["ACKEFG", "ACWEFG"],
             n_mutations=2,
         )
@@ -143,15 +172,13 @@ class TestExecute:
 
 
 GENERATE = (
-    "import json, random\n"
-    "from biocentral_server.active_learning.pipelines.protein_engineering.steps"
-    ".mutation_generation_step import MutationGenerationStep\n"
+    "import json, random, types\n"
+    "from biocentral_server.active_learning.mutation_generation_strategies import "
+    "MutateBaseSequences\n"
     "wildtype = 'MKTAYIAKQRQISFVKSHFSRQ'\n"
-    "print(json.dumps(MutationGenerationStep._randomly_generate_candidates("
-    "base_sequences=[wildtype],"
-    "design_space=MutationGenerationStep._design_space(wildtype, None),"
-    "n_substitutions=1, excluded=set(), pool=None, n_candidates=50,"
-    "rng=random.Random(42))))"
+    "context = types.SimpleNamespace(base_sequences=[wildtype], wildtype_sequence=wildtype,"
+    "allowed_substitutions=None, candidate_pool=None, n_mutations=50, iteration=1)\n"
+    "print(json.dumps(MutateBaseSequences().generate(context, set(), random.Random(42))))"
 )
 
 
@@ -173,3 +200,88 @@ def test_order_does_not_depend_on_the_process_hash_seed():
 
     assert len(first) == 50
     assert first == second
+
+
+LONG_WILDTYPE = "MKTAYIAKQRQISFVKSHFSRQ"
+
+
+def test_a_fixed_depth_replays_the_draws_of_the_generator_it_replaced():
+    bases = [LONG_WILDTYPE, "MKTAYIAKQRQISFVKSHFSRA"]
+
+    def draw(depth):
+        return _generate(
+            bases,
+            FixedDepth(depth=depth),
+            excluded={LONG_WILDTYPE},
+            n=6,
+            seed=7,
+            wildtype=LONG_WILDTYPE,
+            allowed=None,
+        )
+
+    assert draw(1) == [
+        "MKTAPIAKQRQISFVKSHFSRA",
+        "MKWAYIAKQRQISFVKSHFSRQ",
+        "MKTAYIAKQRQYSFVKSHFSRQ",
+        "MKTAYIAKQRQISFVKHHFSRQ",
+        "MKQAYIAKQRQISFVKSHFSRQ",
+        "MKIAYIAKQRQISFVKSHFSRA",
+    ]
+    assert draw(2) == [
+        "MKTACIAKQRQIDFVKSHFSRA",
+        "MKTAYIAKQRQCSFVKSHVSRQ",
+        "MRQAYIAKQRQISFVKSHFSRQ",
+        "MKQAYIAWQRQISFVKSHFSRQ",
+        "MKTYYIAKQRQISFVKSHKSRQ",
+        "MKTAYIAKQRQIIFVKSHCSRQ",
+    ]
+    pool = [
+        LONG_WILDTYPE[:i] + a + LONG_WILDTYPE[i + 1 :] for i in range(6) for a in "AC"
+    ]
+    context = types.SimpleNamespace(candidate_pool=pool, n_mutations=5)
+    assert DrawFromPool().generate(context, {pool[0]}, random.Random(7)) == [
+        "MKCAYIAKQRQISFVKSHFSRQ",
+        "MATAYIAKQRQISFVKSHFSRQ",
+        "MKTAYIAKQRQISFVKSHFSRQ",
+        "MKTAYAAKQRQISFVKSHFSRQ",
+        "CKTAYIAKQRQISFVKSHFSRQ",
+    ]
+
+
+class TestSubstitutionDepth:
+    def test_depth_distributions_come_from_scipy(self):
+        assert FixedDepth(depth=3).weights() == {3: 1.0}
+        assert UniformDepth(min_depth=2, max_depth=4).weights() == pytest.approx(
+            {2: 1 / 3, 3: 1 / 3, 4: 1 / 3}
+        )
+        weights = PoissonDepth(mean=2.0, max_depth=3).weights()
+        assert weights[2] == pytest.approx(weights[1])  # Poisson(2): P(1) == P(2)
+        assert weights[3] == pytest.approx(weights[2] * 2 / 3)
+
+    def test_uniform_depths_must_not_run_backwards(self):
+        with pytest.raises(ValidationError, match="max_depth"):
+            UniformDepth(min_depth=3, max_depth=2)
+
+
+class TestMutateBestMeasured:
+    def _context(self, mode=ActiveLearningOptimizationMode.MAXIMIZE):
+        labels = {"AAAA": "1", "CCCC": "3", "DDDD": "2", "EEEE": "3"}
+        return types.SimpleNamespace(
+            al_optimization_mode=mode,
+            al_training_data=[
+                SequenceData(seq_id=seq, seq=seq, label=label)
+                for seq, label in labels.items()
+            ],
+        )
+
+    def test_the_best_k_are_ranked_by_label_with_ties_in_training_order(self):
+        strategy = MutateBestMeasured(top_k=3)
+        assert strategy.base_sequences(self._context()) == ["CCCC", "EEEE", "DDDD"]
+
+    def test_minimizing_ranks_the_lowest_labels_first(self):
+        strategy = MutateBestMeasured(top_k=2)
+        context = self._context(ActiveLearningOptimizationMode.MINIMIZE)
+        assert strategy.base_sequences(context) == ["AAAA", "DDDD"]
+
+    def test_all_measured_variants_are_used_without_a_top_k(self):
+        assert len(MutateBestMeasured().base_sequences(self._context())) == 4

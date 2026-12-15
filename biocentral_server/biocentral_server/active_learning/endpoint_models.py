@@ -100,6 +100,18 @@ class ActiveLearningEngineeringSimulationRequest(BaseModel):
     )
 
     @model_validator(mode="after")
+    def validate_base_sequences(self):
+        wildtype_length = len(self.campaign_config.wildtype_sequence)
+        for base_sequence in self.simulation_config.base_sequences or []:
+            if len(base_sequence) != wildtype_length:
+                raise ValueError(
+                    "All base_sequences must have the same length as the "
+                    "wildtype sequence, indels are not supported"
+                )
+
+        return self
+
+    @model_validator(mode="after")
     def validate_sequence_lengths(self):
         wildtype_length = len(self.campaign_config.wildtype_sequence)
         for data_point in self.simulation_config.simulation_data:

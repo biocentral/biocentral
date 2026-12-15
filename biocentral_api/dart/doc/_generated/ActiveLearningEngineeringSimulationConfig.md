@@ -15,8 +15,8 @@ Name | Type | Description | Notes
 **stoppingConfig** | [**ActiveLearningStoppingConfig**](ActiveLearningStoppingConfig.md) | Stopping criteria for the simulation | 
 **hitPercentile** | **num** | Percentile of all labels that counts as a hit (modes: MAXIMIZE, MINIMIZE). 1.0 means the top/bottom 1% of the labels. | [optional] [default to 1.0]
 **nCandidatesPerIteration** | **int** | Number of unlabelled landscape variants to score per iteration | [optional] [default to 1000]
-**generateCandidates** | **bool** | Build each round's candidates by mutating the variants measured so far, keeping only those the landscape contains, instead of drawing them from the landscape uniformly | [optional] [default to false]
-**nSubstitutions** | **int** | Substitutions each generated candidate carries against its base sequence (generate_candidates only) | [optional] [default to 1]
+**baseSequences** | **BuiltList&lt;String&gt;** | Sequences the strategy mutate_base_sequences starts from, in every round (defaults to the wildtype sequence of the campaign) | [optional] 
+**mutationGenerationStrategies** | [**BuiltList&lt;ScheduledStrategy&gt;**](ScheduledStrategy.md) | How each round's candidates are picked, from the round each entry names until the next entry takes over. Mutating strategies keep only the sequences the landscape contains. | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

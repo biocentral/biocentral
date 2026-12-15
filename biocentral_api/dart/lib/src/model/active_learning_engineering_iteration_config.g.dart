@@ -21,9 +21,7 @@ class _$ActiveLearningEngineeringIterationConfig
   @override
   final int? nMutations;
   @override
-  final int? nSubstitutions;
-  @override
-  final bool? generateCandidates;
+  final MutationGenerationStrategy? mutationGenerationStrategy;
 
   factory _$ActiveLearningEngineeringIterationConfig(
           [void Function(ActiveLearningEngineeringIterationConfigBuilder)?
@@ -38,8 +36,7 @@ class _$ActiveLearningEngineeringIterationConfig
       required this.coefficient,
       required this.nSuggestions,
       this.nMutations,
-      this.nSubstitutions,
-      this.generateCandidates})
+      this.mutationGenerationStrategy})
       : super._();
   @override
   ActiveLearningEngineeringIterationConfig rebuild(
@@ -61,8 +58,7 @@ class _$ActiveLearningEngineeringIterationConfig
         coefficient == other.coefficient &&
         nSuggestions == other.nSuggestions &&
         nMutations == other.nMutations &&
-        nSubstitutions == other.nSubstitutions &&
-        generateCandidates == other.generateCandidates;
+        mutationGenerationStrategy == other.mutationGenerationStrategy;
   }
 
   @override
@@ -74,8 +70,7 @@ class _$ActiveLearningEngineeringIterationConfig
     _$hash = $jc(_$hash, coefficient.hashCode);
     _$hash = $jc(_$hash, nSuggestions.hashCode);
     _$hash = $jc(_$hash, nMutations.hashCode);
-    _$hash = $jc(_$hash, nSubstitutions.hashCode);
-    _$hash = $jc(_$hash, generateCandidates.hashCode);
+    _$hash = $jc(_$hash, mutationGenerationStrategy.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -90,8 +85,7 @@ class _$ActiveLearningEngineeringIterationConfig
           ..add('coefficient', coefficient)
           ..add('nSuggestions', nSuggestions)
           ..add('nMutations', nMutations)
-          ..add('nSubstitutions', nSubstitutions)
-          ..add('generateCandidates', generateCandidates))
+          ..add('mutationGenerationStrategy', mutationGenerationStrategy))
         .toString();
   }
 }
@@ -130,15 +124,13 @@ class ActiveLearningEngineeringIterationConfigBuilder
   int? get nMutations => _$this._nMutations;
   set nMutations(int? nMutations) => _$this._nMutations = nMutations;
 
-  int? _nSubstitutions;
-  int? get nSubstitutions => _$this._nSubstitutions;
-  set nSubstitutions(int? nSubstitutions) =>
-      _$this._nSubstitutions = nSubstitutions;
-
-  bool? _generateCandidates;
-  bool? get generateCandidates => _$this._generateCandidates;
-  set generateCandidates(bool? generateCandidates) =>
-      _$this._generateCandidates = generateCandidates;
+  MutationGenerationStrategyBuilder? _mutationGenerationStrategy;
+  MutationGenerationStrategyBuilder get mutationGenerationStrategy =>
+      _$this._mutationGenerationStrategy ??=
+          MutationGenerationStrategyBuilder();
+  set mutationGenerationStrategy(
+          MutationGenerationStrategyBuilder? mutationGenerationStrategy) =>
+      _$this._mutationGenerationStrategy = mutationGenerationStrategy;
 
   ActiveLearningEngineeringIterationConfigBuilder() {
     ActiveLearningEngineeringIterationConfig._defaults(this);
@@ -153,8 +145,7 @@ class ActiveLearningEngineeringIterationConfigBuilder
       _coefficient = $v.coefficient;
       _nSuggestions = $v.nSuggestions;
       _nMutations = $v.nMutations;
-      _nSubstitutions = $v.nSubstitutions;
-      _generateCandidates = $v.generateCandidates;
+      _mutationGenerationStrategy = $v.mutationGenerationStrategy?.toBuilder();
       _$v = null;
     }
     return this;
@@ -188,8 +179,7 @@ class ActiveLearningEngineeringIterationConfigBuilder
             nSuggestions: BuiltValueNullFieldError.checkNotNull(nSuggestions,
                 r'ActiveLearningEngineeringIterationConfig', 'nSuggestions'),
             nMutations: nMutations,
-            nSubstitutions: nSubstitutions,
-            generateCandidates: generateCandidates,
+            mutationGenerationStrategy: _mutationGenerationStrategy?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -198,6 +188,9 @@ class ActiveLearningEngineeringIterationConfigBuilder
         _baseSequences?.build();
         _$failedField = 'trainingData';
         trainingData.build();
+
+        _$failedField = 'mutationGenerationStrategy';
+        _mutationGenerationStrategy?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'ActiveLearningEngineeringIterationConfig',

@@ -23,9 +23,9 @@ class _$ActiveLearningEngineeringSimulationConfig
   @override
   final int? nCandidatesPerIteration;
   @override
-  final bool? generateCandidates;
+  final BuiltList<String>? baseSequences;
   @override
-  final int? nSubstitutions;
+  final BuiltList<ScheduledStrategy>? mutationGenerationStrategies;
 
   factory _$ActiveLearningEngineeringSimulationConfig(
           [void Function(ActiveLearningEngineeringSimulationConfigBuilder)?
@@ -41,8 +41,8 @@ class _$ActiveLearningEngineeringSimulationConfig
       required this.stoppingConfig,
       this.hitPercentile,
       this.nCandidatesPerIteration,
-      this.generateCandidates,
-      this.nSubstitutions})
+      this.baseSequences,
+      this.mutationGenerationStrategies})
       : super._();
   @override
   ActiveLearningEngineeringSimulationConfig rebuild(
@@ -65,8 +65,8 @@ class _$ActiveLearningEngineeringSimulationConfig
         stoppingConfig == other.stoppingConfig &&
         hitPercentile == other.hitPercentile &&
         nCandidatesPerIteration == other.nCandidatesPerIteration &&
-        generateCandidates == other.generateCandidates &&
-        nSubstitutions == other.nSubstitutions;
+        baseSequences == other.baseSequences &&
+        mutationGenerationStrategies == other.mutationGenerationStrategies;
   }
 
   @override
@@ -79,8 +79,8 @@ class _$ActiveLearningEngineeringSimulationConfig
     _$hash = $jc(_$hash, stoppingConfig.hashCode);
     _$hash = $jc(_$hash, hitPercentile.hashCode);
     _$hash = $jc(_$hash, nCandidatesPerIteration.hashCode);
-    _$hash = $jc(_$hash, generateCandidates.hashCode);
-    _$hash = $jc(_$hash, nSubstitutions.hashCode);
+    _$hash = $jc(_$hash, baseSequences.hashCode);
+    _$hash = $jc(_$hash, mutationGenerationStrategies.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -96,8 +96,8 @@ class _$ActiveLearningEngineeringSimulationConfig
           ..add('stoppingConfig', stoppingConfig)
           ..add('hitPercentile', hitPercentile)
           ..add('nCandidatesPerIteration', nCandidatesPerIteration)
-          ..add('generateCandidates', generateCandidates)
-          ..add('nSubstitutions', nSubstitutions))
+          ..add('baseSequences', baseSequences)
+          ..add('mutationGenerationStrategies', mutationGenerationStrategies))
         .toString();
   }
 }
@@ -144,15 +144,18 @@ class ActiveLearningEngineeringSimulationConfigBuilder
   set nCandidatesPerIteration(int? nCandidatesPerIteration) =>
       _$this._nCandidatesPerIteration = nCandidatesPerIteration;
 
-  bool? _generateCandidates;
-  bool? get generateCandidates => _$this._generateCandidates;
-  set generateCandidates(bool? generateCandidates) =>
-      _$this._generateCandidates = generateCandidates;
+  ListBuilder<String>? _baseSequences;
+  ListBuilder<String> get baseSequences =>
+      _$this._baseSequences ??= ListBuilder<String>();
+  set baseSequences(ListBuilder<String>? baseSequences) =>
+      _$this._baseSequences = baseSequences;
 
-  int? _nSubstitutions;
-  int? get nSubstitutions => _$this._nSubstitutions;
-  set nSubstitutions(int? nSubstitutions) =>
-      _$this._nSubstitutions = nSubstitutions;
+  ListBuilder<ScheduledStrategy>? _mutationGenerationStrategies;
+  ListBuilder<ScheduledStrategy> get mutationGenerationStrategies =>
+      _$this._mutationGenerationStrategies ??= ListBuilder<ScheduledStrategy>();
+  set mutationGenerationStrategies(
+          ListBuilder<ScheduledStrategy>? mutationGenerationStrategies) =>
+      _$this._mutationGenerationStrategies = mutationGenerationStrategies;
 
   ActiveLearningEngineeringSimulationConfigBuilder() {
     ActiveLearningEngineeringSimulationConfig._defaults(this);
@@ -168,8 +171,9 @@ class ActiveLearningEngineeringSimulationConfigBuilder
       _stoppingConfig = $v.stoppingConfig.toBuilder();
       _hitPercentile = $v.hitPercentile;
       _nCandidatesPerIteration = $v.nCandidatesPerIteration;
-      _generateCandidates = $v.generateCandidates;
-      _nSubstitutions = $v.nSubstitutions;
+      _baseSequences = $v.baseSequences?.toBuilder();
+      _mutationGenerationStrategies =
+          $v.mutationGenerationStrategies?.toBuilder();
       _$v = null;
     }
     return this;
@@ -205,8 +209,9 @@ class ActiveLearningEngineeringSimulationConfigBuilder
             stoppingConfig: stoppingConfig.build(),
             hitPercentile: hitPercentile,
             nCandidatesPerIteration: nCandidatesPerIteration,
-            generateCandidates: generateCandidates,
-            nSubstitutions: nSubstitutions,
+            baseSequences: _baseSequences?.build(),
+            mutationGenerationStrategies:
+                _mutationGenerationStrategies?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -219,6 +224,11 @@ class ActiveLearningEngineeringSimulationConfigBuilder
 
         _$failedField = 'stoppingConfig';
         stoppingConfig.build();
+
+        _$failedField = 'baseSequences';
+        _baseSequences?.build();
+        _$failedField = 'mutationGenerationStrategies';
+        _mutationGenerationStrategies?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'ActiveLearningEngineeringSimulationConfig',
