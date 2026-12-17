@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral_api/biocentral_api.dart';
+import 'package:flutter/material.dart';
 
 /// A per-residue track (class string or numeric values) in a source-independent form,
 /// so it can be shown for predictions now and for ground truth data (compare mode) later.
@@ -31,6 +32,8 @@ class ClassTrack extends ResidueTrack {
     }
     return null;
   }
+
+  int get nClasses => values.toUpperCase().characters.toSet().length;
 }
 
 class ValueTrack extends ResidueTrack {
