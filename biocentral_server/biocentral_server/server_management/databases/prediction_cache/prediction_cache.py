@@ -10,9 +10,9 @@ from pydantic import TypeAdapter
 from psycopg.types.json import Jsonb
 from typing import Any, Dict, Iterable, List, Optional
 
-from ..shared_endpoint_models.prediction_output import PredictionOutput
+from ...shared_endpoint_models.prediction_output import PredictionOutput
 
-from ...utils import get_logger
+from ....utils import get_logger
 
 logger = get_logger(__name__)
 

@@ -22,6 +22,14 @@ from .prediction_output import (
     PredictionOutput,
 )
 from .protparam_result import ProtParamResult, ResidueComposition, HalfLife, ExtinctionCoefficient
+from .uniprot_result import (
+    UniProtResult,
+    UniProtEntry,
+    UniProtFeature,
+    UniProtComment,
+    UniProtCrossReference,
+    UniProtMatchType,
+)
 from .protein_analysis_result import (
     ProteinAnalysisResult,
     SecondaryStructureResult,
@@ -44,6 +52,12 @@ __all__ = [
     "ModelOutputMetaData",
     "ProteinAnalysisResult",
     "ProtParamResult",
+    "UniProtResult",
+    "UniProtEntry",
+    "UniProtFeature",
+    "UniProtComment",
+    "UniProtCrossReference",
+    "UniProtMatchType",
     "ResidueComposition",
     "HalfLife",
     "ExtinctionCoefficient",

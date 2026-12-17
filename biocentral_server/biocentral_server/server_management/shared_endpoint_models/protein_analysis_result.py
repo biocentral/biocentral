@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from . import PerplexityResult
 from .model_output import OutputType
 from .protparam_result import ProtParamResult
+from .uniprot_result import UniProtResult
 from .prediction_output import (
     PerResidueClassOutput,
     PerResidueValueOutput,
@@ -39,6 +40,7 @@ class ProteinAnalysisResult(BaseModel):
     perplexity: PerplexityResult = Field(description="Perplexity of the sequence "
                                                      "(seq2perplexity only contains a single entry under seq_id)")
     protparam: ProtParamResult = Field(description="Physico-chemical parameters (ProtParam style)")
+    uniprot: UniProtResult = Field(description="UniProt annotations (ground truth) from the local Swiss-Prot database")
 
     # Per-residue
     conservation: PerResidueClassOutput  # ProtT5Conservation

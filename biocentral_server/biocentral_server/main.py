@@ -15,6 +15,7 @@ from .server_management import (
     UserManager,
     EmbeddingDatabaseFactory,
     PredictionCache,
+    UniProtStore,
     FileManager,
     QueueFullError,
     init_rate_limiter,
@@ -124,10 +125,6 @@ async def lifespan(app: FastAPI):
     # Log cached hf models
     _log_cached_hf_models()
 
-    # Initialize modules
-    # initialization_manager = ServerInitializationManager()
-    # initialization_manager.run_all()
-
     # Verify file management works
     file_manager = FileManager("startup_test")
 
@@ -141,6 +138,9 @@ async def lifespan(app: FastAPI):
     prediction_cache = PredictionCache.get_instance()
     if embedding_db is None or prediction_cache is None:
         raise Exception("Database initialization failed!")
+    uniprot_init, uniprot_error = UniProtStore().verify_initialized()
+    if not uniprot_init:
+        raise uniprot_error
     logger.info("Database initialization successful!")
 
     # Scheduled tasks

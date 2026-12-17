@@ -20,6 +20,7 @@ x-app-defaults: &app-defaults
     FILES_DATA_DIR: /app/storage/files
     ASSETS_DIR: /app/assets
     MODEL_REPOSITORY_PATH: /app/models
+    UNIPROT_DB_PATH: /app/uniprot/uniprot_sprot.sqlite
     MAX_FILE_SIZE: ${MAX_FILE_SIZE}
 
 services:
@@ -33,6 +34,7 @@ services:
       - assets_data:/app/assets:ro
       - file_storage:/app/storage/files
       - local_models:/app/models:ro
+      - uniprot_data:/app/uniprot:ro
     depends_on:
       biocentral-worker: { condition: service_started }
       redis-jobs: { condition: service_healthy }
@@ -55,6 +57,7 @@ services:
       - file_storage:/app/storage/files
       - assets_data:/app/assets
       - local_models:/app/models:ro
+      - uniprot_data:/app/uniprot:ro
     restart: always
     depends_on:
       redis-jobs: { condition: service_healthy }
@@ -100,17 +103,27 @@ services:
     security_opt:
       - no-new-privileges:true
     build:
-      context: ./storage/model-repository
-      dockerfile: Dockerfile.init
+      context: .
+      dockerfile: storage/server-init/Dockerfile
     volumes:
       - local_models:/app/models
+      - uniprot_data:/app/uniprot
     environment:
       - MODEL_REPOSITORY_PATH=/app/models
       - MODEL_DOWNLOADS=${MODEL_DOWNLOADS:-}
+      - UNIPROT_PATH=/app/uniprot
+      - UNIPROT_DOWNLOAD_URL=${UNIPROT_DOWNLOAD_URL:-}
+      - UNIPROT_RELEASE=${UNIPROT_RELEASE:-unknown}
     networks:
       - biocentral-network
 
 volumes:
+  uniprot_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${UNIPROT_DATA_DIR:-./storage/uniprot_data}
   postgres_data:
     driver: local
     driver_opts:

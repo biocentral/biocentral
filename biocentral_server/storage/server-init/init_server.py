@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Initialize model repository by downloading ONNX models.
+"""Initialize the server: model repository (ONNX models) and the local Swiss-Prot SQLite database.
 
 This script downloads ONNX models from configured URLs and places them
 in the correct directory structure based on explicit folder:url pairs.
 """
 
+import importlib.util
 import os
 import sys
 import logging
@@ -409,8 +410,43 @@ def download_to_folder(folder_spec: str, url: str) -> bool:
         return download_model(url, model_path)
 
 
-def main() -> int:
-    """Main initialization function.
+
+UNIPROT_PATH = Path(os.getenv("UNIPROT_PATH", "/app/uniprot"))
+DOWNLOAD_URL = os.getenv("UNIPROT_DOWNLOAD_URL", "")
+RELEASE = os.getenv("UNIPROT_RELEASE", "unknown")
+
+def _uniprot_store_module():
+    """Load the shared storage module copied into the init image by its Dockerfile."""
+    candidates = (
+        Path(__file__).with_name("uniprot_store.py"),
+        Path(__file__).resolve().parents[2] / "biocentral_server" / "proteins" / "uniprot_store.py",
+    )
+    module_path = next((path for path in candidates if path.is_file()), None)
+    if module_path is None:
+        raise FileNotFoundError("Could not locate the shared biocentral_server/proteins/uniprot_store.py")
+    spec = importlib.util.spec_from_file_location("_biocentral_uniprot_store", module_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load UniProt storage module from {module_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def init_uniprot() -> int:
+    """Initialize UniProt through the shared storage module."""
+    store = _uniprot_store_module()
+    initialized = store.initialize_uniprot_database(
+        data_directory=UNIPROT_PATH,
+        download_url=DOWNLOAD_URL,
+        release=RELEASE,
+        force_rebuild=os.getenv("UNIPROT_FORCE_REBUILD") == "1",
+    )
+    return 0 if initialized else 1
+
+
+
+def init_models() -> int:
+    """Initialize the model repository.
 
     Returns:
         Exit code (0 for success, 1 for failure)
@@ -455,6 +491,14 @@ def main() -> int:
 
     logger.info("Model download successful!")
     return 0
+
+
+def main() -> int:
+    """Run all initialization steps, return 1 if any failed."""
+    results = {"models": init_models(), "uniprot": init_uniprot()}
+    for name, code in results.items():
+        logger.info(f"Init step '{name}': {'OK' if code == 0 else 'FAILED'}")
+    return 0 if all(code == 0 for code in results.values()) else 1
 
 
 if __name__ == "__main__":

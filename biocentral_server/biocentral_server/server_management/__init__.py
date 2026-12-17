@@ -18,8 +18,7 @@ from .shared_endpoint_models import (
     BiotrainerCheckpoint
 )
 from .request_validation import validate_embedder_name, validate_identifier
-from .embedding_database import EmbeddingDatabaseFactory, EmbeddingsDatabase
-from .prediction_cache import PredictionCache
+from .databases import EmbeddingDatabaseFactory, EmbeddingsDatabase, PredictionCache, UniProtStore, UniProtLookupError
 from .file_management import FileManager, StorageFileType, FileContextManager
 from .task_management import (
     TaskInterface,
@@ -71,4 +70,6 @@ __all__ = [
     "QueueFullError",
     "BiocentralModelResult",
     "BiotrainerCheckpoint",
+    "UniProtStore",
+    "UniProtLookupError",
 ]

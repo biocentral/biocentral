@@ -11,7 +11,7 @@ from typing import Dict, Tuple, List, Any, Generator, Optional
 
 from .database_strategy import DatabaseStrategy
 
-from ...utils import get_logger
+from ....utils import get_logger
 
 logger = get_logger(__name__)
 

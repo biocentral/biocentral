@@ -10,7 +10,7 @@ from biotrainer_core.h5_files import EmbeddingDatabaseDTO
 from .database_strategy import DatabaseStrategy
 from .postgresql_strategy import PostgreSQLStrategy
 
-from ...utils import get_logger
+from ....utils import get_logger
 
 logger = get_logger(__name__)
 

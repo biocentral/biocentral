@@ -23,6 +23,12 @@ services:
       service: biocentral-server-init
 
 volumes:
+  uniprot_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${UNIPROT_DATA_DIR:-./storage/uniprot_data}
   postgres_data:
     driver: local
     driver_opts:

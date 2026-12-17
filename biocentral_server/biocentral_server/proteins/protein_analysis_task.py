@@ -8,16 +8,15 @@ from .protparam import calculate_protparam
 from ..predict.multi_prediction_task import MultiPredictionTask
 from ..predict.model_factory import PredictionModelFactory
 from ..predict.models import BiocentralPredictionModel
-from ..server_management import TaskInterface, TaskDTO, TaskStatus
+from ..server_management import TaskInterface, TaskDTO, TaskStatus, UniProtStore, UniProtLookupError
 from ..server_management.shared_endpoint_models import (
     PredictionOutput,
     ProteinAnalysisResult,
     PerResidueClassOutput,
     PerResidueValueOutput,
     PerSequenceClassOutput,
-    MutationOutput,
     SecondaryStructureResult,
-    BindingResult, PerplexityResult, ProtParamResult,
+    BindingResult, PerplexityResult, ProtParamResult, UniProtResult,
 )
 from ..utils import get_logger
 
@@ -57,6 +56,13 @@ class ProteinAnalysisTask(TaskInterface):
     def run_task(self, update_dto_callback: Callable) -> TaskDTO:
         update_dto_callback(TaskDTO(status=TaskStatus.RUNNING))
 
+        # Fail fast: ground truth must be available for every sequence
+        try:
+            store = UniProtStore()
+            uniprot_results = {seq_id: store.lookup(seq_id, seq) for seq_id, seq in self.sequence_data.items()}
+        except UniProtLookupError as e:
+            return TaskDTO.errored(f"Protein analysis failed during UniProt lookup: {e}")
+
         factory = PredictionModelFactory()
         models = factory.filter_models(model_names=[model for model in BiocentralPredictionModel
                                                     if model.value != "VespaG"])  # TODO Disabled for now
@@ -83,6 +89,7 @@ class ProteinAnalysisTask(TaskInterface):
             result = self._assemble_result(
                 predictions=prediction_dto.predictions,
                 protparam_results=protparam_result,
+                uniprot_results=uniprot_results,
                 perplexity_results=perplexity_dto.perplexity_result,
             )
         except Exception as e:
@@ -91,6 +98,7 @@ class ProteinAnalysisTask(TaskInterface):
 
     def _assemble_result(self, predictions: Dict[str, List[PredictionOutput]],
                          protparam_results: Dict[str, ProtParamResult],
+                         uniprot_results: Dict[str, UniProtResult],
                          perplexity_results: PerplexityResult) -> List[ProteinAnalysisResult]:
         return [
             self._assemble_single(
@@ -100,6 +108,7 @@ class ProteinAnalysisTask(TaskInterface):
                 perplexity_result=PerplexityResult(method=perplexity_results.method,
                                                    seq2perplexity={seq_id: perplexity_results.seq2perplexity[seq_id]}),
                 protparam_result=protparam_results[seq_id],
+                uniprot_result=uniprot_results[seq_id],
             )
             for seq_id, sequence in self.sequence_data.items()
         ]
@@ -111,6 +120,7 @@ class ProteinAnalysisTask(TaskInterface):
             outputs: list[PredictionOutput],
             protparam_result: ProtParamResult,
             perplexity_result: PerplexityResult,
+            uniprot_result: UniProtResult,
     ) -> ProteinAnalysisResult:
         by_name: Dict[str, PredictionOutput] = {}
         for output in outputs:
@@ -132,6 +142,7 @@ class ProteinAnalysisTask(TaskInterface):
             sequence=sequence,
             perplexity=perplexity_result,
             protparam=protparam_result,
+            uniprot=uniprot_result,
             conservation=get_or_fail("conservation", PerResidueClassOutput),
             secondary_structure=SecondaryStructureResult(
                 d3=get_or_fail("d3_Yhat", PerResidueClassOutput),
