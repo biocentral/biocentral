@@ -287,6 +287,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => MapBuilder<String, BuiltList<Prediction>>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltSet, [FullType(String)]),
+        () => SetBuilder<String>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(BootstrappedMetric)])]),
         () => MapBuilder<String, BuiltList<BootstrappedMetric>>(),
       )
