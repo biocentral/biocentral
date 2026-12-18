@@ -1,13 +1,19 @@
 import 'package:biocentral/plugins/proteins/domain/protein_repository.dart';
 import 'package:biocentral/sdk/model/biocentral_protein.dart';
 import 'package:biocentral/sdk/presentation/plots/biocentral_bar_plot.dart';
+import 'package:biocentral/plugins/proteins/presentation/views/protein_compare_view.dart';
+import 'package:biocentral/plugins/proteins/presentation/views/uniprot_protein_view.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_entity_navigator.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_info_card.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_residue_track_viewer.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 enum SingleProteinViewMode { visualize, compare }
+
+/// Which result category is shown in visualize mode
+enum SingleProteinSection { predictions, protParam, uniprot }
 
 class SingleProteinView extends StatefulWidget {
   const SingleProteinView({super.key});
@@ -19,6 +25,10 @@ class SingleProteinView extends StatefulWidget {
 class _SingleProteinViewState extends State<SingleProteinView> with AutomaticKeepAliveClientMixin {
   String? _selectedId;
   SingleProteinViewMode _mode = SingleProteinViewMode.visualize;
+  SingleProteinSection _section = SingleProteinSection.predictions;
+
+  /// Zoom window (1-based inclusive) shared by the prediction and UniProt tracks, null = full sequence
+  RangeValues? _window;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +55,10 @@ class _SingleProteinViewState extends State<SingleProteinView> with AutomaticKee
                         entityLabel: 'Protein',
                         entityIds: ids,
                         selectedId: _selectedId,
-                        onSelected: (id) => setState(() => _selectedId = id),
+                        onSelected: (id) => setState(() {
+                          _selectedId = id;
+                          _window = null;
+                        }),
                       ),
                     ),
                   ),
@@ -53,13 +66,23 @@ class _SingleProteinViewState extends State<SingleProteinView> with AutomaticKee
                   SegmentedButton<SingleProteinViewMode>(
                     segments: const [
                       ButtonSegment(value: SingleProteinViewMode.visualize, label: Text('Visualize')),
-                      // Compare mode (prediction vs. ground truth) is not implemented yet
-                      ButtonSegment(value: SingleProteinViewMode.compare, label: Text('Compare'), enabled: false),
+                      ButtonSegment(value: SingleProteinViewMode.compare, label: Text('Compare')),
                     ],
                     selected: {_mode},
                     onSelectionChanged: (s) => setState(() => _mode = s.first),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              if (_mode == SingleProteinViewMode.visualize)
+              SegmentedButton<SingleProteinSection>(
+                segments: const [
+                  ButtonSegment(value: SingleProteinSection.predictions, label: Text('Predictions')),
+                  ButtonSegment(value: SingleProteinSection.protParam, label: Text('ProtParam')),
+                  ButtonSegment(value: SingleProteinSection.uniprot, label: Text('UniProt')),
+                ],
+                selected: {_section},
+                onSelectionChanged: (s) => setState(() => _section = s.first),
               ),
               const SizedBox(height: 12),
               Expanded(child: _buildBody(protein)),
@@ -74,7 +97,17 @@ class _SingleProteinViewState extends State<SingleProteinView> with AutomaticKee
     if (protein == null) {
       return const Center(child: Text('Select a protein to visualize.'));
     }
-    return SingleChildScrollView(child: ProteinVisualization(protein: protein));
+    if (_mode == SingleProteinViewMode.compare) {
+      return SingleChildScrollView(child: ProteinCompareView(protein: protein));
+    }
+    return SingleChildScrollView(
+      child: ProteinVisualization(
+        protein: protein,
+        section: _section,
+        window: _window,
+        onWindowChanged: (w) => setState(() => _window = w),
+      ),
+    );
   }
 
   @override
@@ -82,39 +115,20 @@ class _SingleProteinViewState extends State<SingleProteinView> with AutomaticKee
 }
 
 
-class _InfoCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String? sub;
-  final String? tooltip;
-
-  const _InfoCard({required this.label, required this.value, this.sub, this.tooltip});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final card = Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: theme.textTheme.labelSmall),
-            Text(value, style: theme.textTheme.titleMedium),
-            if (sub != null) Text(sub!, style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-    );
-    return tooltip == null ? card : Tooltip(message: tooltip!, child: card);
-  }
-}
-
 /// Normal visualization mode: all protein attributes and analysis results
 class ProteinVisualization extends StatelessWidget {
   final BiocentralProtein protein;
+  final SingleProteinSection section;
+  final RangeValues? window;
+  final ValueChanged<RangeValues> onWindowChanged;
 
-  const ProteinVisualization({required this.protein, super.key});
+  const ProteinVisualization({
+    required this.protein,
+    required this.section,
+    required this.window,
+    required this.onWindowChanged,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -129,17 +143,39 @@ class ProteinVisualization extends StatelessWidget {
         const SizedBox(height: 8),
         if (!protein.hasAnalysis)
           const Text('No analysis available. Run the "Analyze proteins" command in the Commands tab.')
-        else ...[
-          Text('Per-sequence features (predicted)', style: theme.textTheme.titleMedium),
-          _buildSummaryCards(context),
-          const Divider(),
-          const SizedBox(height: 8),
-          // Key by id, so that the viewer state (zoom, visibility) is reset for another protein
-          ResidueTrackViewer(key: ValueKey(protein.id), protein: protein),
-          const Divider(),
-          const SizedBox(height: 8),
-          _buildProtParam(context),
-        ],
+        else
+          switch (section) {
+            SingleProteinSection.predictions => _buildPredictions(context),
+            SingleProteinSection.protParam => _buildProtParam(context),
+            SingleProteinSection.uniprot => UniProtProteinView(
+              key: ValueKey('uniprot-${protein.id}'),
+              protein: protein,
+              window: _effectiveWindow,
+              onWindowChanged: onWindowChanged,
+            ),
+          },
+      ],
+    );
+  }
+
+  RangeValues get _effectiveWindow =>
+      window ?? RangeValues(1, protein.sequence.seq.length.toDouble().clamp(2, double.infinity));
+
+  Widget _buildPredictions(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Per-sequence features (predicted)', style: Theme.of(context).textTheme.titleMedium),
+        _buildSummaryCards(context),
+        const Divider(),
+        const SizedBox(height: 8),
+        // Key by id, so that the viewer state (visibility) is reset for another protein
+        ResidueTrackViewer(
+          key: ValueKey(protein.id),
+          protein: protein,
+          window: _effectiveWindow,
+          onWindowChanged: onWindowChanged,
+        ),
       ],
     );
   }
@@ -166,9 +202,9 @@ class ProteinVisualization extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final (meta, value) in protein.sequenceClassOutputs)
-          _InfoCard(label: meta.name, value: value, sub: meta.description, tooltip: meta.description),
+          BiocentralInfoCard(label: meta.name, value: value, sub: meta.description, tooltip: meta.description),
         if (ppl != null)
-          _InfoCard(
+          BiocentralInfoCard(
             label: 'Perplexity',
             value: ppl.toStringAsFixed(2),
             sub: protein.analysisResult!.perplexity.method.name,
@@ -195,7 +231,7 @@ class ProteinVisualization extends StatelessWidget {
       }
     }
     final pct = (100 * count / track.values.length).toStringAsFixed(1);
-    return _InfoCard(
+    return BiocentralInfoCard(
       label: 'Disordered (${meta.name})',
       value: '$pct %',
       sub: 'threshold $threshold, higher = ${meta.higherIs}',
@@ -214,7 +250,7 @@ class ProteinVisualization extends StatelessWidget {
     final none = count('O');
     final agree = both + none;
     return [
-      _InfoCard(
+      BiocentralInfoCard(
         label: 'Disorder agreement',
         value: '${pct(agree)} %',
         sub: 'both disordered ${pct(both)} %, both ordered ${pct(none)} %',
@@ -286,7 +322,7 @@ class ProteinVisualization extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final c in cards) _InfoCard(label: c.$1, value: c.$2, sub: c.$3, tooltip: _protParamExplanations[c.$1]),
+            for (final c in cards) BiocentralInfoCard(label: c.$1, value: c.$2, sub: c.$3, tooltip: _protParamExplanations[c.$1]),
           ],
         ),
         const SizedBox(height: 12),

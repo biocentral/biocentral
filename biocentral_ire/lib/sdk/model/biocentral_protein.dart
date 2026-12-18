@@ -172,6 +172,35 @@ class BiocentralProtein extends Protein {
 
   ProtParamResult? get protParam => analysisResult?.protparam;
 
+  /// UniProt annotations (ground truth), one entry per matching accession
+  UniProtResult? get uniprot => analysisResult?.uniprot;
+
+  static const String observedSecondaryStructureName = 'observed_secondary_structure';
+
+  /// Observed secondary structure derived from the UniProt HELIX, STRAND and TURN features of [entry].
+  /// H = helix, E = strand, T = turn, '.' = no observed structure
+  ClassTrack observedSecondaryStructure(UniProtEntry entry) {
+    final n = sequence.seq.length;
+    final chars = List<String>.filled(n, '.');
+    const codes = {'HELIX': 'H', 'STRAND': 'E', 'TURN': 'T'};
+    for (final f in entry.features ?? <UniProtFeature>[]) {
+      final code = codes[f.type];
+      if (code == null) {
+        continue;
+      }
+      for (int i = math.max(f.start, 1); i <= math.min(f.end, n); i++) {
+        if (chars[i - 1] == '.') {
+          chars[i - 1] = code;
+        }
+      }
+    }
+    return ClassTrack(
+      name: observedSecondaryStructureName,
+      description: 'Secondary structure observed in PDB entries (UniProt ${entry.accession})',
+      values: chars.join(),
+    );
+  }
+
   /// Perplexity of this protein (null if not available)
   num? get perplexity => analysisResult?.perplexity.seq2perplexity.values.firstOrNull;
 }

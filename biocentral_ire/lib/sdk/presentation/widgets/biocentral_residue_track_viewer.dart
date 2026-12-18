@@ -14,7 +14,11 @@ typedef _LegendEntry = (Color, String, String);
 class ResidueTrackViewer extends StatefulWidget {
   final BiocentralProtein protein;
 
-  const ResidueTrackViewer({required this.protein, super.key});
+  /// Optional externally controlled zoom window (1-based inclusive), e.g. shared with other viewers
+  final RangeValues? window;
+  final ValueChanged<RangeValues>? onWindowChanged;
+
+  const ResidueTrackViewer({required this.protein, this.window, this.onWindowChanged, super.key});
 
   @override
   State<ResidueTrackViewer> createState() => _ResidueTrackViewerState();
@@ -59,7 +63,20 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
   @override
   void initState() {
     super.initState();
-    _window = RangeValues(1, _max);
+    _window = widget.window ?? RangeValues(1, _max);
+  }
+
+  @override
+  void didUpdateWidget(covariant ResidueTrackViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.window != null && widget.window != _window) {
+      _window = widget.window!;
+    }
+  }
+
+  void _setWindow(RangeValues v) {
+    setState(() => _window = v);
+    widget.onWindowChanged?.call(v);
   }
 
   Color _classColor(ClassTrack track, String c) {
@@ -139,11 +156,11 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
                   min: 1,
                   max: _max,
                   values: _window,
-                  onChanged: (v) => setState(() => _window = RangeValues(v.start.roundToDouble(), v.end.roundToDouble())),
+                  onChanged: (v) => _setWindow(RangeValues(v.start.roundToDouble(), v.end.roundToDouble())),
                 ),
               ),
             ),
-            TextButton(onPressed: () => setState(() => _window = RangeValues(1, _max)), child: const Text('Reset')),
+            TextButton(onPressed: () => _setWindow(RangeValues(1, _max)), child: const Text('Reset')),
           ],
         ),
         Row(
@@ -178,7 +195,7 @@ class _ResidueTrackViewerState extends State<ResidueTrackViewer> {
                     return;
                   }
                   final r = (start + (x / plotWidth * span).floor()).clamp(1, _n);
-                  setState(() => _window = RangeValues(r.toDouble(), r.toDouble()));
+                  _setWindow(RangeValues(r.toDouble(), r.toDouble()));
                 },
                 child: Stack(
                 children: [
