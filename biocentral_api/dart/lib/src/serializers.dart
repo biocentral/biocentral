@@ -113,6 +113,12 @@ import 'package:biocentral_api/src/model/taxonomy_request.dart';
 import 'package:biocentral_api/src/model/taxonomy_response.dart';
 import 'package:biocentral_api/src/model/test_result.dart';
 import 'package:biocentral_api/src/model/training_result.dart';
+import 'package:biocentral_api/src/model/uni_prot_comment.dart';
+import 'package:biocentral_api/src/model/uni_prot_cross_reference.dart';
+import 'package:biocentral_api/src/model/uni_prot_entry.dart';
+import 'package:biocentral_api/src/model/uni_prot_feature.dart';
+import 'package:biocentral_api/src/model/uni_prot_match_type.dart';
+import 'package:biocentral_api/src/model/uni_prot_result.dart';
 import 'package:biocentral_api/src/model/validation_error.dart';
 import 'package:biocentral_api/src/model/zero_shot_method.dart';
 
@@ -218,6 +224,12 @@ part 'serializers.g.dart';
   TaxonomyResponse,
   TestResult,
   TrainingResult,
+  UniProtComment,
+  UniProtCrossReference,
+  UniProtEntry,
+  UniProtFeature,
+  UniProtMatchType,
+  UniProtResult,
   ValidationError,
   ZeroShotMethod,
 ])
@@ -327,6 +339,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<TaskDTOPredictionsValueInner>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UniProtComment)]),
+        () => ListBuilder<UniProtComment>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType.nullable(JsonObject)]),
         () => ListBuilder<JsonObject>(),
       )
@@ -345,6 +361,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(int)]),
         () => ListBuilder<int>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UniProtCrossReference)]),
+        () => ListBuilder<UniProtCrossReference>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BiotrainerCheckpoint)]),
@@ -369,6 +389,14 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(String)]),
         () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UniProtFeature)]),
+        () => ListBuilder<UniProtFeature>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UniProtEntry)]),
+        () => ListBuilder<UniProtEntry>(),
       )
       ..add(const OneOfSerializer())
       ..add(const AnyOfSerializer())

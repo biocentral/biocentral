@@ -112,6 +112,12 @@ biocentral_api/_generated/models/taxonomy_request.py
 biocentral_api/_generated/models/taxonomy_response.py
 biocentral_api/_generated/models/test_result.py
 biocentral_api/_generated/models/training_result.py
+biocentral_api/_generated/models/uni_prot_comment.py
+biocentral_api/_generated/models/uni_prot_cross_reference.py
+biocentral_api/_generated/models/uni_prot_entry.py
+biocentral_api/_generated/models/uni_prot_feature.py
+biocentral_api/_generated/models/uni_prot_match_type.py
+biocentral_api/_generated/models/uni_prot_result.py
 biocentral_api/_generated/models/validation_error.py
 biocentral_api/_generated/models/zero_shot_method.py
 biocentral_api/_generated/py.typed
@@ -223,5 +229,11 @@ docs/TaxonomyRequest.md
 docs/TaxonomyResponse.md
 docs/TestResult.md
 docs/TrainingResult.md
+docs/UniProtComment.md
+docs/UniProtCrossReference.md
+docs/UniProtEntry.md
+docs/UniProtFeature.md
+docs/UniProtMatchType.md
+docs/UniProtResult.md
 docs/ValidationError.md
 docs/ZeroShotMethod.md

@@ -16,6 +16,8 @@ class _$ProteinAnalysisResult extends ProteinAnalysisResult {
   @override
   final ProtParamResult protparam;
   @override
+  final UniProtResult uniprot;
+  @override
   final PerResidueClassOutput conservation;
   @override
   final SecondaryStructureResult secondaryStructure;
@@ -43,6 +45,7 @@ class _$ProteinAnalysisResult extends ProteinAnalysisResult {
       required this.sequence,
       required this.perplexity,
       required this.protparam,
+      required this.uniprot,
       required this.conservation,
       required this.secondaryStructure,
       required this.binding,
@@ -70,6 +73,7 @@ class _$ProteinAnalysisResult extends ProteinAnalysisResult {
         sequence == other.sequence &&
         perplexity == other.perplexity &&
         protparam == other.protparam &&
+        uniprot == other.uniprot &&
         conservation == other.conservation &&
         secondaryStructure == other.secondaryStructure &&
         binding == other.binding &&
@@ -88,6 +92,7 @@ class _$ProteinAnalysisResult extends ProteinAnalysisResult {
     _$hash = $jc(_$hash, sequence.hashCode);
     _$hash = $jc(_$hash, perplexity.hashCode);
     _$hash = $jc(_$hash, protparam.hashCode);
+    _$hash = $jc(_$hash, uniprot.hashCode);
     _$hash = $jc(_$hash, conservation.hashCode);
     _$hash = $jc(_$hash, secondaryStructure.hashCode);
     _$hash = $jc(_$hash, binding.hashCode);
@@ -108,6 +113,7 @@ class _$ProteinAnalysisResult extends ProteinAnalysisResult {
           ..add('sequence', sequence)
           ..add('perplexity', perplexity)
           ..add('protparam', protparam)
+          ..add('uniprot', uniprot)
           ..add('conservation', conservation)
           ..add('secondaryStructure', secondaryStructure)
           ..add('binding', binding)
@@ -144,6 +150,11 @@ class ProteinAnalysisResultBuilder
       _$this._protparam ??= ProtParamResultBuilder();
   set protparam(ProtParamResultBuilder? protparam) =>
       _$this._protparam = protparam;
+
+  UniProtResultBuilder? _uniprot;
+  UniProtResultBuilder get uniprot =>
+      _$this._uniprot ??= UniProtResultBuilder();
+  set uniprot(UniProtResultBuilder? uniprot) => _$this._uniprot = uniprot;
 
   PerResidueClassOutputBuilder? _conservation;
   PerResidueClassOutputBuilder get conservation =>
@@ -211,6 +222,7 @@ class ProteinAnalysisResultBuilder
       _sequence = $v.sequence;
       _perplexity = $v.perplexity.toBuilder();
       _protparam = $v.protparam.toBuilder();
+      _uniprot = $v.uniprot.toBuilder();
       _conservation = $v.conservation.toBuilder();
       _secondaryStructure = $v.secondaryStructure.toBuilder();
       _binding = $v.binding.toBuilder();
@@ -249,6 +261,7 @@ class ProteinAnalysisResultBuilder
                 sequence, r'ProteinAnalysisResult', 'sequence'),
             perplexity: perplexity.build(),
             protparam: protparam.build(),
+            uniprot: uniprot.build(),
             conservation: conservation.build(),
             secondaryStructure: secondaryStructure.build(),
             binding: binding.build(),
@@ -266,6 +279,8 @@ class ProteinAnalysisResultBuilder
         perplexity.build();
         _$failedField = 'protparam';
         protparam.build();
+        _$failedField = 'uniprot';
+        uniprot.build();
         _$failedField = 'conservation';
         conservation.build();
         _$failedField = 'secondaryStructure';

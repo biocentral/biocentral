@@ -10,6 +10,7 @@ Name | Type | Description | Notes
 **sequence** | **str** | Analyzed sequence | 
 **perplexity** | [**PerplexityResult**](PerplexityResult.md) | Perplexity of the sequence (seq2perplexity only contains a single entry under seq_id) | 
 **protparam** | [**ProtParamResult**](ProtParamResult.md) | Physico-chemical parameters (ProtParam style) | 
+**uniprot** | [**UniProtResult**](UniProtResult.md) | UniProt annotations (ground truth) from the local Swiss-Prot database | 
 **conservation** | [**PerResidueClassOutput**](PerResidueClassOutput.md) |  | 
 **secondary_structure** | [**SecondaryStructureResult**](SecondaryStructureResult.md) |  | 
 **binding** | [**BindingResult**](BindingResult.md) |  | 

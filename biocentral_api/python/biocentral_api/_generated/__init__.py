@@ -134,6 +134,12 @@ __all__ = [
     "TaxonomyResponse",
     "TestResult",
     "TrainingResult",
+    "UniProtComment",
+    "UniProtCrossReference",
+    "UniProtEntry",
+    "UniProtFeature",
+    "UniProtMatchType",
+    "UniProtResult",
     "ValidationError",
     "ZeroShotMethod",
     "MetricEstimate",
@@ -254,6 +260,12 @@ from biocentral_api._generated.models.task_status_response import TaskStatusResp
 from biocentral_api._generated.models.taxonomy_item import TaxonomyItem as TaxonomyItem
 from biocentral_api._generated.models.taxonomy_request import TaxonomyRequest as TaxonomyRequest
 from biocentral_api._generated.models.taxonomy_response import TaxonomyResponse as TaxonomyResponse
+from biocentral_api._generated.models.uni_prot_comment import UniProtComment as UniProtComment
+from biocentral_api._generated.models.uni_prot_cross_reference import UniProtCrossReference as UniProtCrossReference
+from biocentral_api._generated.models.uni_prot_entry import UniProtEntry as UniProtEntry
+from biocentral_api._generated.models.uni_prot_feature import UniProtFeature as UniProtFeature
+from biocentral_api._generated.models.uni_prot_match_type import UniProtMatchType as UniProtMatchType
+from biocentral_api._generated.models.uni_prot_result import UniProtResult as UniProtResult
 from biocentral_api._generated.models.validation_error import ValidationError as ValidationError
 from biotrainer_core.data_classes import SequenceData as SequenceData  # Intentional export of biotrainer-core model to keep compatibility
 from biotrainer_core.data_classes import Protocol as Protocol  # Intentional export of biotrainer-core model to keep compatibility

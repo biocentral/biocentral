@@ -26,6 +26,7 @@ from biocentral_api._generated.models.per_sequence_class_output import PerSequen
 from biocentral_api._generated.models.perplexity_result import PerplexityResult
 from biocentral_api._generated.models.prot_param_result import ProtParamResult
 from biocentral_api._generated.models.secondary_structure_result import SecondaryStructureResult
+from biocentral_api._generated.models.uni_prot_result import UniProtResult
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
@@ -38,6 +39,7 @@ class ProteinAnalysisResult(BaseModel):
     sequence: StrictStr = Field(description="Analyzed sequence")
     perplexity: PerplexityResult = Field(description="Perplexity of the sequence (seq2perplexity only contains a single entry under seq_id)")
     protparam: ProtParamResult = Field(description="Physico-chemical parameters (ProtParam style)")
+    uniprot: UniProtResult = Field(description="UniProt annotations (ground truth) from the local Swiss-Prot database")
     conservation: PerResidueClassOutput
     secondary_structure: SecondaryStructureResult
     binding: BindingResult
@@ -47,7 +49,7 @@ class ProteinAnalysisResult(BaseModel):
     membrane_light_attention: PerSequenceClassOutput
     subcellular_localization: PerSequenceClassOutput
     exotoxin: PerSequenceClassOutput
-    __properties: ClassVar[List[str]] = ["seq_id", "sequence", "perplexity", "protparam", "conservation", "secondary_structure", "binding", "disorder_seth", "disorder_udonpred", "membrane_tmbed", "membrane_light_attention", "subcellular_localization", "exotoxin"]
+    __properties: ClassVar[List[str]] = ["seq_id", "sequence", "perplexity", "protparam", "uniprot", "conservation", "secondary_structure", "binding", "disorder_seth", "disorder_udonpred", "membrane_tmbed", "membrane_light_attention", "subcellular_localization", "exotoxin"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -94,6 +96,9 @@ class ProteinAnalysisResult(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of protparam
         if self.protparam:
             _dict['protparam'] = self.protparam.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of uniprot
+        if self.uniprot:
+            _dict['uniprot'] = self.uniprot.to_dict()
         # override the default output from pydantic by calling `to_dict()` of conservation
         if self.conservation:
             _dict['conservation'] = self.conservation.to_dict()
@@ -137,6 +142,7 @@ class ProteinAnalysisResult(BaseModel):
             "sequence": obj.get("sequence"),
             "perplexity": PerplexityResult.from_dict(obj["perplexity"]) if obj.get("perplexity") is not None else None,
             "protparam": ProtParamResult.from_dict(obj["protparam"]) if obj.get("protparam") is not None else None,
+            "uniprot": UniProtResult.from_dict(obj["uniprot"]) if obj.get("uniprot") is not None else None,
             "conservation": PerResidueClassOutput.from_dict(obj["conservation"]) if obj.get("conservation") is not None else None,
             "secondary_structure": SecondaryStructureResult.from_dict(obj["secondary_structure"]) if obj.get("secondary_structure") is not None else None,
             "binding": BindingResult.from_dict(obj["binding"]) if obj.get("binding") is not None else None,

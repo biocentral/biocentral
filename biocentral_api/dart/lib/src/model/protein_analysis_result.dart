@@ -9,6 +9,7 @@ import 'package:biocentral_api/src/model/secondary_structure_result.dart';
 import 'package:biocentral_api/src/model/per_residue_class_output.dart';
 import 'package:biocentral_api/src/model/per_residue_value_output.dart';
 import 'package:biocentral_api/src/model/prot_param_result.dart';
+import 'package:biocentral_api/src/model/uni_prot_result.dart';
 import 'package:biocentral_api/src/model/perplexity_result.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -22,6 +23,7 @@ part 'protein_analysis_result.g.dart';
 /// * [sequence] - Analyzed sequence
 /// * [perplexity] - Perplexity of the sequence (seq2perplexity only contains a single entry under seq_id)
 /// * [protparam] - Physico-chemical parameters (ProtParam style)
+/// * [uniprot] - UniProt annotations (ground truth) from the local Swiss-Prot database
 /// * [conservation] 
 /// * [secondaryStructure] 
 /// * [binding] 
@@ -48,6 +50,10 @@ abstract class ProteinAnalysisResult implements Built<ProteinAnalysisResult, Pro
   /// Physico-chemical parameters (ProtParam style)
   @BuiltValueField(wireName: r'protparam')
   ProtParamResult get protparam;
+
+  /// UniProt annotations (ground truth) from the local Swiss-Prot database
+  @BuiltValueField(wireName: r'uniprot')
+  UniProtResult get uniprot;
 
   @BuiltValueField(wireName: r'conservation')
   PerResidueClassOutput get conservation;
@@ -118,6 +124,11 @@ class _$ProteinAnalysisResultSerializer implements PrimitiveSerializer<ProteinAn
     yield serializers.serialize(
       object.protparam,
       specifiedType: const FullType(ProtParamResult),
+    );
+    yield r'uniprot';
+    yield serializers.serialize(
+      object.uniprot,
+      specifiedType: const FullType(UniProtResult),
     );
     yield r'conservation';
     yield serializers.serialize(
@@ -214,6 +225,13 @@ class _$ProteinAnalysisResultSerializer implements PrimitiveSerializer<ProteinAn
             specifiedType: const FullType(ProtParamResult),
           ) as ProtParamResult;
           result.protparam.replace(valueDes);
+          break;
+        case r'uniprot':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniProtResult),
+          ) as UniProtResult;
+          result.uniprot.replace(valueDes);
           break;
         case r'conservation':
           final valueDes = serializers.deserialize(

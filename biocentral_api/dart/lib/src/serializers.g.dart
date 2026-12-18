@@ -114,6 +114,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(TaxonomyResponse.serializer)
       ..add(TestResult.serializer)
       ..add(TrainingResult.serializer)
+      ..add(UniProtComment.serializer)
+      ..add(UniProtCrossReference.serializer)
+      ..add(UniProtEntry.serializer)
+      ..add(UniProtFeature.serializer)
+      ..add(UniProtMatchType.serializer)
+      ..add(UniProtResult.serializer)
       ..add(ValidationError.serializer)
       ..add(ZeroShotMethod.serializer)
       ..addBuilderFactory(
@@ -256,6 +262,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BootstrappedMetric)]),
           () => ListBuilder<BootstrappedMetric>())
       ..addBuilderFactory(
@@ -326,6 +335,22 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(UniProtFeature)]),
+          () => ListBuilder<UniProtFeature>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(UniProtComment)]),
+          () => ListBuilder<UniProtComment>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(UniProtCrossReference)]),
+          () => ListBuilder<UniProtCrossReference>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(int)]),
           () => ListBuilder<int>())
       ..addBuilderFactory(
@@ -337,6 +362,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(TaxonomyItem)]),
           () => ListBuilder<TaxonomyItem>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(UniProtEntry)]),
+          () => ListBuilder<UniProtEntry>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ValidationError)]),
           () => ListBuilder<ValidationError>())

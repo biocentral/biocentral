@@ -99,6 +99,12 @@ from biocentral_api._generated.models.task_status_response import TaskStatusResp
 from biocentral_api._generated.models.taxonomy_item import TaxonomyItem
 from biocentral_api._generated.models.taxonomy_request import TaxonomyRequest
 from biocentral_api._generated.models.taxonomy_response import TaxonomyResponse
+from biocentral_api._generated.models.uni_prot_comment import UniProtComment
+from biocentral_api._generated.models.uni_prot_cross_reference import UniProtCrossReference
+from biocentral_api._generated.models.uni_prot_entry import UniProtEntry
+from biocentral_api._generated.models.uni_prot_feature import UniProtFeature
+from biocentral_api._generated.models.uni_prot_match_type import UniProtMatchType
+from biocentral_api._generated.models.uni_prot_result import UniProtResult
 from biocentral_api._generated.models.validation_error import ValidationError
 from biotrainer_core.data_classes import SequenceData  # Intentional export of biotrainer-core model to keep compatibility
 from biotrainer_core.data_classes import Protocol  # Intentional export of biotrainer-core model to keep compatibility
