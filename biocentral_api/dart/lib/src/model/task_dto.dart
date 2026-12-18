@@ -40,6 +40,7 @@ part 'task_dto.g.dart';
 /// * [projectionResult] 
 /// * [alIterationResult] 
 /// * [alSimulationResult] 
+/// * [alValidationIds] 
 @BuiltValue()
 abstract class TaskDTO implements Built<TaskDTO, TaskDTOBuilder> {
   @BuiltValueField(wireName: r'status')
@@ -90,6 +91,9 @@ abstract class TaskDTO implements Built<TaskDTO, TaskDTOBuilder> {
 
   @BuiltValueField(wireName: r'al_simulation_result')
   ActiveLearningScreeningSimulationResult? get alSimulationResult;
+
+  @BuiltValueField(wireName: r'al_validation_ids')
+  BuiltSet<String>? get alValidationIds;
 
   TaskDTO._();
 
@@ -222,6 +226,13 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
       yield serializers.serialize(
         object.alSimulationResult,
         specifiedType: const FullType.nullable(ActiveLearningScreeningSimulationResult),
+      );
+    }
+    if (object.alValidationIds != null) {
+      yield r'al_validation_ids';
+      yield serializers.serialize(
+        object.alValidationIds,
+        specifiedType: const FullType.nullable(BuiltSet, [FullType(String)]),
       );
     }
   }
@@ -373,6 +384,14 @@ class _$TaskDTOSerializer implements PrimitiveSerializer<TaskDTO> {
           ) as ActiveLearningScreeningSimulationResult?;
           if (valueDes == null) continue;
           result.alSimulationResult.replace(valueDes);
+          break;
+        case r'al_validation_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltSet, [FullType(String)]),
+          ) as BuiltSet<String>?;
+          if (valueDes == null) continue;
+          result.alValidationIds.replace(valueDes);
           break;
         default:
           unhandled.add(key);

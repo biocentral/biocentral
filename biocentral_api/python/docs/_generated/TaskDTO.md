@@ -21,6 +21,7 @@ Name | Type | Description | Notes
 **projection_result** | [**ProjectionResult**](ProjectionResult.md) |  | [optional] 
 **al_iteration_result** | [**ActiveLearningIterationResult**](ActiveLearningIterationResult.md) |  | [optional] 
 **al_simulation_result** | [**ActiveLearningScreeningSimulationResult**](ActiveLearningScreeningSimulationResult.md) |  | [optional] 
+**al_validation_ids** | **List[str]** |  | [optional] 
 
 ## Example
 
