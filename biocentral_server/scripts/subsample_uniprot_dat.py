@@ -4,6 +4,8 @@
 import gzip
 import random
 from pathlib import Path
+
+from tqdm import tqdm
 from typing import TextIO
 
 
@@ -30,6 +32,7 @@ def subsample_swissprot_dat(
         raise ValueError("sample_size must be greater than zero")
 
     rng = random.Random(seed)
+    col_h_and_col_g = ["Q46085", "Q9X721"]  # Add ColH/ColG for debugging reasons
     reservoir: list[list[str]] = []
     current: list[str] = []
     entry_count = 0
@@ -41,11 +44,15 @@ def subsample_swissprot_dat(
             reservoir.append(lines)
         else:
             i = rng.randrange(entry_count)
-            if i < sample_size:
+            uniprot_accession = lines[1].split()[1].rstrip(";")
+            if uniprot_accession in col_h_and_col_g:
+                index = col_h_and_col_g.index(uniprot_accession)
+                reservoir[index] = lines
+            elif 1 < i < sample_size:
                 reservoir[i] = lines
 
     with _open_input(input_path) as source:
-        for line in source:
+        for line in tqdm(source):
             if line.rstrip("\n") == "//":
                 current.append(line)
                 consider(current)

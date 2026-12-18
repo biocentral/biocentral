@@ -20,6 +20,7 @@ runs:
           ./storage/files \
           ./storage/server_temp_files \
           ./storage/model-repository \
+          ./storage/uniprot-data \
           ./storage/redis \
           ./assets
 
