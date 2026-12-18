@@ -1,5 +1,5 @@
 ---
-name: add_server_endpoint
+name: add-server-endpoint
 description: End-to-end guide for adding a new endpoint to the Biocentral server, generating OpenAPI clients (Python & Dart), integrating with high-level Python and CLI APIs, writing tests, and updating documentation.
 version: 1.0.0
 tags:
