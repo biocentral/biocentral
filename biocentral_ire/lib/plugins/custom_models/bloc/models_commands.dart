@@ -8,7 +8,7 @@ import 'package:biocentral/plugins/custom_models/domain/prediction_model_reposit
 import 'package:biocentral/plugins/custom_models/model/prediction_model.dart';
 import 'package:biocentral/plugins/custom_models/model/set_generator.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_task_dto.dart';
+import 'package:biocentral/sdk/data/biocentral_task_status.dart';
 import 'package:biocentral/sdk/domain/biocentral_database_column.dart';
 import 'package:biocentral/sdk/model/split_set.dart';
 import 'package:biocentral_api/biocentral_api.dart';

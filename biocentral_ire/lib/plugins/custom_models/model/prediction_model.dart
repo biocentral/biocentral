@@ -1,5 +1,5 @@
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_task_dto.dart';
+import 'package:biocentral/sdk/data/biocentral_task_status.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
