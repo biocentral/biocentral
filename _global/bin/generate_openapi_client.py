@@ -565,6 +565,23 @@ def generate_python(openapi_spec: Path, python_target_dir: Path, custom_import_m
     print(f"Generated docs are in: {target_docs_dir}")
 
 
+def run_dart_builder(output_dir: Path) -> bool:
+    """Build Dart code, cleaning the build cache and retrying once on failure."""
+    dart = "/usr/bin/flutter/bin/dart"
+    build_command = [dart, "run", "build_runner", "build"]
+    clean_command = [dart, "run", "build_runner", "clean"]
+
+    if run_command(build_command, cwd=output_dir):
+        return True
+
+    print("Dart build failed; cleaning build cache and retrying")
+    if not run_command(clean_command, cwd=output_dir):
+        print("Failed to clean Dart build cache")
+        return False
+
+    return run_command(build_command, cwd=output_dir)
+
+
 def generate_dart(openapi_spec: Path, dart_target_dir: Path):
     # Define paths
     output_dir = dart_target_dir
@@ -611,19 +628,10 @@ def generate_dart(openapi_spec: Path, dart_target_dir: Path):
 
     print("OpenAPI Dart client generated successfully!")
 
-    # Run the builder
-    # TODO Does not work automatically yet, because BiotrainerSequenceRecord needs manual refactoring after creation
-    builder_command = [
-        "/usr/bin/flutter/bin/dart",
-        "run",
-        "build_runner",
-        "build",
-        "--delete-conflicting-outputs",
-    ]
-
-    # if not run_command(builder_command, cwd=output_dir):
-    #     print("Failed to generate Dart builder")
-    #     sys.exit(1)
+    # Run the builder, with a clean-cache retry if the first build fails.
+    if not run_dart_builder(output_dir):
+        print("Failed to generate Dart builder")
+        sys.exit(1)
 
     # Check if docs were generated and need to be moved
     if temp_docs_dir.exists() and any(temp_docs_dir.iterdir()):
