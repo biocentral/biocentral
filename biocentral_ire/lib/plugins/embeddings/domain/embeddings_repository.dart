@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:biocentral/sdk/domain/biocentral_repository_auto_saver.dart';
 import 'package:biocentral/sdk/domain/streamable_database.dart';
 import 'package:fpdart/fpdart.dart';

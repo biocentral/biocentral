@@ -2,7 +2,7 @@ import 'dart:collection';
 
 import 'package:biocentral/plugins/biocentral_core_plugins.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:equatable/equatable.dart';
 import 'package:event_bus/event_bus.dart';
 import 'package:flutter/material.dart';

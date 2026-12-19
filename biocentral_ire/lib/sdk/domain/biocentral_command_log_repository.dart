@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:biocentral/sdk/bloc/biocentral_command.dart';
-import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
+import 'package:biocentral/biocentral/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/domain/biocentral_repository_auto_saver.dart';
 import 'package:biocentral/sdk/domain/project_loading_context.dart';
 import 'package:biocentral/sdk/util/biocentral_exception.dart';

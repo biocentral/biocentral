@@ -15,7 +15,7 @@ import 'package:biocentral/plugins/proteins/presentation/commands/protein_cluste
 import 'package:biocentral/plugins/proteins/presentation/displays/sequence_column_wizard_display.dart';
 import 'package:biocentral/plugins/proteins/presentation/views/protein_hub_view.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:biocentral/sdk/plugin/biocentral_plugin_directory.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:cross_file/cross_file.dart';

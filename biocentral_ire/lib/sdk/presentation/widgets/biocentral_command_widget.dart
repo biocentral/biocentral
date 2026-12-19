@@ -1,4 +1,4 @@
-import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
+import 'package:biocentral/sdk/bloc/biocentral_sidebar_bloc.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_availability.dart';
 import 'package:biocentral/sdk/presentation/displays/biocentral_database_update_display.dart';

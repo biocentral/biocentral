@@ -8,7 +8,7 @@ import 'package:biocentral/plugins/custom_models/presentation/commands/split_dat
 import 'package:biocentral/plugins/custom_models/presentation/commands/training_command_display.dart';
 import 'package:biocentral/plugins/custom_models/presentation/views/model_hub_view.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:biocentral/sdk/plugin/biocentral_plugin_directory.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';

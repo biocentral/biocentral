@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
+import 'package:biocentral/biocentral/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/util/constants.dart';
 import 'package:biocentral/sdk/util/logging.dart';
 

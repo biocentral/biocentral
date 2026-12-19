@@ -1,4 +1,4 @@
-import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
+import 'package:biocentral/sdk/bloc/biocentral_sidebar_bloc.dart';
 import 'package:biocentral/biocentral/presentation/displays/biocentral_command_log_display.dart';
 import 'package:biocentral/sdk/util/size_config.dart';
 import 'package:flutter/material.dart';

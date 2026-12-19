@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
+import 'package:biocentral/biocentral/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/util/constants.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';

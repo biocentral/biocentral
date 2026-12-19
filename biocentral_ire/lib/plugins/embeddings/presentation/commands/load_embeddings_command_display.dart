@@ -3,7 +3,7 @@ import 'package:biocentral/plugins/embeddings/domain/embeddings_repository.dart'
 import 'package:biocentral/plugins/embeddings/presentation/displays/embeddings_file_display.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_availability.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_command_widget.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_file_path_selection.dart';
 import 'package:biocentral/sdk/util/widget_util.dart';

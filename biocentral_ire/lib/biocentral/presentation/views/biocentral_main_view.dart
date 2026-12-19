@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:biocentral/biocentral/bloc/biocentral_command_log_bloc.dart';
 import 'package:biocentral/biocentral/bloc/biocentral_plugins_bloc.dart';
-import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
+import 'package:biocentral/sdk/bloc/biocentral_sidebar_bloc.dart';
 import 'package:biocentral/biocentral/presentation/dialogs/welcome_dialog.dart';
 import 'package:biocentral/biocentral/presentation/views/biocentral_side_bar.dart';
 import 'package:biocentral/biocentral/presentation/views/biocentral_tab_view.dart';
 import 'package:biocentral/biocentral/presentation/widgets/biocentral_api_connectivity_widget.dart';
-import 'package:biocentral/biocentral/presentation/widgets/biocentral_explainable_widget.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_explainable_widget.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_bloc.dart';
 import 'package:biocentral/sdk/bloc/theme/theme_event.dart';

@@ -1,4 +1,4 @@
-import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
+import 'package:biocentral/biocentral/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/presentation/style/biocentral_style.dart';
 import 'package:biocentral/sdk/util/constants.dart';
 import 'package:biocentral/sdk/util/widget_util.dart';

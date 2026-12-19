@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:bio_flutter/bio_flutter.dart';
 import 'package:biocentral/sdk/bloc/biocentral_command_bloc.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:biocentral/sdk/domain/biocentral_api_repository.dart';
 import 'package:biocentral/sdk/domain/biocentral_column_wizard_repository.dart';
 import 'package:biocentral/sdk/domain/biocentral_database_repository.dart';
-import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
+import 'package:biocentral/biocentral/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/model/column_wizard_abstract.dart';
 import 'package:biocentral/sdk/plugin/biocentral_plugin_directory.dart';
 import 'package:event_bus/event_bus.dart';

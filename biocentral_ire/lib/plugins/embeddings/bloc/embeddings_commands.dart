@@ -6,7 +6,7 @@ import 'package:biocentral/plugins/embeddings/domain/embeddings_repository.dart'
 import 'package:biocentral/plugins/embeddings/domain/projections_repository.dart';
 import 'package:biocentral/plugins/embeddings/model/projection.dart';
 import 'package:biocentral/sdk/biocentral_sdk.dart';
-import 'package:biocentral/sdk/data/biocentral_python_companion.dart';
+import 'package:biocentral/biocentral/data/biocentral_python_companion.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:cross_file/cross_file.dart';
 

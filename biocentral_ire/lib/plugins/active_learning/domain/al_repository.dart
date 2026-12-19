@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:biocentral/plugins/active_learning/model/al_campaign.dart';
-import 'package:biocentral/sdk/domain/biocentral_project_repository.dart';
+import 'package:biocentral/biocentral/domain/biocentral_project_repository.dart';
 import 'package:biocentral/sdk/domain/biocentral_repository_auto_saver.dart';
 import 'package:biocentral/sdk/domain/streamable_database.dart';
 import 'package:biocentral_api/biocentral_api.dart';

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:biocentral/biocentral/bloc/biocentral_sidebar_bloc.dart';
+import 'package:biocentral/sdk/bloc/biocentral_sidebar_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
