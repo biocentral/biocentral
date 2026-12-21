@@ -16,6 +16,7 @@ doc/ActiveLearningScreeningSimulationConfig.md
 doc/ActiveLearningScreeningSimulationRequest.md
 doc/ActiveLearningScreeningSimulationResult.md
 doc/ActiveLearningStoppingConfig.md
+doc/AnnotatedVariant.md
 doc/BindingResult.md
 doc/BiocentralModelResult.md
 doc/BiocentralPredictionModel.md
@@ -112,6 +113,11 @@ doc/UniProtFeature.md
 doc/UniProtMatchType.md
 doc/UniProtResult.md
 doc/ValidationError.md
+doc/Variant.md
+doc/VariantEffect.md
+doc/VariantEffectAnnotation.md
+doc/VariantSource.md
+doc/VariantSourceAnnotation.md
 doc/ZeroShotMethod.md
 lib/src/api.dart
 lib/src/api/active_learning_api.dart
@@ -146,6 +152,7 @@ lib/src/model/active_learning_screening_simulation_config.dart
 lib/src/model/active_learning_screening_simulation_request.dart
 lib/src/model/active_learning_screening_simulation_result.dart
 lib/src/model/active_learning_stopping_config.dart
+lib/src/model/annotated_variant.dart
 lib/src/model/binding_result.dart
 lib/src/model/biocentral_model_result.dart
 lib/src/model/biocentral_prediction_model.dart
@@ -236,5 +243,10 @@ lib/src/model/uni_prot_feature.dart
 lib/src/model/uni_prot_match_type.dart
 lib/src/model/uni_prot_result.dart
 lib/src/model/validation_error.dart
+lib/src/model/variant.dart
+lib/src/model/variant_effect.dart
+lib/src/model/variant_effect_annotation.dart
+lib/src/model/variant_source.dart
+lib/src/model/variant_source_annotation.dart
 lib/src/model/zero_shot_method.dart
 lib/src/serializers.dart

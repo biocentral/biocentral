@@ -25,6 +25,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ActiveLearningScreeningSimulationRequest.serializer)
       ..add(ActiveLearningScreeningSimulationResult.serializer)
       ..add(ActiveLearningStoppingConfig.serializer)
+      ..add(AnnotatedVariant.serializer)
       ..add(BindingResult.serializer)
       ..add(BiocentralModelResult.serializer)
       ..add(BiocentralPredictionModel.serializer)
@@ -121,6 +122,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(UniProtMatchType.serializer)
       ..add(UniProtResult.serializer)
       ..add(ValidationError.serializer)
+      ..add(Variant.serializer)
+      ..add(VariantEffect.serializer)
+      ..add(VariantEffectAnnotation.serializer)
+      ..add(VariantSource.serializer)
+      ..add(VariantSourceAnnotation.serializer)
       ..add(ZeroShotMethod.serializer)
       ..addBuilderFactory(
           const FullType(
@@ -198,6 +204,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Mutation)]),
           () => ListBuilder<Mutation>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Mutation)]),
+          () => ListBuilder<Mutation>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(MutationScore)]),
           () => ListBuilder<MutationScore>())
       ..addBuilderFactory(
@@ -231,6 +240,9 @@ Serializers _$serializers = (Serializers().toBuilder()
             const FullType(BuiltList, const [const FullType(String)])
           ]),
           () => MapBuilder<String, BuiltList<String>>())
+      ..addBuilderFactory(
+          const FullType(BuiltSet, const [const FullType(String)]),
+          () => SetBuilder<String>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(SequenceData)]),
           () => ListBuilder<SequenceData>())
@@ -337,6 +349,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(UniProtFeature)]),
           () => ListBuilder<UniProtFeature>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(AnnotatedVariant)]),
+          () => ListBuilder<AnnotatedVariant>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(UniProtComment)]),
           () => ListBuilder<UniProtComment>())

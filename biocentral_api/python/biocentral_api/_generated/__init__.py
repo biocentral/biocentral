@@ -52,6 +52,7 @@ __all__ = [
     "ActiveLearningScreeningSimulationRequest",
     "ActiveLearningScreeningSimulationResult",
     "ActiveLearningStoppingConfig",
+    "AnnotatedVariant",
     "BindingResult",
     "BiocentralModelResult",
     "BiocentralPredictionModel",
@@ -141,9 +142,13 @@ __all__ = [
     "UniProtMatchType",
     "UniProtResult",
     "ValidationError",
+    "Variant",
+    "VariantEffect",
+    "VariantEffectAnnotation",
+    "VariantSource",
+    "VariantSourceAnnotation",
     "ZeroShotMethod",
     "MetricEstimate",
-    "Variant",
     "VariantScore",
     "RankingResult",
     "AggregatedRankingResult",
@@ -289,4 +294,9 @@ from biotrainer_core.data_classes import AggregatedRankingResult as AggregatedRa
 from biotrainer_core.data_classes import SingleMutationScore as SingleMutationScore  # Intentional export of biotrainer-core model to keep compatibility
 from biotrainer_core.data_classes import ContactDatasetResult as ContactDatasetResult  # Intentional export of biotrainer-core model to keep compatibility
 from biotrainer_core.data_classes import ContactSingleProteinResult as ContactSingleProteinResult  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import AnnotatedVariant as AnnotatedVariant  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantSource as VariantSource  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantEffectAnnotation as VariantEffectAnnotation  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantSourceAnnotation as VariantSourceAnnotation  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantEffect as VariantEffect  # Intentional export of biotrainer-core model to keep compatibility
 

@@ -12,8 +12,6 @@ Name | Type | Description | Notes
 **description** | **str** | UniProt note, e.g. &#39;G -&gt; A (in dbSNP:rs1)&#39; for variants | [optional] 
 **feature_id** | **str** | UniProt feature identifier, e.g. VAR_000001 | [optional] 
 **evidence** | **str** | Evidence codes (ECO) | [optional] 
-**original** | **str** | Original residue(s), parsed for VARIANT and MUTAGEN | [optional] 
-**variation** | **str** | Replacement residue(s), parsed for VARIANT and MUTAGEN | [optional] 
 
 ## Example
 

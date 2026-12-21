@@ -419,11 +419,16 @@ def _uniprot_store_module():
     """Load the shared storage module copied into the init image by its Dockerfile."""
     candidates = (
         Path(__file__).with_name("uniprot_store.py"),
-        Path(__file__).resolve().parents[2] / "biocentral_server" / "proteins" / "uniprot_store.py",
+        Path(__file__).resolve().parents[2]
+        / "biocentral_server"
+        / "server_management"
+        / "databases"
+        / "uniprot_store"
+        / "uniprot_store.py",
     )
     module_path = next((path for path in candidates if path.is_file()), None)
     if module_path is None:
-        raise FileNotFoundError("Could not locate the shared biocentral_server/proteins/uniprot_store.py")
+        raise FileNotFoundError("Could not locate the shared uniprot_store.py module")
     spec = importlib.util.spec_from_file_location("_biocentral_uniprot_store", module_path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Could not load UniProt storage module from {module_path}")

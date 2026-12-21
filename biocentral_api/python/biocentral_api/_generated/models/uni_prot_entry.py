@@ -25,6 +25,7 @@ from biocentral_api._generated.models.uni_prot_feature import UniProtFeature
 from typing import Optional, Set
 from typing_extensions import Self
 from pydantic_core import to_jsonable_python
+from biotrainer_core.data_classes import AnnotatedVariant
 
 class UniProtEntry(BaseModel):
     """
@@ -39,10 +40,11 @@ class UniProtEntry(BaseModel):
     taxonomy_id: Optional[StrictInt] = None
     sequence: StrictStr
     features: Optional[List[UniProtFeature]] = None
+    variants: Optional[List[AnnotatedVariant]] = Field(default=None, description="Single-residue substitutions of the VARIANT (natural) and MUTAGEN (experimental) features, one per substitution, with the effect classified from the annotation")
     comments: Optional[List[UniProtComment]] = None
     keywords: Optional[List[StrictStr]] = None
     cross_references: Optional[List[UniProtCrossReference]] = None
-    __properties: ClassVar[List[str]] = ["accession", "secondary_accessions", "entry_name", "protein_name", "gene_name", "organism", "taxonomy_id", "sequence", "features", "comments", "keywords", "cross_references"]
+    __properties: ClassVar[List[str]] = ["accession", "secondary_accessions", "entry_name", "protein_name", "gene_name", "organism", "taxonomy_id", "sequence", "features", "variants", "comments", "keywords", "cross_references"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -90,6 +92,13 @@ class UniProtEntry(BaseModel):
                 if _item_features:
                     _items.append(_item_features.to_dict())
             _dict['features'] = _items
+        # override the default output from pydantic by calling `to_dict()` of each item in variants (list)
+        _items = []
+        if self.variants:
+            for _item_variants in self.variants:
+                if _item_variants:
+                    _items.append(_item_variants.to_dict())
+            _dict['variants'] = _items
         # override the default output from pydantic by calling `to_dict()` of each item in comments (list)
         _items = []
         if self.comments:
@@ -145,6 +154,7 @@ class UniProtEntry(BaseModel):
             "taxonomy_id": obj.get("taxonomy_id"),
             "sequence": obj.get("sequence"),
             "features": [UniProtFeature.from_dict(_item) for _item in obj["features"]] if obj.get("features") is not None else None,
+            "variants": [AnnotatedVariant.from_dict(_item) for _item in obj["variants"]] if obj.get("variants") is not None else None,
             "comments": [UniProtComment.from_dict(_item) for _item in obj["comments"]] if obj.get("comments") is not None else None,
             "keywords": obj.get("keywords"),
             "cross_references": [UniProtCrossReference.from_dict(_item) for _item in obj["cross_references"]] if obj.get("cross_references") is not None else None

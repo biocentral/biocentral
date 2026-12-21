@@ -33,9 +33,7 @@ class UniProtFeature(BaseModel):
     description: Optional[StrictStr] = Field(default=None, description="UniProt note, e.g. 'G -> A (in dbSNP:rs1)' for variants")
     feature_id: Optional[StrictStr] = Field(default=None, description="UniProt feature identifier, e.g. VAR_000001")
     evidence: Optional[StrictStr] = Field(default=None, description="Evidence codes (ECO)")
-    original: Optional[StrictStr] = Field(default=None, description="Original residue(s), parsed for VARIANT and MUTAGEN")
-    variation: Optional[StrictStr] = Field(default=None, description="Replacement residue(s), parsed for VARIANT and MUTAGEN")
-    __properties: ClassVar[List[str]] = ["type", "start", "end", "description", "feature_id", "evidence", "original", "variation"]
+    __properties: ClassVar[List[str]] = ["type", "start", "end", "description", "feature_id", "evidence"]
 
     model_config = ConfigDict(
         validate_by_name=True,
@@ -91,16 +89,6 @@ class UniProtFeature(BaseModel):
         if self.evidence is None and "evidence" in self.model_fields_set:
             _dict['evidence'] = None
 
-        # set to None if original (nullable) is None
-        # and model_fields_set contains the field
-        if self.original is None and "original" in self.model_fields_set:
-            _dict['original'] = None
-
-        # set to None if variation (nullable) is None
-        # and model_fields_set contains the field
-        if self.variation is None and "variation" in self.model_fields_set:
-            _dict['variation'] = None
-
         return _dict
 
     @classmethod
@@ -118,9 +106,7 @@ class UniProtFeature(BaseModel):
             "end": obj.get("end"),
             "description": obj.get("description"),
             "feature_id": obj.get("feature_id"),
-            "evidence": obj.get("evidence"),
-            "original": obj.get("original"),
-            "variation": obj.get("variation")
+            "evidence": obj.get("evidence")
         })
         return _obj
 

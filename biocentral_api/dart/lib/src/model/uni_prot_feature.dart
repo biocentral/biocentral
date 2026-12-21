@@ -17,8 +17,6 @@ part 'uni_prot_feature.g.dart';
 /// * [description] - UniProt note, e.g. 'G -> A (in dbSNP:rs1)' for variants
 /// * [featureId] - UniProt feature identifier, e.g. VAR_000001
 /// * [evidence] - Evidence codes (ECO)
-/// * [original] - Original residue(s), parsed for VARIANT and MUTAGEN
-/// * [variation] - Replacement residue(s), parsed for VARIANT and MUTAGEN
 @BuiltValue()
 abstract class UniProtFeature implements Built<UniProtFeature, UniProtFeatureBuilder> {
   /// UniProt feature type, e.g. SIGNAL, DOMAIN, BINDING, HELIX
@@ -42,14 +40,6 @@ abstract class UniProtFeature implements Built<UniProtFeature, UniProtFeatureBui
   /// Evidence codes (ECO)
   @BuiltValueField(wireName: r'evidence')
   String? get evidence;
-
-  /// Original residue(s), parsed for VARIANT and MUTAGEN
-  @BuiltValueField(wireName: r'original')
-  String? get original;
-
-  /// Replacement residue(s), parsed for VARIANT and MUTAGEN
-  @BuiltValueField(wireName: r'variation')
-  String? get variation;
 
   UniProtFeature._();
 
@@ -107,20 +97,6 @@ class _$UniProtFeatureSerializer implements PrimitiveSerializer<UniProtFeature> 
       yield r'evidence';
       yield serializers.serialize(
         object.evidence,
-        specifiedType: const FullType.nullable(String),
-      );
-    }
-    if (object.original != null) {
-      yield r'original';
-      yield serializers.serialize(
-        object.original,
-        specifiedType: const FullType.nullable(String),
-      );
-    }
-    if (object.variation != null) {
-      yield r'variation';
-      yield serializers.serialize(
-        object.variation,
         specifiedType: const FullType.nullable(String),
       );
     }
@@ -191,22 +167,6 @@ class _$UniProtFeatureSerializer implements PrimitiveSerializer<UniProtFeature> 
           ) as String?;
           if (valueDes == null) continue;
           result.evidence = valueDes;
-          break;
-        case r'original':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.original = valueDes;
-          break;
-        case r'variation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.variation = valueDes;
           break;
         default:
           unhandled.add(key);

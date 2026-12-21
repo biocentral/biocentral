@@ -15,6 +15,7 @@ Name | Type | Description | Notes
 **taxonomy_id** | **int** |  | [optional] 
 **sequence** | **str** |  | 
 **features** | [**List[UniProtFeature]**](UniProtFeature.md) |  | [optional] 
+**variants** | [**List[biotrainer_core.data_classes.AnnotatedVariant]**](biotrainer_core.data_classes.AnnotatedVariant.md) | Single-residue substitutions of the VARIANT (natural) and MUTAGEN (experimental) features, one per substitution, with the effect classified from the annotation | [optional] 
 **comments** | [**List[UniProtComment]**](UniProtComment.md) |  | [optional] 
 **keywords** | **List[str]** |  | [optional] 
 **cross_references** | [**List[UniProtCrossReference]**](UniProtCrossReference.md) |  | [optional] 

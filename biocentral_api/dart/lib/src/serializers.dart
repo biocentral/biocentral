@@ -31,6 +31,7 @@ import 'package:biocentral_api/src/model/active_learning_screening_simulation_co
 import 'package:biocentral_api/src/model/active_learning_screening_simulation_request.dart';
 import 'package:biocentral_api/src/model/active_learning_screening_simulation_result.dart';
 import 'package:biocentral_api/src/model/active_learning_stopping_config.dart';
+import 'package:biocentral_api/src/model/annotated_variant.dart';
 import 'package:biocentral_api/src/model/binding_result.dart';
 import 'package:biocentral_api/src/model/biocentral_model_result.dart';
 import 'package:biocentral_api/src/model/biocentral_prediction_model.dart';
@@ -120,6 +121,11 @@ import 'package:biocentral_api/src/model/uni_prot_feature.dart';
 import 'package:biocentral_api/src/model/uni_prot_match_type.dart';
 import 'package:biocentral_api/src/model/uni_prot_result.dart';
 import 'package:biocentral_api/src/model/validation_error.dart';
+import 'package:biocentral_api/src/model/variant.dart';
+import 'package:biocentral_api/src/model/variant_effect.dart';
+import 'package:biocentral_api/src/model/variant_effect_annotation.dart';
+import 'package:biocentral_api/src/model/variant_source.dart';
+import 'package:biocentral_api/src/model/variant_source_annotation.dart';
 import 'package:biocentral_api/src/model/zero_shot_method.dart';
 
 part 'serializers.g.dart';
@@ -142,6 +148,7 @@ part 'serializers.g.dart';
   ActiveLearningScreeningSimulationRequest,
   ActiveLearningScreeningSimulationResult,
   ActiveLearningStoppingConfig,
+  AnnotatedVariant,
   BindingResult,
   BiocentralModelResult,
   BiocentralPredictionModel,
@@ -231,6 +238,11 @@ part 'serializers.g.dart';
   UniProtMatchType,
   UniProtResult,
   ValidationError,
+  Variant,
+  VariantEffect,
+  VariantEffectAnnotation,
+  VariantSource,
+  VariantSourceAnnotation,
   ZeroShotMethod,
 ])
 Serializers serializers = (_$serializers.toBuilder()
@@ -333,6 +345,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(BootstrappedMetric)])]),
         () => MapBuilder<String, BuiltList<BootstrappedMetric>>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AnnotatedVariant)]),
+        () => ListBuilder<AnnotatedVariant>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(TaskDTOPredictionsValueInner)])]),

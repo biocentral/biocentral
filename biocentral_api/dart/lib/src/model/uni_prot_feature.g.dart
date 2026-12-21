@@ -19,10 +19,6 @@ class _$UniProtFeature extends UniProtFeature {
   final String? featureId;
   @override
   final String? evidence;
-  @override
-  final String? original;
-  @override
-  final String? variation;
 
   factory _$UniProtFeature([void Function(UniProtFeatureBuilder)? updates]) =>
       (UniProtFeatureBuilder()..update(updates))._build();
@@ -33,9 +29,7 @@ class _$UniProtFeature extends UniProtFeature {
       required this.end,
       this.description,
       this.featureId,
-      this.evidence,
-      this.original,
-      this.variation})
+      this.evidence})
       : super._();
   @override
   UniProtFeature rebuild(void Function(UniProtFeatureBuilder) updates) =>
@@ -53,9 +47,7 @@ class _$UniProtFeature extends UniProtFeature {
         end == other.end &&
         description == other.description &&
         featureId == other.featureId &&
-        evidence == other.evidence &&
-        original == other.original &&
-        variation == other.variation;
+        evidence == other.evidence;
   }
 
   @override
@@ -67,8 +59,6 @@ class _$UniProtFeature extends UniProtFeature {
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, featureId.hashCode);
     _$hash = $jc(_$hash, evidence.hashCode);
-    _$hash = $jc(_$hash, original.hashCode);
-    _$hash = $jc(_$hash, variation.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -81,9 +71,7 @@ class _$UniProtFeature extends UniProtFeature {
           ..add('end', end)
           ..add('description', description)
           ..add('featureId', featureId)
-          ..add('evidence', evidence)
-          ..add('original', original)
-          ..add('variation', variation))
+          ..add('evidence', evidence))
         .toString();
   }
 }
@@ -116,14 +104,6 @@ class UniProtFeatureBuilder
   String? get evidence => _$this._evidence;
   set evidence(String? evidence) => _$this._evidence = evidence;
 
-  String? _original;
-  String? get original => _$this._original;
-  set original(String? original) => _$this._original = original;
-
-  String? _variation;
-  String? get variation => _$this._variation;
-  set variation(String? variation) => _$this._variation = variation;
-
   UniProtFeatureBuilder() {
     UniProtFeature._defaults(this);
   }
@@ -137,8 +117,6 @@ class UniProtFeatureBuilder
       _description = $v.description;
       _featureId = $v.featureId;
       _evidence = $v.evidence;
-      _original = $v.original;
-      _variation = $v.variation;
       _$v = null;
     }
     return this;
@@ -169,8 +147,6 @@ class UniProtFeatureBuilder
           description: description,
           featureId: featureId,
           evidence: evidence,
-          original: original,
-          variation: variation,
         );
     replace(_$result);
     return _$result;

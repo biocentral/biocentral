@@ -14,7 +14,8 @@ from Bio import SwissProt
 from tqdm import tqdm
 
 if TYPE_CHECKING:
-    from ..server_management.shared_endpoint_models import UniProtEntry, UniProtFeature, UniProtResult
+    from biotrainer_core.data_classes import AnnotatedVariant
+    from ....server_management.shared_endpoint_models import UniProtEntry, UniProtFeature, UniProtResult
 
 logger = logging.getLogger(__name__)
 
@@ -44,24 +45,54 @@ CREATE INDEX idx_comment ON comment(accession);
 CREATE INDEX idx_keyword ON keyword(accession);
 """
 
+class UniProtLookupError(Exception):
+    pass
 
-_SUBSTITUTION = re.compile(r"^\s*([A-Z]+(?:\s*\|\s*[A-Z]+)*)\s*->\s*([A-Z]+|Missing)\b")
 
+_SUBSTITUTION = re.compile(
+    r"^\s*([A-Z]+(?:\s*\|\s*[A-Z]+)*)\s*->\s*([A-Z]+(?:\s*[,;]\s*[A-Z]+)*|Missing)(?![A-Za-z])"
+)
 
 def _make_feature(type_, start, end, description, feature_id, evidence) -> UniProtFeature:
     from ....server_management.shared_endpoint_models import UniProtFeature
 
-    original = variation = None
-    if type_ in ("VARIANT", "MUTAGEN") and description:
-        m = _SUBSTITUTION.match(description)
-        if m:
-            original, variation = m.group(1), m.group(2)
     return UniProtFeature(type=type_, start=start, end=end, description=description, feature_id=feature_id,
-                          evidence=evidence, original=original, variation=variation)
+                          evidence=evidence)
 
 
-class UniProtLookupError(Exception):
-    pass
+def parse_variants(variant_classifier, uniprot_feature: "UniProtFeature") -> List[AnnotatedVariant]:
+    """Parse a VARIANT or MUTAGEN note like 'Y->A;S: ...' into one variant per substitution.
+    Only single-residue substitutions at a single position are supported."""
+    type_ = uniprot_feature.type
+    description = uniprot_feature.description
+    start = uniprot_feature.start
+    end = uniprot_feature.end
+
+    uniprot_variant_types = ("VARIANT", "MUTAGEN")
+    if type_ not in uniprot_variant_types or not description or start != end:
+        return []
+
+    from biotrainer_core.data_classes import AnnotatedVariant, Variant, Mutation, VariantSourceAnnotation
+    from .variant_classifier import VariantClassifier
+
+    assert variant_classifier is not None, f"Invalid variant classifier: {variant_classifier}"
+
+    v_classifier: VariantClassifier = variant_classifier
+    m = _SUBSTITUTION.match(description)
+    if not m or len(m.group(1)) != 1:
+        return []
+    source = VariantSourceAnnotation.from_uniprot(type_)
+    effect_annotation = v_classifier.classify_effect_annotation(source_annotation=source, description=description)
+    replacements = [r for r in re.split(r"\s*[,;]\s*", m.group(2)) if len(r) == 1]
+    return [
+        AnnotatedVariant(
+            variant=Variant(mutations=[Mutation(wt=m.group(1), position=start, mt=mt)]),
+            comment=description,
+            source_annotation=source,
+            effect_annotation=effect_annotation,
+        )
+        for mt in replacements
+    ]
 
 
 def sequence_hash(sequence: str) -> str:
@@ -219,13 +250,19 @@ def initialize_uniprot_database(
 class UniProtStore:
     """Read-only lookup in the local Swiss-Prot SQLite database. No fallback to the UniProt API."""
 
+    _variant_classifier = None
+
     def __init__(self, db_path: Optional[str] = None):
+        from .variant_classifier import VariantClassifier
         env_db_path = os.getenv("UNIPROT_PATH", "") + "/uniprot_sprot.sqlite"
         self.db_path = Path(db_path or env_db_path or DEFAULT_UNIPROT_DB_PATH).absolute()
+        self._variant_classifier = VariantClassifier.initialize()
 
-    def verify_initialized(self) -> tuple[bool, UniProtLookupError | None]:
+    def verify_initialized(self) -> tuple[bool, UniProtLookupError | Exception | None]:
         if not self.db_path.exists():
             return False, UniProtLookupError(f"UniProt database not found at {self.db_path}")
+        if not self._variant_classifier:
+            return False, Exception("Variant classifier not initialized.")
         return True, None
 
     def _connect(self) -> sqlite3.Connection:
@@ -252,7 +289,7 @@ class UniProtStore:
                 raise UniProtLookupError(
                     f"No UniProt entry found for '{seq_id}' (neither by accession nor by sequence hash)"
                 )
-            entries = [self._load_entry(con, acc) for acc in accessions]
+            entries = [self._load_entry(con, acc, self._variant_classifier) for acc in accessions]
             release = con.execute("SELECT value FROM meta WHERE key = 'release'").fetchone()
         return UniProtResult(release=release[0] if release else None, matched_by=matched_by, entries=entries)
 
@@ -262,7 +299,7 @@ class UniProtStore:
         return row[0] if row else None
 
     @staticmethod
-    def _load_entry(con: sqlite3.Connection, accession: str) -> UniProtEntry:
+    def _load_entry(con: sqlite3.Connection, accession: str, variant_classifier) -> UniProtEntry:
         from ....server_management.shared_endpoint_models import (
             UniProtComment,
             UniProtCrossReference,
@@ -282,14 +319,14 @@ class UniProtStore:
                 (accession, accession),
             )
         ]
-        features = [
-            _make_feature(t, s, e, d, fid, ev)
-            for t, s, e, d, fid, ev in con.execute(
-                "SELECT type, start, end, description, feature_id, evidence FROM feature "
-                "WHERE accession = ? ORDER BY start, end",
-                (accession,),
-            )
-        ]
+        feature_rows = con.execute(
+            "SELECT type, start, end, description, feature_id, evidence FROM feature "
+            "WHERE accession = ? ORDER BY start, end",
+            (accession,),
+        ).fetchall()
+        features = [_make_feature(*row) for row in feature_rows]
+        variants = [v for feature in features for v in parse_variants(variant_classifier=variant_classifier,
+                                                                      uniprot_feature=feature)]
         xrefs = [
             UniProtCrossReference(database=db, identifier=i, properties=p.split("\t") if p else [])
             for db, i, p in con.execute(
@@ -312,6 +349,7 @@ class UniProtStore:
             taxonomy_id=row[4],
             sequence=row[5],
             features=features,
+            variants=variants,
             comments=comments,
             keywords=keywords,
             cross_references=xrefs,

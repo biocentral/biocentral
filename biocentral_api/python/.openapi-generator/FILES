@@ -31,6 +31,7 @@ biocentral_api/_generated/models/active_learning_screening_simulation_config.py
 biocentral_api/_generated/models/active_learning_screening_simulation_request.py
 biocentral_api/_generated/models/active_learning_screening_simulation_result.py
 biocentral_api/_generated/models/active_learning_stopping_config.py
+biocentral_api/_generated/models/annotated_variant.py
 biocentral_api/_generated/models/binding_result.py
 biocentral_api/_generated/models/biocentral_model_result.py
 biocentral_api/_generated/models/biocentral_prediction_model.py
@@ -119,6 +120,11 @@ biocentral_api/_generated/models/uni_prot_feature.py
 biocentral_api/_generated/models/uni_prot_match_type.py
 biocentral_api/_generated/models/uni_prot_result.py
 biocentral_api/_generated/models/validation_error.py
+biocentral_api/_generated/models/variant.py
+biocentral_api/_generated/models/variant_effect.py
+biocentral_api/_generated/models/variant_effect_annotation.py
+biocentral_api/_generated/models/variant_source.py
+biocentral_api/_generated/models/variant_source_annotation.py
 biocentral_api/_generated/models/zero_shot_method.py
 biocentral_api/_generated/py.typed
 biocentral_api/_generated/rest.py
@@ -140,6 +146,7 @@ docs/ActiveLearningScreeningSimulationConfig.md
 docs/ActiveLearningScreeningSimulationRequest.md
 docs/ActiveLearningScreeningSimulationResult.md
 docs/ActiveLearningStoppingConfig.md
+docs/AnnotatedVariant.md
 docs/BindingResult.md
 docs/BiocentralModelResult.md
 docs/BiocentralPredictionModel.md
@@ -236,4 +243,9 @@ docs/UniProtFeature.md
 docs/UniProtMatchType.md
 docs/UniProtResult.md
 docs/ValidationError.md
+docs/Variant.md
+docs/VariantEffect.md
+docs/VariantEffectAnnotation.md
+docs/VariantSource.md
+docs/VariantSourceAnnotation.md
 docs/ZeroShotMethod.md

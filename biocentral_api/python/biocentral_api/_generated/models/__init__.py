@@ -128,4 +128,8 @@ from biotrainer_core.data_classes import AggregatedRankingResult  # Intentional 
 from biotrainer_core.data_classes import SingleMutationScore  # Intentional export of biotrainer-core model to keep compatibility
 from biotrainer_core.data_classes import ContactDatasetResult  # Intentional export of biotrainer-core model to keep compatibility
 from biotrainer_core.data_classes import ContactSingleProteinResult  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import AnnotatedVariant  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantSource  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantEffectAnnotation  # Intentional export of biotrainer-core model to keep compatibility
+from biotrainer_core.data_classes import VariantSourceAnnotation  # Intentional export of biotrainer-core model to keep compatibility
 

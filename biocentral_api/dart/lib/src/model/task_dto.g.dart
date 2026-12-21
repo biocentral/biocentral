@@ -39,6 +39,8 @@ class _$TaskDTO extends TaskDTO {
   final ActiveLearningIterationResult? alIterationResult;
   @override
   final ActiveLearningScreeningSimulationResult? alSimulationResult;
+  @override
+  final BuiltSet<String>? alValidationIds;
 
   factory _$TaskDTO([void Function(TaskDTOBuilder)? updates]) =>
       (TaskDTOBuilder()..update(updates))._build();
@@ -59,7 +61,8 @@ class _$TaskDTO extends TaskDTO {
       this.clusteredData,
       this.projectionResult,
       this.alIterationResult,
-      this.alSimulationResult})
+      this.alSimulationResult,
+      this.alValidationIds})
       : super._();
   @override
   TaskDTO rebuild(void Function(TaskDTOBuilder) updates) =>
@@ -87,7 +90,8 @@ class _$TaskDTO extends TaskDTO {
         clusteredData == other.clusteredData &&
         projectionResult == other.projectionResult &&
         alIterationResult == other.alIterationResult &&
-        alSimulationResult == other.alSimulationResult;
+        alSimulationResult == other.alSimulationResult &&
+        alValidationIds == other.alValidationIds;
   }
 
   @override
@@ -109,6 +113,7 @@ class _$TaskDTO extends TaskDTO {
     _$hash = $jc(_$hash, projectionResult.hashCode);
     _$hash = $jc(_$hash, alIterationResult.hashCode);
     _$hash = $jc(_$hash, alSimulationResult.hashCode);
+    _$hash = $jc(_$hash, alValidationIds.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -131,7 +136,8 @@ class _$TaskDTO extends TaskDTO {
           ..add('clusteredData', clusteredData)
           ..add('projectionResult', projectionResult)
           ..add('alIterationResult', alIterationResult)
-          ..add('alSimulationResult', alSimulationResult))
+          ..add('alSimulationResult', alSimulationResult)
+          ..add('alValidationIds', alValidationIds))
         .toString();
   }
 }
@@ -239,6 +245,12 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
           ActiveLearningScreeningSimulationResultBuilder? alSimulationResult) =>
       _$this._alSimulationResult = alSimulationResult;
 
+  SetBuilder<String>? _alValidationIds;
+  SetBuilder<String> get alValidationIds =>
+      _$this._alValidationIds ??= SetBuilder<String>();
+  set alValidationIds(SetBuilder<String>? alValidationIds) =>
+      _$this._alValidationIds = alValidationIds;
+
   TaskDTOBuilder() {
     TaskDTO._defaults(this);
   }
@@ -262,6 +274,7 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
       _projectionResult = $v.projectionResult?.toBuilder();
       _alIterationResult = $v.alIterationResult?.toBuilder();
       _alSimulationResult = $v.alSimulationResult?.toBuilder();
+      _alValidationIds = $v.alValidationIds?.toBuilder();
       _$v = null;
     }
     return this;
@@ -302,6 +315,7 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
             projectionResult: _projectionResult?.build(),
             alIterationResult: _alIterationResult?.build(),
             alSimulationResult: _alSimulationResult?.build(),
+            alValidationIds: _alValidationIds?.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -333,6 +347,8 @@ class TaskDTOBuilder implements Builder<TaskDTO, TaskDTOBuilder> {
         _alIterationResult?.build();
         _$failedField = 'alSimulationResult';
         _alSimulationResult?.build();
+        _$failedField = 'alValidationIds';
+        _alValidationIds?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'TaskDTO', _$failedField, e.toString());

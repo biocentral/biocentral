@@ -26,6 +26,8 @@ class _$UniProtEntry extends UniProtEntry {
   @override
   final BuiltList<UniProtFeature>? features;
   @override
+  final BuiltList<AnnotatedVariant>? variants;
+  @override
   final BuiltList<UniProtComment>? comments;
   @override
   final BuiltList<String>? keywords;
@@ -45,6 +47,7 @@ class _$UniProtEntry extends UniProtEntry {
       this.taxonomyId,
       required this.sequence,
       this.features,
+      this.variants,
       this.comments,
       this.keywords,
       this.crossReferences})
@@ -69,6 +72,7 @@ class _$UniProtEntry extends UniProtEntry {
         taxonomyId == other.taxonomyId &&
         sequence == other.sequence &&
         features == other.features &&
+        variants == other.variants &&
         comments == other.comments &&
         keywords == other.keywords &&
         crossReferences == other.crossReferences;
@@ -86,6 +90,7 @@ class _$UniProtEntry extends UniProtEntry {
     _$hash = $jc(_$hash, taxonomyId.hashCode);
     _$hash = $jc(_$hash, sequence.hashCode);
     _$hash = $jc(_$hash, features.hashCode);
+    _$hash = $jc(_$hash, variants.hashCode);
     _$hash = $jc(_$hash, comments.hashCode);
     _$hash = $jc(_$hash, keywords.hashCode);
     _$hash = $jc(_$hash, crossReferences.hashCode);
@@ -105,6 +110,7 @@ class _$UniProtEntry extends UniProtEntry {
           ..add('taxonomyId', taxonomyId)
           ..add('sequence', sequence)
           ..add('features', features)
+          ..add('variants', variants)
           ..add('comments', comments)
           ..add('keywords', keywords)
           ..add('crossReferences', crossReferences))
@@ -156,6 +162,12 @@ class UniProtEntryBuilder
   set features(ListBuilder<UniProtFeature>? features) =>
       _$this._features = features;
 
+  ListBuilder<AnnotatedVariant>? _variants;
+  ListBuilder<AnnotatedVariant> get variants =>
+      _$this._variants ??= ListBuilder<AnnotatedVariant>();
+  set variants(ListBuilder<AnnotatedVariant>? variants) =>
+      _$this._variants = variants;
+
   ListBuilder<UniProtComment>? _comments;
   ListBuilder<UniProtComment> get comments =>
       _$this._comments ??= ListBuilder<UniProtComment>();
@@ -189,6 +201,7 @@ class UniProtEntryBuilder
       _taxonomyId = $v.taxonomyId;
       _sequence = $v.sequence;
       _features = $v.features?.toBuilder();
+      _variants = $v.variants?.toBuilder();
       _comments = $v.comments?.toBuilder();
       _keywords = $v.keywords?.toBuilder();
       _crossReferences = $v.crossReferences?.toBuilder();
@@ -227,6 +240,7 @@ class UniProtEntryBuilder
             sequence: BuiltValueNullFieldError.checkNotNull(
                 sequence, r'UniProtEntry', 'sequence'),
             features: _features?.build(),
+            variants: _variants?.build(),
             comments: _comments?.build(),
             keywords: _keywords?.build(),
             crossReferences: _crossReferences?.build(),
@@ -239,6 +253,8 @@ class UniProtEntryBuilder
 
         _$failedField = 'features';
         _features?.build();
+        _$failedField = 'variants';
+        _variants?.build();
         _$failedField = 'comments';
         _comments?.build();
         _$failedField = 'keywords';

@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:biocentral_api/src/model/uni_prot_feature.dart';
+import 'package:biocentral_api/src/model/annotated_variant.dart';
 import 'package:biocentral_api/src/model/uni_prot_cross_reference.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:biocentral_api/src/model/uni_prot_comment.dart';
@@ -24,6 +25,7 @@ part 'uni_prot_entry.g.dart';
 /// * [taxonomyId] 
 /// * [sequence] 
 /// * [features] 
+/// * [variants] - Single-residue substitutions of the VARIANT (natural) and MUTAGEN (experimental) features, one per substitution, with the effect classified from the annotation
 /// * [comments] 
 /// * [keywords] 
 /// * [crossReferences] 
@@ -56,6 +58,10 @@ abstract class UniProtEntry implements Built<UniProtEntry, UniProtEntryBuilder> 
 
   @BuiltValueField(wireName: r'features')
   BuiltList<UniProtFeature>? get features;
+
+  /// Single-residue substitutions of the VARIANT (natural) and MUTAGEN (experimental) features, one per substitution, with the effect classified from the annotation
+  @BuiltValueField(wireName: r'variants')
+  BuiltList<AnnotatedVariant>? get variants;
 
   @BuiltValueField(wireName: r'comments')
   BuiltList<UniProtComment>? get comments;
@@ -144,6 +150,13 @@ class _$UniProtEntrySerializer implements PrimitiveSerializer<UniProtEntry> {
       yield serializers.serialize(
         object.features,
         specifiedType: const FullType(BuiltList, [FullType(UniProtFeature)]),
+      );
+    }
+    if (object.variants != null) {
+      yield r'variants';
+      yield serializers.serialize(
+        object.variants,
+        specifiedType: const FullType(BuiltList, [FullType(AnnotatedVariant)]),
       );
     }
     if (object.comments != null) {
@@ -258,6 +271,14 @@ class _$UniProtEntrySerializer implements PrimitiveSerializer<UniProtEntry> {
           ) as BuiltList<UniProtFeature>?;
           if (valueDes == null) continue;
           result.features.replace(valueDes);
+          break;
+        case r'variants':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(AnnotatedVariant)]),
+          ) as BuiltList<AnnotatedVariant>?;
+          if (valueDes == null) continue;
+          result.variants.replace(valueDes);
           break;
         case r'comments':
           final valueDes = serializers.deserialize(
