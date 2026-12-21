@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:biocentral/sdk/model/biocentral_protein.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_entity_navigator.dart';
 import 'package:biocentral/sdk/presentation/widgets/biocentral_info_card.dart';
+import 'package:biocentral/sdk/presentation/widgets/biocentral_tooltip.dart';
 import 'package:biocentral_api/biocentral_api.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -619,10 +620,7 @@ class _UniProtProteinViewState extends State<UniProtProteinView> {
           Tooltip(
             message: f.description ?? '',
             child: Chip(
-              label: Text(
-                '${f.type}${f.description != null ? ': ${_short(f.description!)}' : ''}'
-                '${f.original != null && f.variation != null ? ' (${f.original}→${f.variation})' : ''}',
-              ),
+              label: Text('${f.type}${f.description != null ? ': ${_short(f.description!)}' : ''}'),
               backgroundColor: (_typeColors[f.type] ?? Colors.grey).withValues(alpha: 0.35),
             ),
           ),
@@ -634,54 +632,54 @@ class _UniProtProteinViewState extends State<UniProtProteinView> {
 
   // ---------------------------------------------------------------- mutations
 
-  static const String _experimental = 'Experimental';
-  static const String _curated = 'Curated / similarity';
-  static const String _automatic = 'Automatic';
+  static int _variantPosition(AnnotatedVariant v) =>
+      v.variant.mutations.isEmpty ? 0 : v.variant.mutations.first.position;
 
-  /// Maps ECO evidence codes to one of three badges
-  static String evidenceBadge(String? evidence) {
-    if (evidence == null || evidence.isEmpty) {
-      return '';
+  static String _variantChange(AnnotatedVariant v) {
+    if (v.variant.mutations.isEmpty) {
+      return '-';
     }
-    final codes = RegExp(r'ECO:(\d{7})').allMatches(evidence).map((m) => m.group(1)!).toSet();
-    if (codes.contains('0000269')) {
-      return _experimental;
-    }
-    if (codes.any(const {'0000250', '0000305', '0000303'}.contains)) {
-      return _curated;
-    }
-    return codes.isEmpty ? '' : _automatic;
+    final m = v.variant.mutations.first;
+    return '${m.wt}${m.position}${m.mt}';
   }
 
-  Widget _evidenceChip(String? evidence) {
-    final badge = evidenceBadge(evidence);
-    if (badge.isEmpty) {
-      return const Text('-');
-    }
-    final color = switch (badge) {
-      _experimental => Colors.green,
-      _curated => Colors.blue,
-      _ => Colors.grey,
-    };
-    return Tooltip(
-      message: evidence!,
+  /// Colored source indicator; the tooltip explains the source and shows its certainty score.
+  Widget _sourceChip(AnnotatedVariant v) {
+    final annotation = v.sourceAnnotation;
+    final source = annotation.source_;
+    return BiocentralTooltip(
+      message: 'Source: ${source.label}\n${source.description}\nCertainty: ${annotation.score.toStringAsFixed(2)}',
       child: Chip(
         visualDensity: VisualDensity.compact,
-        label: Text(badge, style: const TextStyle(fontSize: 11)),
-        backgroundColor: color.withValues(alpha: 0.25),
+        label: Text(source.label, style: const TextStyle(fontSize: 11)),
+        backgroundColor: source.color.withValues(alpha: 0.25),
+      ),
+    );
+  }
+
+  /// Colored effect indicator; the tooltip explains the effect and shows its certainty score.
+  Widget _effectChip(AnnotatedVariant v) {
+    final annotation = v.effectAnnotation;
+    final effect = annotation.effect;
+    return BiocentralTooltip(
+      message: 'Effect: ${effect.label}\n${effect.description}\nCertainty: ${annotation.score.toStringAsFixed(2)}',
+      child: Chip(
+        visualDensity: VisualDensity.compact,
+        label: Text(effect.label, style: const TextStyle(fontSize: 11)),
+        backgroundColor: effect.color.withValues(alpha: 0.25),
       ),
     );
   }
 
   Widget _buildMutationTable(BuildContext context, UniProtEntry entry) {
-    final mutations = _featuresOf(entry, _mutationTypes)..sort((a, b) => a.start.compareTo(b.start));
-    final seq = widget.protein.sequence.seq;
+    final variants = (entry.variants ?? <AnnotatedVariant>[]).toList()
+      ..sort((a, b) => _variantPosition(a).compareTo(_variantPosition(b)));
     return Column(
       key: _mutationTableKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Mutations (${mutations.length})', style: Theme.of(context).textTheme.titleMedium),
-        if (mutations.isEmpty)
+        Text('Mutations (${variants.length})', style: Theme.of(context).textTheme.titleMedium),
+        if (variants.isEmpty)
           const Text('No mutagenesis or variant data annotated.')
         else
           SingleChildScrollView(
@@ -689,37 +687,31 @@ class _UniProtProteinViewState extends State<UniProtProteinView> {
             child: DataTable(
               showCheckboxColumn: false,
               columns: const [
-                DataColumn(label: Text('Type')),
                 DataColumn(label: Text('Position'), numeric: true),
                 DataColumn(label: Text('Change')),
-                DataColumn(label: Text('Description')),
-                DataColumn(label: Text('Evidence')),
+                DataColumn(label: Text('Source')),
+                DataColumn(label: Text('Effect')),
+                DataColumn(label: Text('Comment')),
               ],
               rows: [
-                for (final m in mutations)
+                for (final v in variants)
                   DataRow(
-                    selected: _selectedMutation == m.start,
+                    selected: _selectedMutation == _variantPosition(v),
                     onSelectChanged: (_) {
-                      setState(() => _selectedMutation = m.start);
-                      widget.onWindowChanged(_windowAround(m.start));
+                      setState(() => _selectedMutation = _variantPosition(v));
+                      widget.onWindowChanged(_windowAround(_variantPosition(v)));
                     },
                     cells: [
-                      DataCell(Text(m.type)),
-                      DataCell(Text(m.start == m.end ? '${m.start}' : '${m.start}-${m.end}')),
-                      DataCell(
-                        Text(
-                          m.original != null && m.variation != null
-                              ? '${m.original}${m.start}${m.variation}'
-                              : (m.start <= seq.length ? '${seq[m.start - 1]}${m.start}' : '-'),
-                        ),
-                      ),
+                      DataCell(Text('${_variantPosition(v)}')),
+                      DataCell(Text(_variantChange(v))),
+                      DataCell(_sourceChip(v)),
+                      DataCell(_effectChip(v)),
                       DataCell(
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 520),
-                          child: Text(m.description ?? '-', softWrap: true),
+                          child: Text(v.comment, softWrap: true),
                         ),
                       ),
-                      DataCell(_evidenceChip(m.evidence)),
                     ],
                   ),
               ],

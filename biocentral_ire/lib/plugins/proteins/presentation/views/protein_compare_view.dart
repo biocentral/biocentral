@@ -236,8 +236,7 @@ class _ProteinCompareViewState extends State<ProteinCompareView> {
 
   List<Widget> _function(BuildContext context, BiocentralProtein p, UniProtEntry e) {
     final binding = ProteinComparison.binding(p, e);
-    final flags = ProteinComparison.conservationAtMutagenesis(p, e);
-    final redFlags = flags.where((f) => f.isRedFlag).toList();
+    final matrices = ProteinComparison.variantConservation(p, e);
     return [
       Text('Binding site recall (BindEmbed)', style: Theme.of(context).textTheme.titleSmall),
       for (final b in [...binding.perClass, binding.any])
@@ -251,27 +250,78 @@ class _ProteinCompareViewState extends State<ProteinCompareView> {
           unit: 'annotated sites',
         ),
       const Divider(),
-      Text('Conservation at mutagenesis sites (red flags)', style: Theme.of(context).textTheme.titleSmall),
-      if (flags.isEmpty)
-        const Text('No mutagenesis sites annotated.')
+      Text('Conservation at variants (VESPA)', style: Theme.of(context).textTheme.titleSmall),
+      if (matrices.isEmpty)
+        const Text('No variants with a conservation prediction available.')
       else ...[
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: BiocentralTooltip(
-            message: 'Mutagenesis sites are chosen by experimenters at functional residues, and the conservation '
-                'predictor was trained on evolutionary data that also guided those choices. High conservation is therefore '
-                'expected and no validation. Only a "Variable" call is a red flag. Controls (e.g. wild-type-like '
-                'mutants) are not distinguished yet.',
+            message: 'For each variant, the derived effect of its annotation is compared with the conservation class '
+                'predicted by VESPA at the variant position. Detrimental or pathogenic variants are expected to sit at '
+                'conserved residues, benign or neutral ones at variable ones. Note that mutagenesis sites are chosen by '
+                'experimenters at functional residues, so high conservation is expected and not a validation.',
             child: Text(
-              '${redFlags.length} of ${flags.length} sites predicted variable'
-              '${redFlags.isEmpty ? '' : ': ${redFlags.map((f) => '${f.feature.original ?? ''}${f.feature.start}${f.feature.variation ?? ''} (${f.score})').join(', ')}'}',
-              style: TextStyle(color: redFlags.isEmpty ? null : Colors.orange),
+              'Effect annotation vs. predicted conservation class, split by variant type:',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
         ),
-        _evidence(flags.map((f) => f.feature.evidence).toList()),
+        for (final m in matrices) _conservationMatrix(m),
       ],
     ];
+  }
+
+  /// Confusion matrix of variant effects (rows) vs. VESPA conservation classes (columns).
+  Widget _conservationMatrix(VariantConservationMatrix m) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${m.title} (${m.total} variants)', style: Theme.of(context).textTheme.titleSmall),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              showCheckboxColumn: false,
+              columns: [
+                const DataColumn(label: Text('Effect')),
+                for (final c in m.columns) DataColumn(label: Text(c), numeric: true),
+              ],
+              rows: [
+                for (int i = 0; i < m.rows.length; i++)
+                  DataRow(
+                    cells: [
+                      DataCell(
+                        BiocentralTooltip(
+                          message: m.rows[i].description,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(width: 12, height: 12, color: m.rows[i].color),
+                              const SizedBox(width: 6),
+                              Text(m.rows[i].label),
+                            ],
+                          ),
+                        ),
+                      ),
+                      for (int j = 0; j < m.columns.length; j++)
+                        DataCell(
+                          Text(
+                            '${m.counts[i][j]}',
+                            style: m.counts[i][j] == 0
+                                ? TextStyle(color: Theme.of(context).disabledColor)
+                                : const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // ------------------------------------------------------------ localization

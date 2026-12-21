@@ -204,3 +204,72 @@ class BiocentralProtein extends Protein {
   /// Perplexity of this protein (null if not available)
   num? get perplexity => analysisResult?.perplexity.seq2perplexity.values.firstOrNull;
 }
+
+/// Display helpers for the derived variant effect annotation: label, explanation and color.
+extension VariantEffectDisplay on VariantEffect {
+  String get label => switch (this) {
+    VariantEffect.detrimental => 'Detrimental',
+    VariantEffect.neutral => 'Neutral',
+    VariantEffect.beneficial => 'Beneficial',
+    VariantEffect.pathogenic => 'Pathogenic',
+    VariantEffect.likelyPathogenic => 'Likely pathogenic',
+    VariantEffect.uncertainSignificanceLeftParenthesisVUSRightParenthesis => 'Uncertain significance (VUS)',
+    VariantEffect.likelyBenign => 'Likely benign',
+    VariantEffect.benign => 'Benign',
+    _ => 'Unknown',
+  };
+
+  String get description => switch (this) {
+    VariantEffect.detrimental =>
+      'The variant reduces or abolishes the activity or function of the protein.',
+    VariantEffect.neutral => 'The variant has no measurable effect on activity or function (wild-type-like).',
+    VariantEffect.beneficial => 'The variant increases or improves the activity or function of the protein.',
+    VariantEffect.pathogenic => 'The variant is annotated as disease-causing (pathogenic) in a clinical context.',
+    VariantEffect.likelyPathogenic =>
+      'The variant is annotated as probably disease-causing in a clinical context.',
+    VariantEffect.uncertainSignificanceLeftParenthesisVUSRightParenthesis =>
+      'The variant is of uncertain clinical significance; its effect could not be classified.',
+    VariantEffect.likelyBenign => 'The variant is annotated as probably not disease-causing in a clinical context.',
+    VariantEffect.benign => 'The variant is annotated as not disease-causing in a clinical context.',
+    _ => 'The effect of the variant could not be derived from the annotation.',
+  };
+
+  /// Functional (experimental) effects: loss, no change or gain of activity.
+  bool get isFunctional => this == VariantEffect.detrimental || this == VariantEffect.neutral || this == VariantEffect.beneficial;
+
+  Color get color => switch (this) {
+    VariantEffect.detrimental => const Color(0xFFDC2626),
+    VariantEffect.neutral => const Color(0xFF6B7280),
+    VariantEffect.beneficial => const Color(0xFF16A34A),
+    VariantEffect.pathogenic => const Color(0xFF991B1B),
+    VariantEffect.likelyPathogenic => const Color(0xFFEA580C),
+    VariantEffect.uncertainSignificanceLeftParenthesisVUSRightParenthesis => const Color(0xFFCA8A04),
+    VariantEffect.likelyBenign => const Color(0xFF65A30D),
+    VariantEffect.benign => const Color(0xFF16A34A),
+    _ => const Color(0xFF9CA3AF),
+  };
+}
+
+/// Display helpers for the derived variant source annotation: label, explanation and color.
+extension VariantSourceDisplay on VariantSource {
+  String get label => switch (this) {
+    VariantSource.experimental => 'Experimental',
+    VariantSource.observed => 'Observed',
+    VariantSource.predicted => 'Predicted',
+    _ => 'Clinical',
+  };
+
+  String get description => switch (this) {
+    VariantSource.experimental => 'Experimentally introduced mutation (UniProt MUTAGEN feature, e.g. mutagenesis study).',
+    VariantSource.observed => 'Naturally observed variant (UniProt VARIANT feature, e.g. population or disease cohort).',
+    VariantSource.predicted => 'Predicted by a model or algorithm, not observed experimentally.',
+    _ => 'Clinical annotation from a disease variant database.',
+  };
+
+  Color get color => switch (this) {
+    VariantSource.experimental => const Color(0xFF16A34A),
+    VariantSource.observed => const Color(0xFF2563EB),
+    VariantSource.predicted => const Color(0xFF9333EA),
+    _ => const Color(0xFFDB2777),
+  };
+}

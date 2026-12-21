@@ -100,14 +100,18 @@ class BindingComparison {
   const BindingComparison(this.perClass, this.any, this.evidences);
 }
 
-class ConservationFlag {
-  final UniProtFeature feature;
-  final int score;
-  final String group;
+/// Contingency table of variant effect annotations vs. conservation predictions (VESPA).
+/// Rows are the possible effect labels of one variant category (functional/experimental or clinical),
+/// columns are the conservation class labels; cells hold the number of variants with that combination.
+class VariantConservationMatrix {
+  final String title;
+  final List<VariantEffect> rows;
+  final List<String> columns;
+  final List<List<int>> counts;
 
-  const ConservationFlag(this.feature, this.score, this.group);
+  const VariantConservationMatrix(this.title, this.rows, this.columns, this.counts);
 
-  bool get isRedFlag => group == 'Variable';
+  int get total => counts.expand((r) => r).fold(0, (a, b) => a + b);
 }
 
 /// Maps ECO evidence codes to one of three reliability badges (empty if no evidence)
@@ -300,24 +304,67 @@ class ProteinComparison {
     );
   }
 
-  /// Conservation at UniProt mutagenesis sites. Used as a red flag only: mutagenesis sites are chosen by
-  /// experimenters, mostly at functional (conserved) residues, so a high score is not a validation.
-  static List<ConservationFlag> conservationAtMutagenesis(BiocentralProtein p, UniProtEntry e) {
+  /// Conservation (VESPA) predictions at the annotated variants, as confusion matrices split by variant type.
+  ///
+  /// Variants with a functional effect (detrimental/neutral/beneficial, typically from mutagenesis experiments)
+  /// go into the experimental matrix, variants with a clinical effect (pathogenic/benign/...) into the clinical
+  /// matrix; unknown effects are split by their source. Each matrix shows how many variants of an effect are
+  /// predicted conserved, average or variable at their position.
+  static List<VariantConservationMatrix> variantConservation(BiocentralProtein p, UniProtEntry e) {
     final cons = p.analysisResult!.conservation;
-    final groups = {for (final c in cons.output.classes ?? <OutputClass>[]) c.shortcut: c.label};
-    final result = <ConservationFlag>[];
-    for (final f in _features(e, {'MUTAGEN'})) {
-      if (f.start < 1 || f.start > cons.values.length) {
-        continue;
+    final classes = cons.output.classes ?? <OutputClass>[];
+    final groups = {for (final c in classes) c.shortcut: c.label};
+    final columns = <String>[];
+    for (final c in classes) {
+      if (!columns.contains(c.label)) {
+        columns.add(c.label);
       }
-      final c = cons.values[f.start - 1];
-      final score = int.tryParse(c);
-      if (score == null) {
-        continue;
-      }
-      result.add(ConservationFlag(f, score, groups[c] ?? ''));
     }
-    result.sort((a, b) => a.feature.start.compareTo(b.feature.start));
+    final experimentalRows = [
+      VariantEffect.detrimental,
+      VariantEffect.neutral,
+      VariantEffect.beneficial,
+      VariantEffect.unknown,
+    ];
+    final clinicalRows = [
+      VariantEffect.pathogenic,
+      VariantEffect.likelyPathogenic,
+      VariantEffect.uncertainSignificanceLeftParenthesisVUSRightParenthesis,
+      VariantEffect.likelyBenign,
+      VariantEffect.benign,
+      VariantEffect.unknown,
+    ];
+    final expCounts = List.generate(experimentalRows.length, (_) => List.filled(columns.length, 0));
+    final cliCounts = List.generate(clinicalRows.length, (_) => List.filled(columns.length, 0));
+    for (final v in e.variants ?? <AnnotatedVariant>[]) {
+      if (v.variant.mutations.isEmpty) {
+        continue;
+      }
+      final position = v.variant.mutations.first.position;
+      if (position < 1 || position > cons.values.length) {
+        continue;
+      }
+      final column = columns.indexOf(groups[cons.values[position - 1]] ?? '');
+      if (column < 0) {
+        continue;
+      }
+      final effect = v.effectAnnotation.effect;
+      final functional = effect.isFunctional ||
+          (effect == VariantEffect.unknown && v.sourceAnnotation.source_ == VariantSource.experimental);
+      final rows = functional ? experimentalRows : clinicalRows;
+      final counts = functional ? expCounts : cliCounts;
+      final row = rows.indexOf(effect);
+      if (row >= 0) {
+        counts[row][column]++;
+      }
+    }
+    final result = <VariantConservationMatrix>[];
+    if (expCounts.expand((r) => r).any((c) => c > 0)) {
+      result.add(VariantConservationMatrix('Experimental (mutagenesis)', experimentalRows, columns, expCounts));
+    }
+    if (cliCounts.expand((r) => r).any((c) => c > 0)) {
+      result.add(VariantConservationMatrix('Clinical / observed', clinicalRows, columns, cliCounts));
+    }
     return result;
   }
 
