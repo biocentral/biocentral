@@ -212,13 +212,31 @@ def import_swissprot_file(source_path: Path, database_path: Path, release: str) 
     return count
 
 
+def stored_release(database_path: Path) -> str | None:
+    """Read the release string stored in the meta table of an existing database, if any."""
+    if not database_path.exists():
+        return None
+    try:
+        with sqlite3.connect(f"file:{database_path}?mode=ro", uri=True) as connection:
+            row = connection.execute("SELECT value FROM meta WHERE key = 'release'").fetchone()
+    except sqlite3.Error:
+        return None
+    return row[0] if row else None
+
+
 def initialize_uniprot_database(
     data_directory: Path | str,
     download_url: str,
     release: str = "unknown",
     force_rebuild: bool = False,
 ) -> bool:
-    """Download, import and atomically install Swiss-Prot; return whether init succeeded."""
+    """Download, import and atomically install biocentral Swiss-Prot database; return whether init succeeded.
+
+    An existing database is only reused when its stored release matches [release]. On a
+    version mismatch, the whole database is rebuilt from scratch: the new database is built
+    next to it and atomically replaced only on success, so a failed rebuild leaves the
+    previous database untouched.
+    """
     data_directory = Path(data_directory)
     data_directory.mkdir(parents=True, exist_ok=True)
     database_path = data_directory / Path(DEFAULT_UNIPROT_DB_PATH).name
@@ -226,9 +244,19 @@ def initialize_uniprot_database(
     temporary_database_path = database_path.with_suffix(database_path.suffix + ".tmp")
 
     if database_path.exists() and not force_rebuild:
-        logger.info("%s exists, skipping UniProt initialization", database_path)
-        return True
+        stored = stored_release(database_path)
+        if release == "unknown" or stored == release:
+            logger.info("%s exists with release %s, skipping UniProt initialization", database_path, stored)
+            return True
+        logger.info(
+            "UniProt release mismatch: database has %s, requested %s; rebuilding from scratch",
+            stored,
+            release,
+        )
     if not download_url:
+        if database_path.exists():
+            logger.error("Cannot rebuild UniProt database: UNIPROT_DOWNLOAD_URL is unset")
+            return False
         logger.warning("UNIPROT_DOWNLOAD_URL is unset; skipping UniProt initialization")
         return True
 

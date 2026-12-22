@@ -12,8 +12,10 @@ from biocentral_server.server_management.databases.uniprot_store.uniprot_store i
     UniProtLookupError,
     UniProtStore,
     import_swissprot_file,
+    initialize_uniprot_database,
     parse_variants,
     sequence_hash,
+    stored_release,
 )
 from biocentral_server.server_management.databases.uniprot_store.variant_classifier import VariantClassifier
 from biocentral_server.server_management.shared_endpoint_models import UniProtFeature, UniProtMatchType
@@ -128,16 +130,68 @@ SQ   SEQUENCE   10 AA;  1000 MW;  0 CRC64;
     assert entry.keywords == ["Metal-binding"]
 
 
-def test_init_server_loads_shared_store_module(tmp_path, monkeypatch):
+def _load_init_server():
     init_script = Path(__file__).parents[2] / "storage" / "server-init" / "init_server.py"
     spec = importlib.util.spec_from_file_location("init_server", init_script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_init_server_loads_shared_store_module(tmp_path, monkeypatch):
+    module = _load_init_server()
     monkeypatch.setattr(module, "UNIPROT_PATH", tmp_path)
-    monkeypatch.setattr(module, "DOWNLOAD_URL", "")
+    monkeypatch.setattr(module, "UNIPROT_DOWNLOAD_URL", "")
+    monkeypatch.setattr(module, "UNIPROT_RELEASE_URL", "")
 
     assert module.init_uniprot() == 0
     assert tmp_path.is_dir()
+
+
+def test_init_server_parses_downloaded_release_file(tmp_path, monkeypatch):
+    module = _load_init_server()
+    monkeypatch.setattr(module, "UNIPROT_PATH", tmp_path)
+    monkeypatch.setattr(module, "UNIPROT_RELEASE_URL", "https://example.com/bc_reldate.txt")
+
+    def fake_download(url, output_path):
+        output_path.write_text(
+            "# Swissprot_Release_Biocentral_Release\nswissprot_2026_04_biocentral_1\n", encoding="utf-8"
+        )
+        return True
+
+    monkeypatch.setattr(module, "download_file", fake_download)
+    assert module._resolve_release() == "swissprot_2026_04_biocentral_1"
+
+
+def _make_db_with_release(path: Path, release: str) -> None:
+    con = sqlite3.connect(path)
+    con.executescript(UNIPROT_SCHEMA)
+    con.execute("INSERT INTO meta VALUES ('release',?)", (release,))
+    con.commit()
+    con.close()
+
+
+def test_stored_release_reads_meta_table(tmp_path):
+    db = tmp_path / "uniprot_sprot.sqlite"
+    _make_db_with_release(db, "swissprot_2026_04_biocentral_1")
+    assert stored_release(db) == "swissprot_2026_04_biocentral_1"
+    assert stored_release(tmp_path / "missing.sqlite") is None
+
+
+def test_existing_database_with_matching_release_is_reused(tmp_path):
+    _make_db_with_release(tmp_path / "uniprot_sprot.sqlite", "swissprot_2026_04_biocentral_1")
+    assert (
+        initialize_uniprot_database(tmp_path, download_url="", release="swissprot_2026_04_biocentral_1")
+        is True
+    )
+
+
+def test_release_mismatch_without_download_url_fails(tmp_path):
+    _make_db_with_release(tmp_path / "uniprot_sprot.sqlite", "swissprot_2026_04_biocentral_1")
+    assert (
+        initialize_uniprot_database(tmp_path, download_url="", release="swissprot_2026_04_biocentral_2")
+        is False
+    )
 
 
 def test_multi_substitution_note_is_split_into_variants(_fake_classifier):

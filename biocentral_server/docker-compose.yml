@@ -113,7 +113,7 @@ services:
       - MODEL_DOWNLOADS=${MODEL_DOWNLOADS:-}
       - UNIPROT_PATH=/app/uniprot
       - UNIPROT_DOWNLOAD_URL=${UNIPROT_DOWNLOAD_URL:-}
-      - UNIPROT_RELEASE=${UNIPROT_RELEASE:-unknown}
+      - UNIPROT_RELEASE_URL=${UNIPROT_RELEASE_URL:-}
     networks:
       - biocentral-network
 

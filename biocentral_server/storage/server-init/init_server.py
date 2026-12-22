@@ -3,6 +3,7 @@
 
 This script downloads ONNX models from configured URLs and places them
 in the correct directory structure based on explicit folder:url pairs.
+Then downloads the biocentral Swiss-Prot database and loads the data into the uniprot_store.
 """
 
 import importlib.util
@@ -23,8 +24,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Model repository base path
+# Model vars
 MODEL_REPOSITORY_PATH = Path(os.getenv("MODEL_REPOSITORY_PATH", "/app/models"))
+
+# Uniprot vars
+UNIPROT_PATH = Path(os.getenv("UNIPROT_PATH", "/app/uniprot"))
+UNIPROT_DOWNLOAD_URL = os.getenv("UNIPROT_DOWNLOAD_URL", "")
+UNIPROT_RELEASE_URL = os.getenv("UNIPROT_RELEASE_URL", "")
 
 
 def is_archive_url(url: str) -> bool:
@@ -410,11 +416,6 @@ def download_to_folder(folder_spec: str, url: str) -> bool:
         return download_model(url, model_path)
 
 
-
-UNIPROT_PATH = Path(os.getenv("UNIPROT_PATH", "/app/uniprot"))
-DOWNLOAD_URL = os.getenv("UNIPROT_DOWNLOAD_URL", "")
-RELEASE = os.getenv("UNIPROT_RELEASE", "unknown")
-
 def _uniprot_store_module():
     """Load the shared storage module copied into the init image by its Dockerfile."""
     candidates = (
@@ -437,17 +438,43 @@ def _uniprot_store_module():
     return module
 
 
+def _resolve_release() -> str | None:
+    """Return the configured Biocentral UniProt release string, or None on failure.
+
+    If UNIPROT_RELEASE_URL is set, bc_reldate.txt is downloaded from cloud storage and its
+    version line (swissprot_<release>_biocentral_<n>, comment lines start with '#') is used.
+    Otherwise the UNIPROT_RELEASE environment variable (or 'unknown') is the fallback.
+    """
+    if not UNIPROT_RELEASE_URL:
+        return os.getenv("UNIPROT_RELEASE", "unknown")
+    UNIPROT_PATH.mkdir(parents=True, exist_ok=True)
+    release_file_name = "bc_reldate.txt"
+    release_path = UNIPROT_PATH / release_file_name
+    if not download_file(UNIPROT_RELEASE_URL, release_path):
+        logger.error("Failed to download UniProt release file from %s", UNIPROT_RELEASE_URL)
+        return None
+    for line in release_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            logger.info("Configured UniProt release: %s", line)
+            return line
+    logger.error("Release file %s does not contain a release string", release_path)
+    return None
+
+
 def init_uniprot() -> int:
     """Initialize UniProt through the shared storage module."""
+    release = _resolve_release()
+    if release is None:
+        return 1
     store = _uniprot_store_module()
     initialized = store.initialize_uniprot_database(
         data_directory=UNIPROT_PATH,
-        download_url=DOWNLOAD_URL,
-        release=RELEASE,
+        download_url=UNIPROT_DOWNLOAD_URL,
+        release=release,
         force_rebuild=os.getenv("UNIPROT_FORCE_REBUILD") == "1",
     )
     return 0 if initialized else 1
-
 
 
 def init_models() -> int:
