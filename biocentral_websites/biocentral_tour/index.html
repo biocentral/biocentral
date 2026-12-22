@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <title>Biocentral Tour</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../reveal.js/dist/reset.css">
-    <link rel="stylesheet" href="../reveal.js/dist/reveal.css">
-    <link rel="stylesheet" href="../reveal.js/plugin/highlight/monokai.css" />
-    <link rel="stylesheet" href="../reveal.js/dist/theme/dracula.css" id="theme">
+    <link rel="stylesheet" href="dist/reveal.js/dist/reset.css">
+    <link rel="stylesheet" href="dist/reveal.js/dist/reveal.css">
+    <link rel="stylesheet" href="dist/reveal.js/plugin/highlight/monokai.css" />
+    <link rel="stylesheet" href="dist/reveal.js/dist/theme/dracula.css" id="theme">
 </head>
 <body>
 <div class="reveal">
@@ -15,14 +15,14 @@
         <!-- Title Slide -->
         <section data-markdown>
                     <textarea data-template>
-						<img src="img/biocentral_logo.png" alt="Biocentral Logo">
+						<img src="../../_global/design/biocentral_logo.png" alt="Biocentral Logo" style="max-width: 200px;">
 
 						## Biocentral - Tour
 						Biomedical data, from lab to paper.
 
 						Learn how to use *biocentral*: <br>
-                    <a href="#/bioinformatics" style="display: inline-block; padding: 12px 24px; margin: 8px; background-color: #BD93F9; color: #f8f8f2; text-decoration: none; border-radius: 8px; font-weight: bold; transition: background-color 0.3s;">Bioinformatics</a> <br>
-					<a href="#/biomedic" style="display: inline-block; padding: 12px 24px; margin: 8px; background-color: #BD93F9; color: #f8f8f2; text-decoration: none; border-radius: 8px; font-weight: bold; transition: background-color 0.3s;">Biology & Medicine</a>
+                    <a href="#/bioinformatics" style="display: inline-block; padding: 12px 24px; margin: 8px; background-color: #8e4dde; color: #f8f8f2; text-decoration: none; border-radius: 8px; font-weight: bold;">Bioinformatics</a> <br>
+					<a href="#/biomedic" style="display: inline-block; padding: 12px 24px; margin: 8px; background-color: #8e4dde; color: #f8f8f2; text-decoration: none; border-radius: 8px; font-weight: bold;">Biology & Medicine</a>
 					</textarea>
 
         </section>
@@ -66,7 +66,7 @@
                     
                     * Find the proteins you are searching for - even with low data to start with.
                     * Get feedback on every step of the active learning process.
-                    * *Soon: Active Learning for Protein Engineering*
+                    * Active Learning for Protein Screening & Protein Engineering
 					</textarea>
             </section>
             <section data-markdown>
@@ -92,41 +92,58 @@
 					<textarea data-template>
                     ## Features
                     
-                    * Embedding of Protein Sequences
-                    * Embedding Projection and Clustering
-                    * Protein Feature Prediction
-                    * Model Training
+                    * **Embedding** of Protein Sequences (ProtT5, ESM, OHE, and more)
+                    * **Projection** and Clustering of embeddings
+                    * **Training** custom models with biotrainer
+                    * **Inference** on trained models
+                    * **Prediction** with pre-trained models
+                    * **Perplexity** calculation
+                    * **Protein Analysis** (secondary structure, disorder, protparam)
+                    * **Active Learning** for screening & engineering
 					</textarea>
             </section>
             <section data-markdown>
 					<textarea data-template>
                     ## Supported Languages
                     
-                    * [Python](https://pypi.org/project/biocentral-api/)
+                    * [Python](https://pypi.org/project/biocentral/)
                     * [Dart](https://pub.dev/packages/biocentral_api)
+					</textarea>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Python Quickstart
+                    
+                    Install the package:
+                    ```bash
+                    pip install biocentral
+                    ```
+                    
+                    Two modes: **API** (remote server) or **Local** (your machine)
 					</textarea>
             </section>
             <section>
                 <h3>Python Example: Embedding (1)</h3>
-                <i>1. Create the biocentral_api object:</i>
+                <i>1. Create the Biocentral object:</i>
                 <pre><code data-trim data-noescape class="language-python">
-                    from biocentral_api import BiocentralAPI
+                    from biocentral import Biocentral
 
-                    biocentral_api = BiocentralAPI().wait_until_healthy()
+                    bc = Biocentral(mode="api")
+                    # or mode="local" for local execution
                 </code></pre>
             </section>
             <section>
                 <h3>Python Example: Embedding (2)</h3>
                 <i>2. Load data and set parameters:</i>
                 <pre><code data-trim data-noescape class="language-python">
-                    from biocentral_api import CommonEmbedder
+                    from biocentral import CommonEmbedder
 
-                    reduce = True  # per-sequence embeddings
-                    sequence_data = {"Seq1": "MMALSLALM",
-                     "Seq2": "PRTEIN",
-                    "Seq3": "PRT",
-                    "Seq4": "SEQWENCE",
-                    "Seq5": "MMPRTEINSEQWENCE",
+                    sequence_data = {
+                        "Seq1": "MMALSLALM",
+                        "Seq2": "PRTEIN",
+                        "Seq3": "PRT",
+                        "Seq4": "SEQWENCE",
+                        "Seq5": "MMPRTEINSEQWENCE",
                     }
                     embedder_name = CommonEmbedder.ProtT5
                 </code></pre>
@@ -135,20 +152,68 @@
                 <h3>Python Example: Embedding (3)</h3>
                 <i>3. Run the embedding task:</i>
                 <pre><code data-trim data-noescape class="language-python">
-                    embeddings = biocentral_api.embed(
-                        embedder_name=embedder_name, 
-                        reduce=reduce,
+                    result = bc.embed(
+                        embedder_name=embedder_name,
                         sequence_data=sequence_data,
-                        use_half_precision=False).run_with_progress()
+                        reduce=True,
+                    )
                 </code></pre>
             </section>
             <section>
                 <h3>Python Example: Embedding (4)</h3>
-                <i>4. Use the embedding result directly in your code:</i>
+                <i>4. Use the embedding result directly:</i>
                 <pre><code data-trim data-noescape class="language-python">
-                    print(embeddings["Seq1"])
-                    embeddings.save("local_path.h5")
-                    print(embeddings.to_dict())
+                    print(result["Seq1"])
+                    result.save("local_path.h5")
+                    print(result.to_dict())
+                </code></pre>
+            </section>
+            <section>
+                <h3>Python Example: Prediction</h3>
+                <i>Predict properties using pre-trained models:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    from biocentral import BiocentralPredictionModel
+
+                    bc = Biocentral(mode="api")
+                    result = bc.predict(
+                        model_names=[BiocentralPredictionModel.TMBED],
+                        sequence_data={"Seq1": "MMALSLALMM"},
+                    )
+                    print(result)
+                </code></pre>
+            </section>
+            <section>
+                <h3>Python Example: Training</h3>
+                <i>Train your own model with biotrainer:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    from biocentral import SequenceData, Protocol
+
+                    config = {
+                        "embedder_name": CommonEmbedder.ProtT5,
+                        "model_choice": "FNN",
+                        "protocol": Protocol.sequence_to_class,
+                    }
+                    training_data = [
+                        SequenceData(seq_id="Seq1", seq="MMALSLALM",
+                                     label="Membrane", set="train"),
+                        SequenceData(seq_id="Seq2", seq="PRTEIN",
+                                     label="Soluble", set="train"),
+                    ]
+                    result = bc.train(config=config, training_data=training_data)
+                    print(result.derived_values.model_hash)
+                </code></pre>
+            </section>
+            <section>
+                <h3>Python Example: Protein Analysis</h3>
+                <i>Comprehensive analysis of your proteins:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    results = bc.analyze_proteins(
+                        sequence_data={"Seq1": "MMALSLALMM"}
+                    )
+                    for r in results:
+                        print(f"Perplexity: {r.perplexity}")
+                        print(f"Secondary structure: {r.secondary_structure.d3.values}")
+                        print(f"Molecular weight: {r.protparam.molecular_weight}")
                 </code></pre>
             </section>
             <section data-markdown>
@@ -156,8 +221,9 @@
                     ## Start Using the API!
                     
                     * [API Entry Point](https://biocentral.rostlab.org)
-                    * [GitHub Repository](https://github.com/biocentral/biocentral_api)
-                    * [Python Package](https://pypi.org/project/biocentral-api/)
+                    * [GitHub Repository](https://github.com/biocentral/biocentral)
+                    * [Python Package](https://pypi.org/project/biocentral/)
+                    * [Documentation](https://biocentral.cloud/docs)
                     * [Explore Frontend](#/biomedic)
 					</textarea>
             </section>
@@ -174,10 +240,10 @@
     </div>
 </div>
 
-<script src="../reveal.js/dist/reveal.js"></script>
-<script src="../reveal.js/plugin/notes/notes.js"></script>
-<script src="../reveal.js/plugin/markdown/markdown.js"></script>
-<script src="../reveal.js/plugin/highlight/highlight.js"></script>
+<script src="dist/reveal.js/dist/reveal.js"></script>
+<script src="dist/reveal.js/plugin/notes/notes.js"></script>
+<script src="dist/reveal.js/plugin/markdown/markdown.js"></script>
+<script src="dist/reveal.js/plugin/highlight/highlight.js"></script>
 <script>
     Reveal.initialize({
         hash: true,

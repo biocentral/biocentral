@@ -1,0 +1,12 @@
+{
+  "name": "biocentral-tour",
+  "version": "1.0.0",
+  "description": "Tour of the biocentral ecosystem",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "build": "node build.js"
+  },
+  "author": "",
+  "license": "ISC"
+}
