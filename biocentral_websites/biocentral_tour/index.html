@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Biocentral Tour</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../reveal.js/dist/reset.css">
+    <link rel="stylesheet" href="../reveal.js/dist/reveal.css">
+    <link rel="stylesheet" href="../reveal.js/plugin/highlight/monokai.css" />
+    <link rel="stylesheet" href="../reveal.js/dist/theme/dracula.css" id="theme">
+</head>
+<body>
+<div class="reveal">
+    <div class="slides">
+        <!-- Title Slide -->
+        <section data-markdown>
+                    <textarea data-template>
+						<img src="img/biocentral_logo.png" alt="Biocentral Logo">
+
+						## Biocentral - Tour
+						Biomedical data, from lab to paper.
+
+						Learn how to use *biocentral*: <br>
+                    <a href="#/bioinformatics" style="display: inline-block; padding: 12px 24px; margin: 8px; background-color: #BD93F9; color: #f8f8f2; text-decoration: none; border-radius: 8px; font-weight: bold; transition: background-color 0.3s;">Bioinformatics</a> <br>
+					<a href="#/biomedic" style="display: inline-block; padding: 12px 24px; margin: 8px; background-color: #BD93F9; color: #f8f8f2; text-decoration: none; border-radius: 8px; font-weight: bold; transition: background-color 0.3s;">Biology & Medicine</a>
+					</textarea>
+
+        </section>
+        <section>
+        <section data-markdown id="biomedic">
+					<textarea data-template>
+                    ## Biology & Medicine
+                        
+                    Free & open source research platform - 
+                    accessible via [browser](https://app.biocentral.cloud) or on all operating systems.
+					</textarea>
+        </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Proteins
+                        
+                    Deeply investigate protein datasets.
+                    
+                    * Use powerful representations, beyond mere amino acid distributions.
+                    * View your proteins directly in [space](https://protspace.app/) - not just as a text file
+                    * Look at dataset distributions and perform statistical analysis.
+                    * Compare your proteins to the [UniProt](https://www.uniprot.org/) database.
+					</textarea>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## AI Models
+                        
+                    Train your own models.
+                    
+                    * Directly [train](https://github.com/sacdallago/biotrainer) your own models on your own data.
+                    * Employ the latest protein language models on your data.
+                    * Use pre-trained prediction models on your proteins to get new insights.
+					</textarea>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Active Learning
+                        
+                    Perform efficient experiments.
+                    
+                    * Find the proteins you are searching for - even with low data to start with.
+                    * Get feedback on every step of the active learning process.
+                    * *Soon: Active Learning for Protein Engineering*
+					</textarea>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Start Using the Platform!
+                    
+                    * [Directly in the Browser](https://app.biocentral.cloud)
+                    * [Quickstart Guide](https://biocentral.cloud/docs/biocentral/getting_started)
+                    * [GitHub Repository](https://github.com/biocentral/biocentral)
+                    * [Explore API](#/bioinformatics)
+					</textarea>
+            </section>
+        </section>
+        <section>
+            <section data-markdown id="bioinformatics">
+					<textarea data-template>
+                    ## Bioinformatics
+                    
+                    Common protein language model functionality, available via API.
+					</textarea>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Features
+                    
+                    * Embedding of Protein Sequences
+                    * Embedding Projection and Clustering
+                    * Protein Feature Prediction
+                    * Model Training
+					</textarea>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Supported Languages
+                    
+                    * [Python](https://pypi.org/project/biocentral-api/)
+                    * [Dart](https://pub.dev/packages/biocentral_api)
+					</textarea>
+            </section>
+            <section>
+                <h3>Python Example: Embedding (1)</h3>
+                <i>1. Create the biocentral_api object:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    from biocentral_api import BiocentralAPI
+
+                    biocentral_api = BiocentralAPI().wait_until_healthy()
+                </code></pre>
+            </section>
+            <section>
+                <h3>Python Example: Embedding (2)</h3>
+                <i>2. Load data and set parameters:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    from biocentral_api import CommonEmbedder
+
+                    reduce = True  # per-sequence embeddings
+                    sequence_data = {"Seq1": "MMALSLALM",
+                     "Seq2": "PRTEIN",
+                    "Seq3": "PRT",
+                    "Seq4": "SEQWENCE",
+                    "Seq5": "MMPRTEINSEQWENCE",
+                    }
+                    embedder_name = CommonEmbedder.ProtT5
+                </code></pre>
+            </section>
+            <section>
+                <h3>Python Example: Embedding (3)</h3>
+                <i>3. Run the embedding task:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    embeddings = biocentral_api.embed(
+                        embedder_name=embedder_name, 
+                        reduce=reduce,
+                        sequence_data=sequence_data,
+                        use_half_precision=False).run_with_progress()
+                </code></pre>
+            </section>
+            <section>
+                <h3>Python Example: Embedding (4)</h3>
+                <i>4. Use the embedding result directly in your code:</i>
+                <pre><code data-trim data-noescape class="language-python">
+                    print(embeddings["Seq1"])
+                    embeddings.save("local_path.h5")
+                    print(embeddings.to_dict())
+                </code></pre>
+            </section>
+            <section data-markdown>
+					<textarea data-template>
+                    ## Start Using the API!
+                    
+                    * [API Entry Point](https://biocentral.rostlab.org)
+                    * [GitHub Repository](https://github.com/biocentral/biocentral_api)
+                    * [Python Package](https://pypi.org/project/biocentral-api/)
+                    * [Explore Frontend](#/biomedic)
+					</textarea>
+            </section>
+        </section>
+        <section data-markdown>
+					<textarea data-template>
+                    ## Contact
+                    
+                    * [Website](https://biocentral.cloud)
+                    * [GitHub](https://github.com/biocentral)
+                    * [Mail](mailto:info@biocentral.cloud)
+					</textarea>
+        </section>
+    </div>
+</div>
+
+<script src="../reveal.js/dist/reveal.js"></script>
+<script src="../reveal.js/plugin/notes/notes.js"></script>
+<script src="../reveal.js/plugin/markdown/markdown.js"></script>
+<script src="../reveal.js/plugin/highlight/highlight.js"></script>
+<script>
+    Reveal.initialize({
+        hash: true,
+        view: 'scroll',
+        plugins: [RevealMarkdown, RevealHighlight, RevealNotes]
+    });
+</script>
+</body>
+</html>
