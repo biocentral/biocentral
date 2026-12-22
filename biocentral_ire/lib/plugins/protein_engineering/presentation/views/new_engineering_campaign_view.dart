@@ -293,6 +293,7 @@ class _NewEngineeringCampaignViewState extends State<NewEngineeringCampaignView>
                                 widget.onSourceSelected(
                                   context.read<EngineeringHubBloc>().state.campaigns.firstWhere(
                                     (campaign) => campaign.id == value,
+                                    orElse: () => widget.source!,
                                   ),
                                 );
                               }
@@ -305,14 +306,16 @@ class _NewEngineeringCampaignViewState extends State<NewEngineeringCampaignView>
                               for (final protein in context.read<ProteinRepository>().databaseToMap().values)
                                 DropdownMenuItem(value: protein, child: Text(protein.id)),
                             ],
-                            onChanged: (protein) {
-                              if (protein != null) {
-                                setState(() {
-                                  _identifier.text = protein.id;
-                                  _sequence.text = protein.sequence.seq;
-                                });
-                              }
-                            },
+                            onChanged: widget.source != null // campaign to clone from was selected
+                                ? null // --> handler disabled
+                                : (protein) {
+                                    if (protein != null) {
+                                      setState(() {
+                                        _identifier.text = protein.id;
+                                        _sequence.text = protein.sequence.seq;
+                                      });
+                                    }
+                                  },
                           ),
                           _field(_name, 'Campaign name', required: true),
                           _field(_identifier, 'Wildtype identifier', required: true),
@@ -320,6 +323,7 @@ class _NewEngineeringCampaignViewState extends State<NewEngineeringCampaignView>
                             _sequence,
                             'Wildtype sequence',
                             lines: 4,
+                            enabled: widget.source == null,
                             validator: (value) => _wildtype.isEmpty || findInvalidResidueIndex(_wildtype) != null
                                 ? 'Enter a standard amino acid sequence.'
                                 : null,
@@ -328,7 +332,7 @@ class _NewEngineeringCampaignViewState extends State<NewEngineeringCampaignView>
                             spacing: 8,
                             children: [
                               OutlinedButton(
-                                onPressed: _loading ? null : () => _pick('fasta'),
+                                onPressed: _loading || widget.source != null ? null : () => _pick('fasta'),
                                 child: const Text('Load FASTA'),
                               ),
                               OutlinedButton(
@@ -444,12 +448,14 @@ class _NewEngineeringCampaignViewState extends State<NewEngineeringCampaignView>
     String label, {
     bool required = false,
     int lines = 1,
+    bool enabled = true,
     String? Function(String?)? validator,
   }) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: TextFormField(
       controller: controller,
       maxLines: lines,
+      enabled: enabled,
       decoration: InputDecoration(labelText: label),
       validator: validator ?? (value) => required && (value == null || value.trim().isEmpty) ? 'Required.' : null,
     ),
