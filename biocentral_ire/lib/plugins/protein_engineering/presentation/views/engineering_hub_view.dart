@@ -223,10 +223,6 @@ class _EngineeringHubViewState extends State<EngineeringHubView> {
                                   _section(EngineeringSection.mutations);
                                 },
                               ),
-                              BiocentralNavigationItem(
-                                label: 'New campaign from this',
-                                onTap: () => _newCampaign(campaign),
-                              ),
                             ],
                           ),
                         ],
