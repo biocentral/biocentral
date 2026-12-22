@@ -35,6 +35,14 @@ See the docs on [how to get started](https://docs.biocentral.cloud/biocentral_se
 
 For development, see the [development guide](/docs/Contributing/development_setup.md).
 
+## Data
+
+The `protein_analysis` endpoint uses a local, adapted copy of the 
+[Swiss-Prot database from UniProt](https://ftp.uniprot.org/pub/databases/uniprot/knowledgebase/complete/).
+The original and modified data is licensed under 
+the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/) 
+(see also [here](https://www.uniprot.org/help/license)).
+
 ## Citation
 
 Please cite [our paper](https://doi.org/10.1016/j.jmb.2026.169673) if you are using _biocentral_ in your work:
