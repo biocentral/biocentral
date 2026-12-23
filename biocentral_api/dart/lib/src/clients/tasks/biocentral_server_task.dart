@@ -23,7 +23,19 @@ class BiocentralServerTask<T> {
     required this.dtoHandler,
   });
 
+  // The server counts updates as it hands them out, so after a failed poll it may have counted updates that never
+  // arrived
+  bool _resume = false;
+
+  /// Fetch the task status, re-reading from the start after a failed poll.
   Future<TaskStatusResponse> _fetchStatus(BiocentralServiceApi biocentralServiceApi) async {
+    if (_resume) {
+      final resp = await biocentralServiceApi.taskStatusResumedApiV1BiocentralServiceTaskStatusResumedTaskIdGet(
+        taskId: taskId,
+      );
+      _resume = false;
+      return resp.data!;
+    }
     final resp = await biocentralServiceApi.taskStatusApiV1BiocentralServiceTaskStatusTaskIdGet(taskId: taskId);
     return resp.data!;
   }
@@ -37,8 +49,10 @@ class BiocentralServerTask<T> {
       try {
         statusResp = await _fetchStatus(biocentralApi);
       } on DioException {
-        // A transport failure does not establish that the server task failed.
-        await Future.delayed(pollInterval);
+        // A transport failure does not establish that the server task failed, but the server already counted the
+        // updates it tried to send, so the next poll has to re-read them.
+        _resume = true;
+        await Future<void>.delayed(pollInterval);
         continue;
       }
 
@@ -61,7 +75,7 @@ class BiocentralServerTask<T> {
         yield (null, result);
         return;
       }
-      await Future.delayed(pollInterval);
+      await Future<void>.delayed(pollInterval);
     }
     yield* Stream<(TaskDTO?, T?)>.error(BiocentralTaskFailure(taskId: taskId, message: 'Task polling timed out.'));
   }

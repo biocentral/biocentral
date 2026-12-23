@@ -1,5 +1,5 @@
 from junban import Pipeline
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Set, Tuple
 
 from ..al_shared import (
     AcquisitionStep,
@@ -15,7 +15,10 @@ from ...al_config import (
     ActiveLearningEngineeringIterationConfig,
 )
 from ....utils import get_logger
-from ....server_management import ActiveLearningIterationResult
+from ....server_management import (
+    ActiveLearningIterationResult,
+    BiocentralModelResult,
+)
 
 
 def al_engineering_pipeline(
@@ -24,7 +27,11 @@ def al_engineering_pipeline(
     embedding_subtask_wrapper: Callable,
     biotrainer_subtask_wrapper: Callable,
     candidate_pool: Optional[List[str]] = None,
-) -> ActiveLearningIterationResult:
+) -> Tuple[
+    ActiveLearningIterationResult, Optional[BiocentralModelResult], Optional[Set[str]]
+]:
+    """Run an iteration, returning its result, the model it trained and the ids of the
+    variants that model was validated on, if any."""
     pipeline_context = EngineeringPipelineContext(
         al_optimization_mode=al_campaign_config.optimization_mode,
         al_model_type=al_campaign_config.model_type,
@@ -58,4 +65,8 @@ def al_engineering_pipeline(
         steps=steps, name="AL Engineering Pipeline", logger=get_logger(__name__)
     )
     final_context = pipeline.execute(pipeline_context)
-    return final_context.collect_iteration_result()
+    return (
+        final_context.collect_iteration_result(),
+        final_context.biocentral_model,
+        final_context.validation_ids,
+    )

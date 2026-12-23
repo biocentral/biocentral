@@ -12,6 +12,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ActiveLearningEngineeringIterationRequest.serializer)
       ..add(ActiveLearningEngineeringSimulationConfig.serializer)
       ..add(ActiveLearningEngineeringSimulationRequest.serializer)
+      ..add(ActiveLearningEvaluationResult.serializer)
+      ..add(ActiveLearningEvaluationResultTargetEnum.serializer)
       ..add(ActiveLearningIterationResult.serializer)
       ..add(ActiveLearningModelType.serializer)
       ..add(ActiveLearningOptimizationMode.serializer)
@@ -134,6 +136,12 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(BootstrappedMetric)]),
           () => ListBuilder<BootstrappedMetric>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(String)]),
+          () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(BootstrappedMetric)]),
+          () => ListBuilder<BootstrappedMetric>())
+      ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),
             const FullType(
@@ -207,6 +215,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BootstrappedMetric)]),
           () => ListBuilder<BootstrappedMetric>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(ActiveLearningEvaluationResult)]),
+          () => ListBuilder<ActiveLearningEvaluationResult>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [
             const FullType(BuiltList, const [const FullType(String)])
@@ -316,6 +328,9 @@ Serializers _$serializers = (Serializers().toBuilder()
             const FullType(BuiltList, const [const FullType(String)])
           ]),
           () => MapBuilder<String, BuiltList<String>>())
+      ..addBuilderFactory(
+          const FullType(BuiltSet, const [const FullType(String)]),
+          () => SetBuilder<String>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),

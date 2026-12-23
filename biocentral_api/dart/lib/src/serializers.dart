@@ -19,6 +19,7 @@ import 'package:biocentral_api/src/model/active_learning_engineering_iteration_c
 import 'package:biocentral_api/src/model/active_learning_engineering_iteration_request.dart';
 import 'package:biocentral_api/src/model/active_learning_engineering_simulation_config.dart';
 import 'package:biocentral_api/src/model/active_learning_engineering_simulation_request.dart';
+import 'package:biocentral_api/src/model/active_learning_evaluation_result.dart';
 import 'package:biocentral_api/src/model/active_learning_iteration_result.dart';
 import 'package:biocentral_api/src/model/active_learning_model_type.dart';
 import 'package:biocentral_api/src/model/active_learning_optimization_mode.dart';
@@ -110,6 +111,7 @@ part 'serializers.g.dart';
   ActiveLearningEngineeringIterationRequest,
   ActiveLearningEngineeringSimulationConfig,
   ActiveLearningEngineeringSimulationRequest,
+  ActiveLearningEvaluationResult,
   ActiveLearningIterationResult,
   ActiveLearningModelType,
   ActiveLearningOptimizationMode,
@@ -287,6 +289,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => MapBuilder<String, BuiltList<Prediction>>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltSet, [FullType(String)]),
+        () => SetBuilder<String>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltMap, [FullType(String), FullType(BuiltList, [FullType(BootstrappedMetric)])]),
         () => MapBuilder<String, BuiltList<BootstrappedMetric>>(),
       )
@@ -301,6 +307,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BiotrainerPrediction)]),
         () => ListBuilder<BiotrainerPrediction>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ActiveLearningEvaluationResult)]),
+        () => ListBuilder<ActiveLearningEvaluationResult>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(int)]),

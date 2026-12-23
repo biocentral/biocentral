@@ -28,7 +28,7 @@ from biotrainer_core.data_classes import SequenceData
 
 class ActiveLearningEngineeringSimulationConfig(BaseModel):
     """
-    Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta.
+    Configuration for a simulated engineering campaign over a labelled landscape.  Each round scores candidates drawn from simulation_data, so every suggestion has a label to reveal. Engineering campaigns only maximize or minimize, so there is no hit_target_delta. A campaign with a model is evaluated each round on the landscape variants it has not seen, so the embeddings of the whole landscape stay in memory for the whole simulation.
     """ # noqa: E501
     simulation_data: Annotated[List[SequenceData], Field(min_length=3)] = Field(description="List of all sequence data for the simulation")
     n_start: Optional[Annotated[int, Field(strict=True, ge=2)]] = Field(default=None, description="Number of initial sequences to use for training (chosen randomly, seed from campaign config used)")
