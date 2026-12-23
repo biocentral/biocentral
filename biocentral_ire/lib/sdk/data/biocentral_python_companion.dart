@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:bio_flutter/bio_flutter.dart';
@@ -55,7 +56,9 @@ abstract class _BiocentralPythonCompanionStrategy {
   Future<Either<BiocentralException, EmbeddingsFileInformation>> getH5Info(String? path);
 
   Future<Either<BiocentralException, EmbeddingsFileInformation>> syncInternalH5(
-      String externalPath, String projectDirectory);
+    String externalPath,
+    String projectDirectory,
+  );
 
   Future<Either<BiocentralException, Embedding>> getEmbedding(String key, String path, String embedderName);
 
@@ -139,36 +142,48 @@ class _BiocentralPythonCompanionDesktopStrategy extends _BiocentralPythonCompani
   Future<Either<BiocentralException, Embedding>> getEmbedding(String key, String path, String embedderName) async {
     final Map<String, String> body = {'key': key, 'file_path': path};
     final responseEither = await doPostRequest('get_embedding', body);
-    return responseEither.match((l) async {
-      return left(l);
-    }, (r) async {
-      final embedding = _BiocentralPythonCompanionUtils._fromList((r["id2emb"][key]), embedderName);
-      if (embedding == null) {
-        return left(BiocentralPythonCompanionException(
-            message: 'Could not convert to embedding after retrieving companion result!'));
-      }
-      return right(embedding);
-    });
+    return responseEither.match(
+      (l) async {
+        return left(l);
+      },
+      (r) async {
+        final embedding = _BiocentralPythonCompanionUtils._fromList(
+          (r['id2emb'] as Map)[key] as List<dynamic>,
+          embedderName,
+        );
+        if (embedding == null) {
+          return left(
+            BiocentralPythonCompanionException(
+              message: 'Could not convert to embedding after retrieving companion result!',
+            ),
+          );
+        }
+        return right(embedding);
+      },
+    );
   }
 
   @override
   Future<Either<BiocentralException, Map<String, Embedding>>> loadH5File(Uint8List bytes, String embedderName) async {
     final Map<String, String> body = {'h5_bytes': base64Encode(bytes)};
     final responseEither = await doPostRequest('read_h5', body);
-    return responseEither.match((l) async {
-      return left(l);
-    }, (r) async {
-      Future<Either<BiocentralPythonCompanionException, Map<String, Embedding>>> readFunction(dynamic _) {
-        return _BiocentralPythonCompanionUtils._readEmbeddingsFromResponse(
-          (r['id2emb'] ?? {}) as Map<String, dynamic>,
-          embedderName,
-        );
-      }
+    return responseEither.match(
+      (l) async {
+        return left(l);
+      },
+      (r) async {
+        Future<Either<BiocentralPythonCompanionException, Map<String, Embedding>>> readFunction(dynamic _) {
+          return _BiocentralPythonCompanionUtils._readEmbeddingsFromResponse(
+            (r['id2emb'] ?? {}) as Map<String, dynamic>,
+            embedderName,
+          );
+        }
 
-      final embeddings = await compute(readFunction, null);
+        final embeddings = await compute(readFunction, null);
 
-      return embeddings;
-    });
+        return embeddings;
+      },
+    );
   }
 
   @override
@@ -177,32 +192,36 @@ class _BiocentralPythonCompanionDesktopStrategy extends _BiocentralPythonCompani
       'embeddings': jsonEncode(embeddings.map((key, embd) => MapEntry(key, embd.rawValues()))),
     };
     final responseEither = await doPostRequest('write_h5', body);
-    return responseEither.match((l) async {
-      return left(l);
-    }, (r) async {
-      final h5Bytes = r['h5_bytes'];
-      return right(h5Bytes);
-    });
+    return responseEither.match(
+      (l) async {
+        return left(l);
+      },
+      (r) async {
+        final h5Bytes = r['h5_bytes'];
+        return right(h5Bytes);
+      },
+    );
   }
 
   @override
   Future<Either<BiocentralException, Map<String, dynamic>>> testNormalDistribution(List<double> data) async {
-    final Map<String, String> body = {
-      'data': jsonEncode(data),
-    };
+    final Map<String, String> body = {'data': jsonEncode(data)};
     final responseEither = await doPostRequest('test_normal', body);
-    return responseEither.match((l) async {
-      return left(l);
-    }, (r) async {
-      return right(r.map((k, v) => MapEntry(k.toString(), v)));
-    });
+    return responseEither.match(
+      (l) async {
+        return left(l);
+      },
+      (r) async {
+        return right(r.map((k, v) => MapEntry(k.toString(), v)));
+      },
+    );
   }
 
   @override
   Future<void> startCompanion() async {
-    SeriousPython.run(
-      'assets/python_companion.zip',
-      appFileName: 'python_companion_desktop.py',
+    final appDirectory = await SeriousPython.prepareApp();
+    SeriousPython.runProgram(
+      '$appDirectory${Platform.pathSeparator}python_companion_desktop.py',
       environmentVariables: {'BIOCENTRAL_COMPANION_TOKEN': _companionToken},
     );
   }
@@ -238,150 +257,14 @@ class _BiocentralPythonCompanionDesktopStrategy extends _BiocentralPythonCompani
   }
 }
 
-class _BiocentralPythonCompanionWebStrategy extends _BiocentralPythonCompanionStrategy {
-  @override
-  Future<Either<BiocentralException, Map<String, dynamic>>> testNormalDistribution(List<double> data) async {
-    final String? result = await runPythonCommand(
-      environmentVariables: {
-        'PYODIDE_COMMAND': 'test_normal',
-        'PYODIDE_DATA': jsonEncode({'data': data}),
-      },
-    );
-    if (result == null || result.isEmpty) {
-      return left(BiocentralPythonCompanionException(message: 'Could not load embeddings via python companion!'));
-    }
-    final decodedResult = jsonDecode(result);
-    return right(decodedResult);
-  }
-
-  @override
-  Future<Either<BiocentralException, EmbeddingsFileInformation>> getH5Info(String? path) {
-    // TODO: implement getH5Info
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Either<BiocentralException, EmbeddingsFileInformation>> syncInternalH5(
-    String externalPath,
-    String projectDirectory,
-  ) async {
-    // TODO: implement syncInternalH5
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Either<BiocentralException, Embedding>> getEmbedding(String key, String path, String embedderName) async {
-    // TODO: implement getEmbedding
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Either<BiocentralException, Map<String, Embedding>>> loadH5File(Uint8List bytes, String embedderName) async {
-    final String? result = await runPythonCommand(
-      environmentVariables: {
-        'PYODIDE_COMMAND': 'read_h5',
-        'PYODIDE_DATA': jsonEncode({'h5_bytes': base64Encode(bytes)}),
-      },
-    );
-    if (result == null || result.isEmpty) {
-      return left(
-        BiocentralPythonCompanionException(
-          message: 'Could not load embeddings for $embedderName'
-              ' via python companion!',
-        ),
-      );
-    }
-    final decodedResult = jsonDecode(result);
-
-    Future<Either<BiocentralPythonCompanionException, Map<String, Embedding>>> readFunction(dynamic _) {
-      return _BiocentralPythonCompanionUtils._readEmbeddingsFromResponse(
-        (decodedResult['id2emb'] ?? {}) as Map<String, dynamic>,
-        embedderName,
-      );
-    }
-
-    final embeddings = await compute(readFunction, null);
-
-    return embeddings;
-  }
-
-  @override
-  Future<Either<BiocentralException, String>> writeH5File(Map<String, Embedding> embeddings) async {
-    final String? result = await runPythonCommand(
-      environmentVariables: {
-        'PYODIDE_COMMAND': 'read_h5',
-        'PYODIDE_DATA':
-            jsonEncode({'embeddings': jsonEncode(embeddings.map((key, embd) => MapEntry(key, embd.rawValues())))}),
-      },
-    );
-    if (result == null || result.isEmpty) {
-      return left(BiocentralPythonCompanionException(message: 'Could not load embeddings via python companion!'));
-    }
-    final decodedResult = jsonDecode(result);
-    return decodedResult;
-  }
-
-  @override
-  Future<void> startCompanion() async {
-    SeriousPython.run(
-      'assets/python_companion.zip',
-      appFileName: 'python_companion_web.py',
-      modulePaths: ['python_companion/web', 'python_companion/functionality'],
-      environmentVariables: {'PYODIDE_COMMAND': 'setup', 'PYODIDE_DATA': ''},
-    ).then(
-      (_) => _companionReady = true,
-      onError: (_) => _companionReady = false,
-    );
-  }
-
-  Future<String?> runPythonCommand({required Map<String, String>? environmentVariables}) async {
-    Future<Either<BiocentralException, String?>> eitherWrapper() async {
-      final result = await SeriousPython.run(
-        'assets/python_companion.zip',
-        appFileName: 'python_companion_web.py',
-        modulePaths: [
-          'python_companion/web',
-          'python_companion/functionality',
-        ],
-        environmentVariables: environmentVariables,
-      );
-      if (result == null) {
-        return left(BiocentralPythonCompanionException(message: 'Error running pyodide python companion'));
-      }
-      return right(result);
-    }
-
-    final eitherResult = await super._intercept<String?>(eitherWrapper);
-    final result = eitherResult.getRight().getOrElse(() => '');
-    return result;
-  }
-
-  @override
-  Future<bool> healthCheck() async {
-    return _companionReady;
-  }
-
-  @override
-  Future<bool> terminate() async {
-    _companionReady = false;
-    return true; // Nothing to do
-  }
-}
-
 class BiocentralPythonCompanion {
   final _BiocentralPythonCompanionStrategy _strategy;
 
   BiocentralPythonCompanion._internal(this._strategy);
 
   static Future<BiocentralPythonCompanion> startCompanion() async {
-    // TODO Error handling / maybe downloading of asset
-    _BiocentralPythonCompanionStrategy strategy;
-    if (kIsWeb) {
-      strategy = _BiocentralPythonCompanionWebStrategy();
-    } else {
-      strategy = _BiocentralPythonCompanionDesktopStrategy();
-    }
-
+    // TODO Error handling
+    final strategy = _BiocentralPythonCompanionDesktopStrategy();
     final companion = BiocentralPythonCompanion._internal(strategy);
     final companionAlreadyRunning = await strategy.healthCheck();
     if (!companionAlreadyRunning) {

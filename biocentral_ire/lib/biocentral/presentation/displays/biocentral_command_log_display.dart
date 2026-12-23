@@ -43,7 +43,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
   Widget build(BuildContext context) {
     return BlocBuilder<BiocentralCommandBloc, BiocentralCommandState>(
       builder: (context, commandState) {
-        final newOperatingLog = commandState.currentCommandLog != null;
+        final newOperatingLog = commandState.isBusy() && commandState.currentCommandLog != null;
         if (!_hasOperatingLog && newOperatingLog) {
           onNewLogAdded();
         }
@@ -101,7 +101,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       return Container();
     }
     if (commandState.visualizeResult == null) {
-      print('Warning: Missing visualize function!');
+      logger.w('Missing visualize function!');
       return Container();
     }
     final log = commandState.currentCommandLog!;
@@ -138,15 +138,8 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
           Container(
             width: 20,
             height: 20,
-            decoration: const BoxDecoration(
-              color: Colors.green,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check,
-              color: Colors.white,
-              size: 14,
-            ),
+            decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+            child: const Icon(Icons.check, color: Colors.white, size: 14),
           ),
         ],
       );
@@ -245,16 +238,14 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
     }
 
     final additionalMetadata = additionalMetadataEntries
-        .map((entry) => TableRow(children: [
-              Padding(
-                padding: const EdgeInsets.all(4.0),
-                child: Text(entry.key),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(4.0),
-                child: Text(entry.value),
-              ),
-            ]))
+        .map(
+          (entry) => TableRow(
+            children: [
+              Padding(padding: const EdgeInsets.all(4.0), child: Text(entry.key)),
+              Padding(padding: const EdgeInsets.all(4.0), child: Text(entry.value)),
+            ],
+          ),
+        )
         .toList();
 
     return ExpansionTile(
@@ -271,13 +262,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
             padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 6.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Command Progress:'),
-                const SizedBox(
-                  height: 8,
-                ),
-                ...progressItems
-              ],
+              children: [const Text('Command Progress:'), const SizedBox(height: 8), ...progressItems],
             ),
           ),
         ],
@@ -309,9 +294,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: 'Inspect Result',
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10.0),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.0)),
         ),
         child: commandState.visualizeResult!(commandState.currentCommandLog!),
       ),
@@ -323,7 +306,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
       message: 'Discard result (nothing has changed in your database)',
       child: ElevatedButton.icon(
         onPressed: () {
-          commandBloc.add(BiocentralCommandDiscardResultEvent());
+          commandBloc.add(BiocentralCommandDiscardResultEvent(log));
           setState(() {
             _hasOperatingLog = false;
           });
@@ -350,7 +333,7 @@ class _BiocentralCommandLogViewState extends State<BiocentralCommandLogView> {
         BiocentralTooltip(
           message: 'Accept result and sync to database',
           child: ElevatedButton.icon(
-            onPressed: () => commandBloc.add(BiocentralCommandAcceptResultEvent()),
+            onPressed: () => commandBloc.add(BiocentralCommandAcceptResultEvent(log)),
             icon: const Icon(Icons.check, color: Colors.white),
             label: const Text('Accept'),
             style: ElevatedButton.styleFrom(
@@ -384,16 +367,15 @@ class _FadeScaleOnceState extends State<FadeScaleOnce> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeIn),
-    );
-    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
+    _scaleAnimation = Tween<double>(
+      begin: 0.95,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
   }
 
@@ -407,10 +389,7 @@ class _FadeScaleOnceState extends State<FadeScaleOnce> with SingleTickerProvider
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _fadeAnimation,
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: widget.child,
-      ),
+      child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
     );
   }
 }

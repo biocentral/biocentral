@@ -56,19 +56,8 @@ app.*.map.json
 /releases/
 
 # Python assets
-/assets/python_companion.zip
-/assets/python_companion/
-/assets/python_companion.zip.hash
 /biocentral_python/dist/
 /biocentral_python/biocentral.egg-info/
-
-# Python companion generated files
-assets/desktop/
-assets/functionality/
-assets/web/
-assets/python_companion_desktop.py
-assets/python_companion_web.py
-assets/requirements.txt
 
 # Node
 /node_modules/

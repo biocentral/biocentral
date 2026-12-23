@@ -64,6 +64,23 @@ extension MutationSerial on Mutation {
   }
 }
 
+extension SubstitutionExclusionsSerial on SubstitutionExclusions {
+  Map<String, dynamic> serialize() {
+    return {
+      'everywhere': everywhere,
+      'atPositions': atPositions?.toMap(),
+    };
+  }
+
+  static SubstitutionExclusions deserialize(Map<String, dynamic> jsonMap) {
+    return SubstitutionExclusions((b) => b
+      ..everywhere = jsonMap['everywhere'] as String?
+      ..atPositions = jsonMap['atPositions'] != null
+          ? MapBuilder<String, String>(Map<String, String>.from(jsonMap['atPositions'] as Map))
+          : null);
+  }
+}
+
 extension BiotrainerModelResultSerial on BiotrainerModelResult {
   Map<String, dynamic> serialize() {
     return standardSerializers.serializeWith(BiotrainerModelResult.serializer, this) as Map<String, dynamic>;
@@ -226,6 +243,7 @@ extension EngineeringCampaignConfigSerial on ActiveLearningEngineeringCampaignCo
       'wildtypeSequence': wildtypeSequence,
       'useDeltaEmbeddings': useDeltaEmbeddings,
       'allowedSubstitutions': allowedSubstitutions?.map((mutation) => mutation.serialize()).toList(),
+      'excludedSubstitutions': excludedSubstitutions?.serialize(),
     };
   }
 
@@ -241,6 +259,10 @@ extension EngineeringCampaignConfigSerial on ActiveLearningEngineeringCampaignCo
       ..allowedSubstitutions = jsonMap['allowedSubstitutions'] != null
           ? ListBuilder<Mutation>((jsonMap['allowedSubstitutions'] as List)
               .map((e) => MutationSerial.deserialize(e as Map<String, dynamic>)))
+          : null
+      ..excludedSubstitutions = jsonMap['excludedSubstitutions'] != null
+          ? SubstitutionExclusionsSerial.deserialize(jsonMap['excludedSubstitutions'] as Map<String, dynamic>)
+              .toBuilder()
           : null);
   }
 }

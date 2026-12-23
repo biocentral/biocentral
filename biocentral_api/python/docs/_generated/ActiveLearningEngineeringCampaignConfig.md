@@ -14,6 +14,7 @@ Name | Type | Description | Notes
 **wildtype_sequence** | **str** | Wildtype sequence to engineer | 
 **use_delta_embeddings** | **bool** | Use each sequence&#39;s embedding minus the wildtype embedding as model input (only supported for residue-aware embedders) | [optional] [default to False]
 **allowed_substitutions** | [**List[biotrainer_core.data_classes.Mutation]**](biotrainer_core.data_classes.Mutation.md) | Wildtype-relative substitutions the generator may draw from. None allows any standard amino acid at any position. The design space always includes the wildtype residue at every position | [optional] 
+**excluded_substitutions** | [**SubstitutionExclusions**](SubstitutionExclusions.md) | Residues the generator must not introduce, converted to allowed_substitutions. If both are given, they must describe the same design space | [optional] 
 
 ## Example
 

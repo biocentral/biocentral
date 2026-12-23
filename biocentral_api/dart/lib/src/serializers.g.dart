@@ -87,6 +87,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(StartInferenceRequest.serializer)
       ..add(StartTaskResponse.serializer)
       ..add(StartTrainingRequest.serializer)
+      ..add(SubstitutionExclusions.serializer)
       ..add(TaskDTO.serializer)
       ..add(TaskStatus.serializer)
       ..add(TaskStatusResponse.serializer)
@@ -328,12 +329,19 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => MapBuilder<String, BuiltList<String>>())
       ..addBuilderFactory(
+          const FullType(BuiltSet, const [const FullType(String)]),
+          () => SetBuilder<String>())
+      ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),
             const FullType(
                 BuiltList, const [const FullType.nullable(JsonObject)])
           ]),
           () => MapBuilder<String, BuiltList<JsonObject?>>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltMap, const [const FullType(String), const FullType(String)]),
+          () => MapBuilder<String, String>())
       ..addBuilderFactory(
           const FullType(
               BuiltMap, const [const FullType(String), const FullType(String)]),

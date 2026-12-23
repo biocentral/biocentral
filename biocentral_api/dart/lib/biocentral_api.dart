@@ -1,6 +1,6 @@
 // Convenience exports for custom clients built atop the generated API
 
-export 'src/clients/tasks/biocentral_server_task.dart' show BiocentralServerTask;
+export 'src/clients/tasks/biocentral_server_task.dart' show BiocentralServerTask, BiocentralTaskFailure;
 export 'src/high_level_api.dart'
     show BiocentralAPI, BiocentralAPIHealth, CustomModelsAPI, EmbeddingAPI, PredictAPI, ProteinsAPI, ActiveLearningAPI;
 export 'src/model/model_metadata.dart' show ModelMetadata;
@@ -35,6 +35,7 @@ export 'src/model/active_learning_screening_campaign_config.dart' show ActiveLea
 export 'src/model/active_learning_screening_iteration_config.dart' show ActiveLearningScreeningIterationConfig;
 export 'src/model/active_learning_engineering_campaign_config.dart' show ActiveLearningEngineeringCampaignConfig;
 export 'src/model/mutation.dart' show Mutation;
+export 'src/model/substitution_exclusions.dart' show SubstitutionExclusions;
 export 'src/model/active_learning_engineering_iteration_config.dart' show ActiveLearningEngineeringIterationConfig;
 export 'src/model/active_learning_model_type.dart' show ActiveLearningModelType;
 export 'src/model/active_learning_optimization_mode.dart' show ActiveLearningOptimizationMode;

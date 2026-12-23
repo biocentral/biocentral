@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:biocentral_api/src/model/mutation.dart';
+import 'package:biocentral_api/src/model/substitution_exclusions.dart';
 import 'package:biocentral_api/src/model/active_learning_optimization_mode.dart';
 import 'package:biocentral_api/src/model/active_learning_model_type.dart';
 import 'package:built_value/built_value.dart';
@@ -23,6 +24,7 @@ part 'active_learning_engineering_campaign_config.g.dart';
 /// * [wildtypeSequence] - Wildtype sequence to engineer
 /// * [useDeltaEmbeddings] - Use each sequence's embedding minus the wildtype embedding as model input (only supported for residue-aware embedders)
 /// * [allowedSubstitutions] - Wildtype-relative substitutions the generator may draw from. None allows any standard amino acid at any position. The design space always includes the wildtype residue at every position
+/// * [excludedSubstitutions] - Residues the generator must not introduce, converted to allowed_substitutions. If both are given, they must describe the same design space
 @BuiltValue()
 abstract class ActiveLearningEngineeringCampaignConfig implements Built<ActiveLearningEngineeringCampaignConfig, ActiveLearningEngineeringCampaignConfigBuilder> {
   /// Name of the embedder model to use
@@ -58,6 +60,10 @@ abstract class ActiveLearningEngineeringCampaignConfig implements Built<ActiveLe
   /// Wildtype-relative substitutions the generator may draw from. None allows any standard amino acid at any position. The design space always includes the wildtype residue at every position
   @BuiltValueField(wireName: r'allowed_substitutions')
   BuiltList<Mutation>? get allowedSubstitutions;
+
+  /// Residues the generator must not introduce, converted to allowed_substitutions. If both are given, they must describe the same design space
+  @BuiltValueField(wireName: r'excluded_substitutions')
+  SubstitutionExclusions? get excludedSubstitutions;
 
   ActiveLearningEngineeringCampaignConfig._();
 
@@ -127,6 +133,13 @@ class _$ActiveLearningEngineeringCampaignConfigSerializer implements PrimitiveSe
       yield serializers.serialize(
         object.allowedSubstitutions,
         specifiedType: const FullType.nullable(BuiltList, [FullType(Mutation)]),
+      );
+    }
+    if (object.excludedSubstitutions != null) {
+      yield r'excluded_substitutions';
+      yield serializers.serialize(
+        object.excludedSubstitutions,
+        specifiedType: const FullType.nullable(SubstitutionExclusions),
       );
     }
   }
@@ -210,6 +223,14 @@ class _$ActiveLearningEngineeringCampaignConfigSerializer implements PrimitiveSe
           ) as BuiltList<Mutation>?;
           if (valueDes == null) continue;
           result.allowedSubstitutions.replace(valueDes);
+          break;
+        case r'excluded_substitutions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(SubstitutionExclusions),
+          ) as SubstitutionExclusions?;
+          if (valueDes == null) continue;
+          result.excludedSubstitutions.replace(valueDes);
           break;
         default:
           unhandled.add(key);
