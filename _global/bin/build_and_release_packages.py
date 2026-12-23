@@ -36,6 +36,14 @@ PACKAGES = [
         "type": "pub.dev",
     },
     {
+        "name": "biocentral_mcp",
+        "target_version": "2.1.0",
+        "path": PROJECT_ROOT / "biocentral_mcp",
+        "changelog": PROJECT_ROOT / "Changelog.md",
+        "version_check_only": True,
+        "type": "pypi",
+    },
+    {
         "name": "biocentral_status",
         "target_version": "2.1.0+1",
         "path": PROJECT_ROOT / "biocentral_websites/biocentral_status",
