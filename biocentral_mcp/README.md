@@ -142,17 +142,21 @@ SVG visualizations.
 
 ## Testing
 
+Live smoke tests (`tests/embed_live.py`, pytest) spawn the MCP server (stdio
+transport) against a real biocentral server and verify the basic setup
+end-to-end: tool listing plus a simple `embed` call with the lightweight
+`one_hot_encoding` embedder (no model downloads).
+
 ```bash
+# Start a biocentral server first, then:
 uv pip install --python .venv/bin/python -e '.[dev]'
-.venv/bin/python -m pytest tests/ -v
+BIOCENTRAL_LIVE_SERVER_URL=http://localhost:9540 .venv/bin/python -m pytest tests/ -v
 ```
 
-The tests spawn the real MCP server (stdio and HTTP transports) and drive
-it with the official MCP client SDK. The backend is a stub speaking the
-client protocol (including HDF5 embedding payloads), so the full stack —
-MCP tool -> facade -> generated API client -> task polling -> result
-serialization — is exercised without real computation. Confirmation flows
-(accept/decline/unsupported client) are tested as well.
+The tests are skipped when `BIOCENTRAL_LIVE_SERVER_URL` is not set. CI runs
+them in the `api-integration-tests` job (`.github/workflows/ci.yml`), where a
+biocentral server is already started; they are triggered by changes in
+`biocentral_mcp/**` and the facade dependency packages.
 
 ## Deployment
 

@@ -32,6 +32,7 @@ jobs:
       vis: ${{ steps.set.outputs.vis }}
       python: ${{ steps.set.outputs.python }}
       ire: ${{ steps.set.outputs.ire }}
+      mcp: ${{ steps.set.outputs.mcp }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -54,6 +55,12 @@ jobs:
               - 'biocentral_ire/**'
               - 'biocentral_api/dart/**'
               - '.github/**'
+            mcp:
+              - 'biocentral_mcp/**'
+              - 'biocentral_python/**'
+              - 'biocentral_api/python/**'
+              - 'biocentral_vis/python/**'
+              - 'biotrainer/biotrainer-core/**'
       - name: "Set change detection outputs"
         id: set
         run: |
@@ -63,12 +70,14 @@ jobs:
             echo "vis=true" >> "$GITHUB_OUTPUT"
             echo "python=true" >> "$GITHUB_OUTPUT"
             echo "ire=true" >> "$GITHUB_OUTPUT"
+            echo "mcp=true" >> "$GITHUB_OUTPUT"
           else
             echo "server=${{ steps.filter.outputs.server }}" >> "$GITHUB_OUTPUT"
             echo "api=${{ steps.filter.outputs.api }}" >> "$GITHUB_OUTPUT"
             echo "vis=${{ steps.filter.outputs.vis }}" >> "$GITHUB_OUTPUT"
             echo "python=${{ steps.filter.outputs.python }}" >> "$GITHUB_OUTPUT"
             echo "ire=${{ steps.filter.outputs.ire }}" >> "$GITHUB_OUTPUT"
+            echo "mcp=${{ steps.filter.outputs.mcp }}" >> "$GITHUB_OUTPUT"
           fi
 
   # ════════════════════════════════════════════════════════════
@@ -171,7 +180,7 @@ jobs:
     needs: [ changes, server-unit-tests ]
     if: |
       always() &&
-      (needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true') &&
+      (needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.mcp == 'true') &&
       (needs.server-unit-tests.result == 'success' || needs.server-unit-tests.result == 'skipped')
     runs-on: ubuntu-latest
 
@@ -216,6 +225,17 @@ jobs:
       - name: Run biocentral_python integration & equivalence tests
         working-directory: biocentral_python
         run: uv run pytest tests/integration -v -W "ignore::DeprecationWarning"
+
+      - uses: ./.github/actions/setup-python-simple
+        with:
+          working-directory: biocentral_mcp
+          extras: 'true'
+
+      - name: Run MCP live smoke test
+        working-directory: biocentral_mcp
+        run: |
+          uv pip install --python .venv/bin/python -e .
+          BIOCENTRAL_LIVE_SERVER_URL=http://localhost:9540 .venv/bin/python -m pytest tests/ -v
 
   ire-integration-tests:
     name: "🔗 Stage 2 · IRE Integration Tests"

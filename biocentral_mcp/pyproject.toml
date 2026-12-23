@@ -1,7 +1,7 @@
 [project]
 name = "biocentral-mcp"
-version = "0.2.0"
-description = "MCP server that exposes the biocentral Python facade (biocentral.Biocentral) as tools for LLM agents."
+version = "2.1.0"
+description = "MCP server that exposes the biocentral Python ecosystem as tools for LLM agents."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
@@ -16,6 +16,10 @@ dev = [
 
 [project.scripts]
 biocentral-mcp = "biocentral_mcp.__main__:main"
+
+[tool.pytest.ini_options]
+# Live smoke tests live in tests/embed_live.py (no test_ prefix).
+python_files = ["test_*.py", "*_test.py", "*_live.py"]
 
 [build-system]
 requires = ["hatchling"]
